@@ -84,9 +84,9 @@ Picked from the tools SEM users reach for most in ImageJ/Fiji and Gwyddion (see 
 - [x] One-click packages for colleagues (Windows, macOS, Linux) and a multi-user server option; documented in README and SHARING.md
 
 ## M10 Polished, keyboard-friendly UI (0.9)
-- [ ] Every tool and tab reachable by keyboard; shortcut sheet complete; visible focus rings
-- [ ] Empty, loading and error states for every panel; contrast checked in both themes
-- [ ] Screenshot critique of each panel at 1366×768 and 1920×1080
+- [x] Every tool and tab reachable by keyboard; shortcut sheet complete; visible focus rings
+- [x] Empty, loading and error states for every panel; contrast checked in both themes
+- [x] Screenshot critique of each panel at 1366×768 and 1920×1080
 
 ## M11 Review pass (1.0)
 - [ ] Security: upload limits, path handling, zip import, DXF parsing, CORS

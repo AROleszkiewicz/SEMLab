@@ -264,6 +264,8 @@ function App() {
         if (e.key === '[') return rotate(-.1); if (e.key === ']') return rotate(.1);
         if (e.key === 'Enter' && dirty) return align(false);
       }
+      if (e.key === '/') { e.preventDefault(); document.querySelector('.fsearch input')?.focus(); return; }
+      if ((e.key === ',' || e.key === '.') && shown.length) { const i = shown.findIndex(f => f.name === name), j = Math.max(0, Math.min(shown.length - 1, (i < 0 ? 0 : i + (e.key === '.' ? 1 : -1)))); if (shown[j].name !== name) choose(shown[j].name); return; }
       if (tool === 'counter' && /^[1-4]$/.test(e.key)) { Cn(c => ({ ...c, cat: +e.key - 1 })); return; }
       const s = spec.find(s => s[3] === e.key.toUpperCase()); if (s) pick(s[0]); if (e.key === '?') M('Keyboard shortcuts');
     };
@@ -647,7 +649,7 @@ function App() {
             {pair && <div className="card"><b>Features {picked[0].id} and {picked[1].id}</b><p>Centre distance: {q(pair.centre, fu)} {lu(fu)}</p><p>Edge-to-edge gap: {pm(pair.gap, pair.u, fu)} {lu(fu)}</p><button className="outline" onClick={pin}>Add to results</button></div>}</>}
             {settingsForm}<button className="outline" disabled={busy || !img} onClick={() => byDesign ? (!chosen.length && cad && K(cad.default_layers), align(true, () => { })) : detect()}>{byDesign ? (dsn ? 'Align and identify again' : 'Identify from design') : feat ? 'Detect again' : 'Detect features'}</button></>
             : !t[4] && !['anomalies', 'particles', 'threshold', 'texture', 'counter', 'drift', 'eds'].includes(tool) && <button className="outline" disabled={busy || !img} onClick={() => analyse(tool, tool === 'filters' ? Object.fromEntries(Object.entries(fl).map(([k, v]) => [k, ['method', 'mode', 'light_background'].includes(k) ? v : +v])) : { sigma, minimum })}>Run {t[1].toLowerCase()}</button>}
-          <div className="row">Display unit<select value={unit} onChange={e => U(e.target.value)}><option>nm</option><option>µm</option></select></div></>}
+          <div className="row">Display unit<select aria-label="Display unit" value={unit} onChange={e => U(e.target.value)}><option>nm</option><option>µm</option></select></div></>}
 
         {insp === 'design' && (cad ? <><label>DESIGN COMPARISON</label><h3>{cad.name}</h3><p>{cad.nm_per_unit ? cad.nm_per_unit + ' nm per drawing unit. Rasterised at ' + (cal ? cal + ' nm/px.' : 'the image pixel size.') : 'This drawing declares no units.'}</p>
           {refs.filter(f => f.kind === 'design').length > 1 && <label>Drawing<select value={cad.name} onChange={e => { D(e.target.value); K(refs.find(f => f.name === e.target.value).default_layers); }}>{refs.filter(f => f.kind === 'design').map(f => <option key={f.name}>{f.name}</option>)}</select></label>}
@@ -715,7 +717,9 @@ function App() {
                 <p>Coherency {result.coherency.toFixed(3)} (1 = aligned lines, 0 = isotropic). The direction layer is added to the image.</p></>}
               {result.peaks?.length > 0 && <table className="mini"><thead><tr><th>Peak</th><th>Period</th><th>Direction</th><th>Strength</th><th>Confidence</th></tr></thead><tbody>{result.peaks.map((pk, i) => <tr key={i}><td>{i + 1}{pk.harmonic ? ` (harmonic ×${pk.harmonic})` : ''}</td><td>{fmt(pk.period, result.unit)} ± {pk.u ? +(result.unit === 'nm' && unit === 'µm' ? pk.u / 1000 : pk.u).toPrecision(2) : '<0.0001'}</td><td>{num(pk.angle)}°</td><td>{(pk.strength * 100).toFixed(1)} %</td><td>{pk.confidence}</td></tr>)}</tbody></table>}
               {result.note && <p className="warn">{result.note}</p>}{result.method?.length > 220 ? <details className="method"><summary>Method</summary><p>{result.method}</p></details> : <p>{result.method}</p>}{result.stats?.map(s => <p key={s.name}>{s.name}: {s.unit === 'nm' ? fmt(s.value, s.unit) : s.value + ' ' + s.unit}{s.u != null && s.unit === 'nm' ? ' ± ' + fmt(s.u, 'nm') : ''}</p>)}</>
-                : <p>M Features · D Distance · A Angle · L Line profile · P Particles · C Counter (1–4 type) · E LER / LWR · H Threshold · Y Texture · J Drift / align · O EDS maps · R Area (ROI) · K Thickness · G Grains · F FFT · T Filters · X Anomalies<br /><br />Design tab: arrow keys move the overlay by the chosen step, [ and ] rotate by 0.1°, Enter updates the deviation map.<br /><br />Ctrl / ⌘ Z: undo<br />Ctrl / ⌘ Shift Z: redo<br />Escape: cancel, clear selection or dismiss</p>}
+                : <div className="keys"><table><caption>Tools</caption><tbody>{spec.map(([k, l, , key]) => <tr key={k}><td><kbd>{key}</kbd></td><td>{l}{k === 'counter' ? ' (then 1–4 picks the type)' : ''}</td></tr>)}</tbody></table>
+                  <table><caption>Everywhere</caption><tbody>{[['?', 'This sheet'], ['/', 'Search images'], [', and .', 'Previous / next image'], ['Ctrl/⌘ Z', 'Undo'], ['Ctrl/⌘ Shift Z', 'Redo'], ['Esc', 'Cancel the current points, clear selection, close a dialog'], ['Enter', 'Finish a polyline profile or an area (ROI)'], ['Ctrl/⌘ click', 'Select several images in the explorer'], ['Tab / Shift Tab', 'Move between controls (focus ring shows where you are)']].map(([k, l]) => <tr key={k}><td><kbd>{k}</kbd></td><td>{l}</td></tr>)}</tbody></table>
+                  <table><caption>Design comparison</caption><tbody>{[['← → ↑ ↓', 'Move the overlay by the chosen step'], ['[ and ]', 'Rotate the overlay by 0.1°'], ['Enter', 'Update the deviation map']].map(([k, l]) => <tr key={k}><td><kbd>{k}</kbd></td><td>{l}</td></tr>)}</tbody></table></div>}
       {err && <p role="alert">{err}</p>}<button className="primary" onClick={() => M('')}>Back to workspace</button></article></div>}
   </div>;
 }

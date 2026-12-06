@@ -17,6 +17,10 @@ const post=(t,b)=>fetch('/api/tool/'+t,{method:'POST',headers:{'content-type':'a
 const img16='Group_2_16.tif';
 const fx=n=>fetch('/api/files').then(r=>r.json()).then(fs=>fs.find(f=>f.name===n));
 const changes=[
+ {v:'1.0',title:'Keyboard and accessibility',
+  why:'An automated WCAG 2 AA audit (axe-core) of the workspace, Profiles, Export and Organise screens now passes in both themes: contrast of selected items, primary and warning buttons fixed, page language set, every select labelled. The shortcut sheet (press ?) is generated from the tool list so it is always complete, and adds / (search images) and , / . (previous / next image). Every results tab and inspector tab was checked at 1366×768 and 1920×1080, including empty states.',
+  where:'In the app: press ? for the shortcut sheet; / to search; , and . to step through images; Tab shows a focus ring.',
+  check:async()=>{const js=await fetch('/app.js').then(r=>r.text());const html=await fetch('/').then(r=>r.text());if(!html.includes('lang="en"')||!js.includes('Previous / next image'))throw new Error('not served');return 'shortcut sheet and page language served; open the app and press ?'}},
  {v:'1.0',title:'File management: folders, tags, search, rename, Trash',
   why:'The Project explorer now has search (name, folder, tag, note, kV, magnification, detector), sorting (name, date acquired, recently imported, magnification, pixel size, starred), folders and sub-folders, tags, notes and stars. The ⋯ button on each file renames it (with its metadata file, calibration and measurements following), moves it to a folder, tags it or downloads the original. Ctrl/⌘-click selects several files to organise or remove together. Removed files go to a Trash with Restore; built-in samples are hidden rather than deleted. Import can put files into a folder or take a whole folder with its sub-folders. The project can be renamed; saved projects keep folders, tags and notes.',
   where:'In the app: Project explorer (left): search box, Sort, ⋯ on a file, Trash at the bottom; Import files > Into folder.',
