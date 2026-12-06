@@ -114,3 +114,11 @@ def test_manual_calibration_reaches_compare_and_pdf(client):
     import server as S
     req = type('R', (), {'headers': client.headers})()
     assert S.load(req, 'plain.tif')[2]['pixel'] == 2.0
+
+
+def test_display_levels_exclude_info_bar(client):
+    upload(client, 'zeiss.tif')
+    r = client.get('/api/levels', params=dict(name='zeiss.tif')).json()
+    assert r['data_height'] == 224 and len(r['hist']) == 256
+    assert sum(r['hist']) == 224 * 320
+    assert 20 < r['lo'] < 60 and 180 < r['hi'] < 230          # grating levels 40 / 200, bar (0 / 255) excluded

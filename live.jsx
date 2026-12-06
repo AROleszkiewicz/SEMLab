@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState as S } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Microscope, FolderOpen, Folder, ChevronRight, ChevronDown, Sun, Moon, Upload, Keyboard, LockKeyhole, Activity, File, MousePointer2, Hand, Undo2, Redo2, Minus, Plus, Maximize, Table2, Download, PanelRight, Ruler, Waypoints, Scan, Grid2X2, SlidersHorizontal, Layers, Eye, EyeOff, Sparkles, X, Save, ScanSearch, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw, RotateCw, FlipHorizontal2, TriangleAlert, Wand2 } from 'lucide-react';
+import { Microscope, FolderOpen, Folder, ChevronRight, ChevronDown, Sun, Moon, Upload, Keyboard, LockKeyhole, Activity, File, MousePointer2, Hand, Undo2, Redo2, Minus, Plus, Maximize, Table2, Download, PanelRight, Ruler, Waypoints, Scan, Grid2X2, SlidersHorizontal, Layers, Eye, EyeOff, Sparkles, Crosshair, Trash2, Contrast, X, Save, ScanSearch, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw, RotateCw, FlipHorizontal2, TriangleAlert, Wand2 } from 'lucide-react';
 
 const api = window.__API_BASE__.startsWith('__PORT_') && ['localhost', '127.0.0.1'].includes(location.hostname) ? '' : window.__API_BASE__;
 const url = s => api + '/api/' + s;
@@ -26,6 +26,9 @@ function Icon({ i: I, text, on, fn, disabled }) { return <button title={text} ar
 function Graph({ data }) { const lo = Math.min(...data), hi = Math.max(...data); return <svg className="plot" viewBox="0 0 400 110"><polyline fill="none" stroke="currentColor" strokeWidth="1.5" points={data.map((v, i) => [i * 400 / (data.length - 1 || 1), 100 - (v - lo) * 90 / (hi - lo || 1)].join(',')).join(' ')} /></svg>; }
 // Categorical series colours (validated palette, fixed order): light-surface and dark-surface steps.
 const SERIES = { light: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'], dark: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'] };
+// Display colour maps (stops 0..1); applied with an SVG filter to the display only, never to data.
+const CMAPS = { gray: null, inverted: [[1, 1, 1], [0, 0, 0]], viridis: [[.267, .005, .329], [.283, .141, .458], [.254, .265, .530], [.207, .372, .553], [.164, .471, .558], [.128, .567, .551], [.135, .659, .518], [.267, .749, .441], [.478, .821, .318], [.741, .873, .150], [.993, .906, .144]], inferno: [[0, 0, .016], [.087, .044, .224], [.258, .039, .406], [.416, .094, .433], [.578, .148, .404], [.735, .216, .330], [.865, .317, .226], [.954, .461, .102], [.988, .645, .040], [.964, .843, .273], [.988, 1, .645]], cividis: [[0, .135, .305], [.08, .216, .43], [.255, .3, .424], [.39, .384, .432], [.5, .468, .454], [.616, .556, .464], [.735, .651, .444], [.86, .753, .388], [.996, .91, .216]] };
+const VIEW0 = { lo: 0, hi: 1, gamma: 1, cmap: 'gray' };
 const FITS = [['none', 'No fit'], ['gaussian', 'Gaussian peak (FWHM)'], ['edge', 'Edge, erf (10–90 % width)'], ['line', 'Line width (two erf edges)'], ['linear', 'Linear']];
 function nice(lo, hi, n = 5) {
   const span = hi - lo || Math.abs(hi) || 1, raw = span / n, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(k => k >= raw), out = [];
@@ -72,7 +75,7 @@ function ProfilePlot({ series, k = 1, xunit, ylabel, range, setRange }) {
 function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
 
 function App() {
-  const [files, F] = S([]), [name, N] = S(''), [busy, Y] = S(false), [err, E] = S(''), [msg, J] = S('Connecting to FastAPI…'), [tool, T] = S('features'), [entries, B] = S([]), [history, H] = S([]), [future, C] = S([]), [pts, A] = S([]), [light, L] = S(() => localStorage.getItem('semlab-theme') !== 'dark'), [modal, M] = S(''), [insp, Insp] = S('tools'), [tab, Tab] = S('measure'), [comp, Comp] = S(null), [ins, I] = S([]), [result, G] = S(null), [unit, U] = S('µm'), [view, V] = S([1, 0, 0]), [pan, P] = S(false), [showOrig, O] = S(true), [expanded, Ex] = S(true), [design, D] = S(''), [chosen, K] = S([]), [nudge, Nudge] = S(I6), [step, Step] = S(1), [sigma, Sig] = S(1.5), [minimum, Min] = S(16), [cfg, Cfg] = S({ level: 50, min_area: 30, pixel_err: 1, bright: true }), [sel, Sel] = S([]), [hl, Hl] = S(null), [mode, Mode] = S('auto'), [dsel, Dsel] = S([]), [proc, Proc] = S({ base: 120, step: .05, kv: 10 }), [open, Open] = S(null), [pwid, Pwid] = S(5), [pfit, Pfit] = S('none'), [prange, Prange] = S(null), [pnorm, Pnorm] = S(false), [prefs, Prefs] = S([]), [metaq, MetaQ] = S(''), [calv, CalV] = S(''), [known, Known] = S('');
+  const [files, F] = S([]), [name, N] = S(''), [busy, Y] = S(false), [err, E] = S(''), [msg, J] = S('Connecting to FastAPI…'), [tool, T] = S('features'), [entries, B] = S([]), [history, H] = S([]), [future, C] = S([]), [pts, A] = S([]), [light, L] = S(() => localStorage.getItem('semlab-theme') !== 'dark'), [modal, M] = S(''), [insp, Insp] = S('tools'), [tab, Tab] = S('measure'), [comp, Comp] = S(null), [ins, I] = S([]), [result, G] = S(null), [unit, U] = S('µm'), [view, V] = S([1, 0, 0]), [pan, P] = S(false), [showOrig, O] = S(true), [expanded, Ex] = S(true), [design, D] = S(''), [chosen, K] = S([]), [nudge, Nudge] = S(I6), [step, Step] = S(1), [sigma, Sig] = S(1.5), [minimum, Min] = S(16), [cfg, Cfg] = S({ level: 50, min_area: 30, pixel_err: 1, bright: true }), [sel, Sel] = S([]), [hl, Hl] = S(null), [mode, Mode] = S('auto'), [dsel, Dsel] = S([]), [proc, Proc] = S({ base: 120, step: .05, kv: 10 }), [open, Open] = S(null), [pwid, Pwid] = S(5), [pfit, Pfit] = S('none'), [prange, Prange] = S(null), [pnorm, Pnorm] = S(false), [prefs, Prefs] = S([]), [metaq, MetaQ] = S(''), [views, Views] = S({}), [hist, Hist] = S(null), [calv, CalV] = S(''), [known, Known] = S('');
   const drag = useRef(null), active = useRef(false);
   const images = files.filter(f => f.kind === 'image'), img = images.find(f => f.name === name), refs = files.filter(f => f.kind !== 'image' && f.kind !== 'sidecar'), cad = refs.find(f => f.name === design) || refs.find(f => f.kind === 'design');
   const current = entries.filter(e => e.image === name), t = spec.find(s => s[0] === tool), src = n => url('image?name=' + encodeURIComponent(n));
@@ -165,13 +168,13 @@ function App() {
     await run(async () => {
       for (const f of fs) {
         const fd = new FormData; fd.append('file', f); const r = await req('import', { method: 'POST', body: fd }); const all = await catalog();
-        if (r.state) { B(r.state.entries); H([]); C([]); U(r.state.unit || 'µm'); choose(all.some(o => o.name === r.state.selected) ? r.state.selected : all.find(o => o.kind === 'image')?.name); }
+        if (r.state) { B(r.state.entries); Views(r.state.views || {}); H([]); C([]); U(r.state.unit || 'µm'); choose(all.some(o => o.name === r.state.selected) ? r.state.selected : all.find(o => o.kind === 'image')?.name); }
         else if (all.some(o => o.name === f.name && o.kind === 'image')) choose(f.name);
       }
       Comp(null); M(''); J('Import complete');
     });
   }
-  function save(kind) { run(async () => { download(await req('export/' + kind, post({ version: 1, entries, selected: name, unit }), true), 'Group 2.' + ({ project: 'semlab', pdf: 'pdf', csv: 'csv' }[kind])); M(''); J('Download prepared'); }); }
+  function save(kind) { run(async () => { download(await req('export/' + kind, post({ version: 1, entries, selected: name, unit, views }), true), 'Group 2.' + ({ project: 'semlab', pdf: 'pdf', csv: 'csv' }[kind])); M(''); J('Download prepared'); }); }
   function csv(rows, file) { download(new Blob([rows.map(r => r.map(c => '"' + String(c ?? '').replaceAll('"', '""') + '"').join(',')).join('\n')], { type: 'text/csv' }), file); J('Download prepared'); }
   function zoom(d) { V(([z, x, y]) => [Math.max(.25, Math.min(6, z + d)), x, y]); }
 
@@ -215,6 +218,10 @@ function App() {
     csv(rows, name.replace(/\.tiff?$/i, '') + '-profiles.csv');
   }
   useEffect(() => { localStorage.setItem('semlab-theme', light ? 'light' : 'dark'); }, [light]);
+  const vw = views[name] || VIEW0, viewDirty = JSON.stringify(vw) !== JSON.stringify(VIEW0);
+  const setView = d => Views(v => ({ ...v, [name]: { ...(v[name] || VIEW0), ...d } }));
+  useEffect(() => { if (insp === 'view' && name) req('levels?name=' + encodeURIComponent(name)).then(r => { const m = Math.max(...r.hist.slice(1, 255)) || 1; Hist({ ...r, norm: r.hist.map(v => Math.min(1, v / m)) }); }).catch(() => Hist(null)); }, [insp, name]);
+  function autoLevels() { if (!hist) return; setView({ lo: hist.lo / 255, hi: Math.max(hist.hi, hist.lo + 2) / 255 }); J('Display levels set to the 0.5–99.5 % range of the image area'); }
   const lastLine = [...current].reverse().find(e => e.name === 'Distance' && e.length_px);
   function calibrate(pixel, how) { run(async () => { await req('calibrate', post({ image: name, pixel, how })); await catalog(); CalV(''); Known(''); J(pixel ? `Calibration set: ${num(pixel)} nm/px. Run tools again to use it.` : 'Calibration from file metadata restored'); }); }
   const group = comp?.find(g => g.images.some(i => i.name === name)), tracks = tab === 'compare' && group?.images.find(i => i.name === name)?.boxes;
@@ -241,8 +248,13 @@ function App() {
         <div className="canvasbox"><div className="toolbar"><Icon i={MousePointer2} text="Select" on={!pan} fn={() => P(false)} /><Icon i={Hand} text="Pan" on={pan} fn={() => P(true)} /><span className="divider" /><Icon i={Undo2} text="Undo" fn={undo} /><Icon i={Redo2} text="Redo" fn={redo} /><div className="flex" /><Icon i={Minus} text="Zoom out" fn={() => zoom(-.25)} /><code>{Math.round(view[0] * 100)}%</code><Icon i={Plus} text="Zoom in" fn={() => zoom(.25)} /><Icon i={Maximize} text="Fit image" fn={() => V([1, 0, 0])} /></div>
           <div className="viewport liveview" onWheel={e => zoom(-Math.sign(e.deltaY) * .1)} onPointerDown={e => { if (pan) { e.currentTarget.setPointerCapture(e.pointerId); drag.current = [e.clientX, e.clientY]; } }} onPointerMove={e => { if (!drag.current) return; const [x, y] = drag.current; drag.current = [e.clientX, e.clientY]; V(([z, a, b]) => [z, a + e.clientX - x, b + e.clientY - y]); }} onPointerUp={() => drag.current = null}>
             {img && <svg className="liveimage" style={{ transform: 'translate(' + view[1] + 'px,' + view[2] + 'px) scale(' + view[0] + ')', cursor: pan ? 'grab' : tool === 'features' || tool === 'anomalies' ? 'pointer' : 'crosshair', aspectRatio: img.width + '/' + img.height, width: 'min(94cqw,' + (88 * img.width / img.height) + 'cqh)' }} viewBox={'0 0 ' + img.width + ' ' + img.height} onClick={point}>
-              {showOrig && <image href={src(name)} width={img.width} height={img.height} />}
-              {current.filter(e => e.visible).map((e, i) => <g key={e.id}>
+              <defs><filter id="disp" colorInterpolationFilters="sRGB">
+                <feComponentTransfer>{['R', 'G', 'B'].map(c => { const F = 'feFunc' + c; return <F key={c} type="linear" slope={1 / Math.max(.01, vw.hi - vw.lo)} intercept={-vw.lo / Math.max(.01, vw.hi - vw.lo)} />; })}</feComponentTransfer>
+                <feComponentTransfer>{['R', 'G', 'B'].map(c => { const F = 'feFunc' + c; return <F key={c} type="gamma" amplitude="1" exponent={vw.gamma} offset="0" />; })}</feComponentTransfer>
+                {CMAPS[vw.cmap] && <feComponentTransfer>{['R', 'G', 'B'].map((c, k) => { const F = 'feFunc' + c; return <F key={c} type="table" tableValues={CMAPS[vw.cmap].map(x => x[k]).join(' ')} />; })}</feComponentTransfer>}
+              </filter></defs>
+              {showOrig && <image href={src(name)} width={img.width} height={img.height} filter={viewDirty ? 'url(#disp)' : undefined} />}
+              {current.filter(e => e.visible).map((e, i) => <g key={e.id} opacity={e.opacity ?? 1}>
                 {e.overlay && <image href={e.overlay} width={img.width} height={img.height} opacity={e.kind === 'design' && dirty ? .25 : 1} />}
                 {e.kind === 'design' && <g className={'cad' + (byDesign && !pan ? ' pickable' : '')} transform={'matrix(' + nudge.join(' ') + ')'}>{(e.bridges || []).map((b, k) => <polygon key={'b' + k} className="bridge" points={b.polygon.map(x => x.join(',')).join(' ')}><title>{`Merged area between shapes ${b.a} and ${b.b}`}</title></polygon>)}{e.outline.map((p, k) => <polygon key={k} className={dsel.includes(e.rows[k]?.id) ? 'on' : ''} points={p.map(x => x.join(',')).join(' ')} onClick={ev => { if (byDesign && !pan && e.rows[k]) { ev.stopPropagation(); selectShape(e.rows[k].id); } }}><title>{e.rows[k] ? `Shape ${e.rows[k].id} · ${e.rows[k].shape} · ${status(e.rows[k])}` : ''}</title></polygon>)}</g>}
                 {e.kind === 'anomalies' && e.flags.map(f => <g key={f.id} className={'flag' + (open === f.id ? ' on' : '')} onClick={ev => { ev.stopPropagation(); Open(f.id); Hl(f.box); Tab('anomalies'); }}><circle cx={f.x} cy={f.y} r="11" /><text x={f.x} y={f.y + 4.5} textAnchor="middle">{f.id}</text><title>{f.title}</title></g>)}
@@ -321,7 +333,16 @@ function App() {
           </div></section></section>
 
       <aside className="right"><div className="bar"><PanelRight /><h3>Inspector</h3></div>
-        <nav>{[['tools', 'Tools'], ['design', 'Design'], ['meta', 'Metadata']].map(([k, l]) => <button key={k} className={insp === k ? 'tabon' : ''} onClick={() => { Insp(k); if (k === 'design' && cad && !chosen.length) { D(cad.name); K(cad.default_layers); } }}>{l}</button>)}</nav>
+        <nav>{[['tools', 'Tools'], ['view', 'Display'], ['design', 'Design'], ['meta', 'Metadata']].map(([k, l]) => <button key={k} className={insp === k ? 'tabon' : ''} onClick={() => { Insp(k); if (k === 'design' && cad && !chosen.length) { D(cad.name); K(cad.default_layers); } }}>{l}</button>)}</nav>
+        {insp === 'view' && (img ? <>
+          <label>DISPLAY</label><small>Changes how the image looks on screen only. Measurements and exports always use the original pixel values.</small>
+          {hist?.norm && <svg className="hist" viewBox="0 0 256 60" aria-label="Intensity histogram of the display image"><path d={'M0,60 ' + hist.norm.map((h, i) => `L${i},${60 - h * 58}`).join(' ') + ' L255,60 Z'} /><line x1={vw.lo * 255} x2={vw.lo * 255} y1="0" y2="60" /><line x1={vw.hi * 255} x2={vw.hi * 255} y1="0" y2="60" /></svg>}
+          <label>Black point {Math.round(vw.lo * 255)}<input type="range" min="0" max="1" step=".005" value={vw.lo} onChange={e => setView({ lo: Math.min(+e.target.value, vw.hi - .01) })} /></label>
+          <label>White point {Math.round(vw.hi * 255)}<input type="range" min="0" max="1" step=".005" value={vw.hi} onChange={e => setView({ hi: Math.max(+e.target.value, vw.lo + .01) })} /></label>
+          <label>Gamma {vw.gamma.toFixed(2)}<input type="range" min=".2" max="3" step=".05" value={vw.gamma} onChange={e => setView({ gamma: +e.target.value })} /></label>
+          <label>Colour map<select value={vw.cmap} onChange={e => setView({ cmap: e.target.value })}>{Object.keys(CMAPS).map(k => <option key={k} value={k}>{k[0].toUpperCase() + k.slice(1)}</option>)}</select></label>
+          <div className="pair"><button className="outline" disabled={!hist} onClick={autoLevels}><Contrast size={14} />Auto levels</button><button className="outline" disabled={!viewDirty} onClick={() => Views(v => ({ ...v, [name]: VIEW0 }))}>Reset</button></div>
+        </> : <p className="empty">Select an image.</p>)}
         {insp === 'meta' && (img ? <>
           <label>ACQUISITION METADATA</label>
           <div className="kv">
@@ -396,7 +417,12 @@ function App() {
           <hr /><label>MEASUREMENT SETTINGS</label>{settingsForm}</> : <p>Import a DXF drawing to compare the image with its design.</p>)}
 
         <hr /><div className="bar"><Layers /><h3>Layers</h3><em>{current.length + 1}</em></div>
-        {[...current].reverse().map(e => <div className="layer" key={e.id}><i />{e.kind === 'design' ? 'Design overlay' : e.kind === 'anomalies' ? 'Anomaly flags' : e.name}<div className="flex" /><Icon i={e.visible ? Eye : EyeOff} text={'Toggle ' + e.name} fn={() => change(entries.map(r => r.id === e.id ? { ...r, visible: !r.visible } : r))} /></div>)}
+        {[...current].reverse().map(e => { const label = e.kind === 'design' ? 'Design overlay' : e.kind === 'anomalies' ? 'Anomaly flags' : e.name; return <div className="layer" key={e.id}><i style={e.kind === 'profile' ? { background: ser[(e.pn - 1) % 8] } : undefined} /><span className="lname" title={label}>{label}</span><div className="flex" />
+          <input type="range" className="opac" min="0" max="1" step=".05" value={e.opacity ?? 1} aria-label={'Opacity of ' + label} title={'Opacity ' + Math.round((e.opacity ?? 1) * 100) + ' %'} onChange={ev => B(entries.map(r => r.id === e.id ? { ...r, opacity: +ev.target.value } : r))} />
+          <Icon i={e.visible ? Eye : EyeOff} text={'Toggle ' + e.name} fn={() => change(entries.map(r => r.id === e.id ? { ...r, visible: !r.visible } : r))} />
+          <Icon i={Crosshair} text={'Show only ' + label} fn={() => change(entries.map(r => r.image !== name ? r : { ...r, visible: r.id === e.id }))} />
+          <Icon i={Trash2} text={'Delete ' + label} fn={() => { change(entries.filter(r => r.id !== e.id)); J(label + ' deleted · Ctrl+Z to undo'); }} /></div>; })}
+        {current.length > 1 && <div className="layer"><button className="link" onClick={() => change(entries.map(r => r.image === name ? { ...r, visible: true } : r))}>Show all layers</button></div>}
         <div className="layer"><i />Original image<LockKeyhole size={12} /><div className="flex" /><Icon i={showOrig ? Eye : EyeOff} text="Toggle original image" fn={() => O(!showOrig)} /></div>
         <button className="assistant" onClick={() => { T('anomalies'); Insp('tools'); if (anom) Tab('anomalies'); else scan(); }}><Sparkles /><span>Analysis assistant<small>Flags irregularities and ranks causes</small></span><ChevronRight /></button></aside>
     </main>

@@ -29,8 +29,8 @@ Status: `[x]` done · `[~]` in progress · `[ ]` open.
 - [x] Benchmark: 100 × 2048×1536 TIFFs, catalogue < 2 s cold and < 0.3 s warm (measured 0.35 s cold, < 1 ms warm; `backend/bench.py`)
 
 ## M4 Layers and non-destructive editing (0.7)
-- [ ] Layer opacity, delete, solo; originals stay read-only (test that originals are byte-identical after every tool)
-- [ ] Display adjustments (brightness/contrast/gamma, colour map) as a view setting, never written to data
+- [x] Layer opacity, delete, solo; originals stay read-only (test that originals are byte-identical after every tool)
+- [x] Display adjustments (black/white point, gamma, colour map, auto levels from a histogram without the info bar) as a view setting saved in projects, never written to data
 
 ## M5 Measurement tools for all SEM workflows (0.7)
 - [ ] Particle analysis: per-particle area, ECD, Feret, circularity, edge exclusion, optional watershed split, size histogram, CSV

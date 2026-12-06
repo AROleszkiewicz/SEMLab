@@ -94,6 +94,12 @@ def info(n,b):
 def catalog(req:Request):
  fs=files(req);out=[describe(n,p,fs) for n,p in sorted(fs.items())]
  return [calibrated(req,e['name'],e) if e['kind']=='image' else e for e in out]
+@app.get('/api/levels')
+def levels(req:Request,name:str):
+ """Histogram (256 bins) and 0.5 / 99.5 % levels of the display image, instrument info bar excluded. For display only."""
+ from metrology import data_height
+ a,v,m=load(req,name);H=data_height(v);h=np.bincount(v[:H].ravel(),minlength=256)[:256];c=np.cumsum(h)/h.sum()
+ return dict(hist=h.tolist(),lo=int(np.searchsorted(c,.005)),hi=int(np.searchsorted(c,.995)),data_height=H)
 @app.post('/api/calibrate')
 def calibrate(p:dict,req:Request):
  """Set (pixel > 0, nm per pixel) or clear (pixel null) a manual calibration for one image."""
