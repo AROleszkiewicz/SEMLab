@@ -673,7 +673,7 @@ function App() {
         <div className="layer"><i />Original image<LockKeyhole size={12} /><div className="flex" /><Icon i={showOrig ? Eye : EyeOff} text="Toggle original image" fn={() => O(!showOrig)} /></div>
         <button className="assistant" onClick={() => { T('anomalies'); Insp('tools'); if (anom) Tab('anomalies'); else scan(); }}><Sparkles /><span>Analysis assistant<small>Flags irregularities and ranks causes</small></span><ChevronRight /></button></aside>
     </main>
-    <footer><span className="dot" />{busy ? 'Processing…' : msg}<div className="flex" />FastAPI workspace <b>·</b> SEMLab 0.9</footer>
+    <footer><span className="dot" />{busy ? 'Processing…' : msg}<div className="flex" />FastAPI workspace <b>·</b> SEMLab 1.0</footer>
 
     {modal && <div className="back" onClick={() => M('')}><article onClick={e => e.stopPropagation()}><div className="bar"><label>SEMLAB WORKSPACE</label><div className="flex" /><Icon i={X} text="Close" fn={() => M('')} /></div><h2>{modal}</h2>
       {modal === 'Organise files' && fed ? <><p>{fed.names.length > 1 ? `${fed.names.length} files: ${fed.names.slice(0, 4).join(', ')}${fed.names.length > 4 ? '…' : ''}` : fed.names[0]}{fed.sample ? ' · built-in sample (cannot be renamed; Move to Trash hides it)' : ''}</p>
