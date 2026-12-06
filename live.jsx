@@ -244,7 +244,8 @@ function App() {
       Comp(null); M(''); J('Import complete');
     });
   }
-  function save(kind) { run(async () => { download(await req('export/' + kind, post({ version: 1, entries, selected: name, unit, views }), true), 'Group 2.' + ({ project: 'semlab', pdf: 'pdf', csv: 'csv' }[kind])); M(''); J('Download prepared'); }); }
+  const [csvSeries, CsvSeries] = S(false);
+  function save(kind) { run(async () => { download(await req('export/' + kind, post({ version: 1, entries, selected: name, unit, views, series: kind === 'csv' && csvSeries }), true), 'Group 2.' + ({ project: 'semlab', pdf: 'pdf', csv: 'csv' }[kind])); M(''); J('Download prepared'); }); }
   function csv(rows, file) { download(new Blob([rows.map(r => r.map(c => '"' + String(c ?? '').replaceAll('"', '""') + '"').join(',')).join('\n')], { type: 'text/csv' }), file); J('Download prepared'); }
   function zoom(d) { V(([z, x, y]) => [Math.max(.25, Math.min(6, z + d)), x, y]); }
 
@@ -622,7 +623,7 @@ function App() {
 
     {modal && <div className="back" onClick={() => M('')}><article onClick={e => e.stopPropagation()}><div className="bar"><label>SEMLAB WORKSPACE</label><div className="flex" /><Icon i={X} text="Close" fn={() => M('')} /></div><h2>{modal}</h2>
       {modal === 'Import files' ? <><p>Import TIFFs (ZEISS, Thermo Fisher/FEI, TESCAN, JEOL, Hitachi or plain), their metadata files (JEOL or Hitachi .txt, TESCAN .hdr, matched by file name), EDS element maps (TIFF, PNG, JPEG; the element is read from the file name, e.g. "Si Ka1.png"), a DXF drawing, or restore a .semlab project. Originals are never overwritten. Maximum 10 MB per upload.</p><input type="file" multiple accept=".tif,.tiff,.dxf,.semlab,.txt,.hdr,.png,.jpg,.jpeg,.bmp" onChange={e => upload(e.target.files)} /></>
-        : modal === 'Export report' ? <><p>Export measurements across images, or save originals and analysis layers together. The CSV includes every detected feature, every design shape with its uncertainty, merged areas and anomaly flags.</p>{['csv', 'pdf', 'project'].map(k => <button className="outline" key={k} onClick={() => save(k)}>{k === 'project' ? 'Save whole project' : 'Download ' + k.toUpperCase()}</button>)}
+        : modal === 'Export report' ? <><p>Export measurements across images, or save originals and analysis layers together. The CSV has a row for every result and its statistics, then every particle, feature, FFT peak, design shape, fit parameter and anomaly flag. The PDF has, per image, the metadata, the image with its measurements, a results table, and each result's plot (profiles with fits, histograms, PSD, ACF) and method.</p><label className="chk"><input type="checkbox" checked={csvSeries} onChange={e => CsvSeries(e.target.checked)} />CSV: include curve points (profiles, PSD, ACF)</label>{['csv', 'pdf', 'project'].map(k => <button className="outline" key={k} onClick={() => save(k)}>{k === 'project' ? 'Save whole project' : 'Download ' + k.toUpperCase()}</button>)}
           <hr /><label>Image with scale bar</label><p>A copy of {name || 'the selected image'} for slides and papers, with a calibrated scale bar burned in. The original file is not changed.</p>
           <label className="chk"><input type="checkbox" checked={ix.crop_bar} onChange={e => Ix({ ...ix, crop_bar: e.target.checked })} />Crop the instrument info bar</label>
           <label className="chk"><input type="checkbox" checked={ix.layers} onChange={e => Ix({ ...ix, layers: e.target.checked })} />Include visible layers and annotations</label>

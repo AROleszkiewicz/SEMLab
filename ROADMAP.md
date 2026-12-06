@@ -64,8 +64,10 @@ Picked from the tools SEM users reach for most in ImageJ/Fiji and Gwyddion (see 
 - [x] Batch comparison grouped by magnification (exists) checked against fixtures
 
 ## M8 Reports (0.8)
-- [ ] PDF report includes profile plots and fits, particle histograms, metadata table, method text
-- [ ] CSV export covers every result type
+- [x] PDF report includes profile plots and fits, particle histograms, metadata table, method text
+  - plan: new `backend/report.py` (reportlab platypus): per image a metadata table (vendor, kV, WD, mag, detector, pixel, FOV, SHA-256), the image with measurement paths, a results table, then per result a plot (profiles with fit, particle ECD histogram, threshold histogram, PSD/ACF/radial curves, orientation histogram) and its method text. Plots drawn with reportlab graphics, no matplotlib.
+- [x] CSV export covers every result type
+  - plan: `report.csv_rows()` — summary row + stats (list or dict) + named scalar extras for every tool, per-item tables (particles, FFT peaks, thickness lines, counter categories, EDS elements/particles, features, design rows, anomalies, fit parameters); optional `series: true` adds curve points. Test: every tool's result through /api/export/csv yields its own rows; threshold's dict stats no longer crash export.
 
 ## M9 DXF alignment and anomaly detection (0.9)
 - [ ] Alignment recovers a known rotation, mirror and offset on synthetic fixtures; optional scale refinement

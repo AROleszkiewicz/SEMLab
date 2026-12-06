@@ -17,6 +17,14 @@ const post=(t,b)=>fetch('/api/tool/'+t,{method:'POST',headers:{'content-type':'a
 const img16='Group_2_16.tif';
 const fx=n=>fetch('/api/files').then(r=>r.json()).then(fs=>fs.find(f=>f.name===n));
 const changes=[
+ {v:'1.0',title:'Reports: PDF with plots and methods, CSV for every result type',
+  why:'The PDF report now has, for each measured image, a metadata table (instrument, kV, magnification, WD, detector, pixel size, field of view, SHA-256 of the original), the image with its measurement paths and a scale bar, a results table grouped by result, and for each result its plot (profiles with the fit curve and fit parameters, particle size histogram, threshold and orientation histograms, PSD, ACF, edge residuals) and its method text. Images without measurements are listed in one table at the end. The CSV now covers every tool: statistics, named extras (CD, LER, drift, density, coherency, ...), every particle, FFT peak, thickness line, counter category and EDS element, with optional curve points.',
+  where:'In the app: Results > Export > Download PDF / Download CSV (tick "include curve points" for profile data).',
+  check:async()=>{const p=await post('profile',{image:img16,points:[[100,300],[900,300]],width:5,fit:'line'});const q=await post('particles',{image:img16});
+   const ents=[{...p,image:img16},{...q,image:img16}];const pr=(k,b)=>fetch('/api/export/'+k,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});
+   const pdf=await pr('pdf',{entries:ents});const head=new TextDecoder().decode((await pdf.arrayBuffer()).slice(0,5));if(head!=='%PDF-')throw new Error('not a PDF');
+   const csv=await (await pr('csv',{entries:ents})).text();const n=csv.split('\n').filter(l=>l.includes('Particle ')&&l.includes('ECD')).length;const fit=csv.split('\n').find(l=>l.includes('line fit: Line width'));
+   if(!n||!fit)throw new Error('CSV rows missing');return `PDF built; CSV has ${n} per-particle ECD rows and the fitted line width: ${(+fit.split(',')[2]).toFixed(0)} nm`}},
  {v:'0.9',title:'Batch runs and step recorder',
   why:'Every tool run is recorded with its settings and points. The Batch tab replays the recorded steps of the current image on any selection of images, shows a table (image × step) with values and uncertainties, exports it as CSV and can add the results as layers on each image. Errors are reported per image instead of stopping the batch.',
   where:'In the app: run some tools on one image, open Results > Batch, tick steps and images, Run.',

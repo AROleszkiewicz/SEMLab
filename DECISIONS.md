@@ -48,3 +48,11 @@ Fixed: PSD rings now reach the long side's Nyquist (short periods on wide images
 
 ## 2026-12-06 EDS maps (M6)
 Element maps are assumed to cover the same scan field as the SEM data area (the usual case when EDS maps and the SE image come from the same acquisition) and are resized to it; no automatic EDS-to-SE registration because the contrast differs too much for correlation; a map of exactly the SEM frame size is cropped at the SEM info bar. Colour-tinted maps use the maximum channel. Each map is normalised to its 99.5th percentile; thresholds are fractions of that. Results are relative intensities, not concentrations (no ZAF). The element is guessed from the file name (two-letter symbols anywhere, one-letter only with an X-ray line or as the last token) and can be edited. Any workspace TIFF can serve as a map.
+
+## M8 reports (2026-12-06)
+- Report code moved out of server.py into `backend/report.py`; the PDF uses reportlab platypus with plots drawn as reportlab graphics (no matplotlib dependency).
+- DejaVu Sans (free licence, `backend/fonts/`) is bundled so σ, ≥, ², µ and ⁻ print correctly on every OS; falls back to Helvetica if missing.
+- The PDF shows measured images first (one section each); images without measurements are one summary table at the end instead of a page each.
+- The report image shows measurement paths, labels and the scale bar but not mask layers (threshold/particle/EDS overlays), which hide the image at print size.
+- Results table: one bold row per result, its stats indented below; rows that repeat a label and value within one result are shown once.
+- CSV: summary rows first, then per-item tables; unknown numeric fields are still exported as "<result>: <field>" so new tools are never silently dropped. Curve points only with `series: true` (checkbox in Export) to keep the default CSV short.

@@ -11,8 +11,7 @@ from metrology import settings,data_height
 from fastapi import FastAPI,Request,UploadFile,File
 from fastapi.responses import Response
 from fastapi.middleware.cors import CORSMiddleware
-from reportlab.pdfgen.canvas import Canvas
-from reportlab.lib.utils import ImageReader
+import report
 app=FastAPI(title='SEMLab')
 app.add_middleware(CORSMiddleware,allow_origins=['*'],allow_methods=['*'],allow_headers=['*'])
 registry={p.stem:importlib.import_module('plugins.'+p.stem).run for p in (Path(__file__).parent/'plugins').glob('*.py')}
@@ -276,40 +275,15 @@ def export(kind:str,p:dict,req:Request):
    z.writestr('calibration.json',json.dumps(calibrations(req)))
   return Response(out.getvalue(),media_type='application/zip')
  if kind=='image':return image_copy(p,req)
- rows=[['Image','Measurement','Value','Uncertainty','Unit','Detail']];detail=[]
- for e in entries:
-  for row in [e,*e.get('stats',[])]:rows.append([e['image'],row['name'],row['value'],row.get('u') or '',row['unit'],e.get('method','') if row is e else ''])
-  for f in e.get('features',[]):
-   for k,label in (('length','Length'),('width','Width'),('ler','Edge roughness 3σ'),('pitch','Pitch to next line')):
-    if f.get(k) is not None:detail.append([e['image'],f"Feature {f['id']} {label}",f[k],f.get('u_pitch') if k=='pitch' else ('' if k=='ler' else f['u']),e.get('features_unit','nm'),f['kind']])
-  for r in e.get('rows',[]):
-   name=f"{r['layer']} shape {r['id']}"
-   if r['status']!='matched':detail.append([e['image'],name,'','','',r['status']+(' with shape '+', '.join(map(str,r['merged_with'])) if r.get('merged_with') else '')]);continue
-   for k in ('length','width'):detail.append([e['image'],f"{name} {k} measured",r[k],r['u'],'nm',f"design {r['design_'+k]} nm; difference {r['d_'+k]} nm"])
-   if r.get('area') is not None:detail.append([e['image'],f"{name} area measured ({r.get('shape','')})",r['area'],r['u_area'],'nm²',f"design {r['design_area']} nm²"])
-  for b in e.get('bridges',[]):detail.append([e['image'],f"Merged area between shapes {b['a']} and {b['b']}",b['area'],'','nm²',f"designed gap {b['gap']} nm, {round(b['fraction']*100)} % filled, at pixel ({b['cx']}, {b['cy']})"])
-  for f in e.get('flags',[]):detail.append([e['image'],f"Anomaly {f['id']}: {f['type']}",f['size'],'','nm',f"{f['title']}; {f['size_label']}; at x {f['x_nm']} nm, y {f['y_nm']} nm; confidence {f['confidence']}; most probable cause: {f['causes'][0]['cause']} ({f['causes'][0]['likelihood']}, {f['causes'][0]['basis']})"])
-  fit=e.get('fit') if e.get('kind')=='profile' else None
-  for pa in (fit or {}).get('params',[]):detail.append([e['image'],f"{e['name']} {fit['model']} fit: {pa['name']}",round(pa['value'],4),'' if pa.get('u') is None else round(pa['u'],4),{'x':e.get('x_unit','px'),'y':'intensity'}.get(pa['unit'],pa['unit']),f"R² {fit['r2']:.4f}; band {e.get('width',1)} px; 1σ fit error"])
-  for q in e.get('pitch',[]):detail.append([e['image'],f"{q['layer']} pitch {q['a']}-{q['b']} measured",q['measured'],q['u'],'nm',f"design {q['design']} nm; difference {q['delta']} nm"])
  if kind=='csv':
-  s=io.StringIO();csv.writer(s).writerows(rows+detail);return Response(s.getvalue(),media_type='text/csv')
+  s=io.StringIO();csv.writer(s).writerows(report.csv_rows(entries if isinstance(entries,list) else [],series=p.get('series') is True));return Response(s.getvalue(),media_type='text/csv')
  if kind!='pdf':fail('Unknown export.')
- c=Canvas(out);c.setTitle('SEMLab analysis report')
- for n,f in files(req).items():
-  if not n.lower().endswith(('.tif','.tiff')):continue
-  a,v,m=load(req,n);c.setFont('Helvetica-Bold',18);c.drawString(40,795,'SEMLab | Analysis report');c.setFont('Helvetica',11);c.drawString(40,766,n);c.drawString(40,745,f"{m['width']} x {m['height']} px   |   {m['pixel'] or 'uncalibrated'} nm/px   |   {m['source']}")
-  h=min(360,510*a.shape[0]/a.shape[1]);w=h*a.shape[1]/a.shape[0];c.drawImage(ImageReader(io.BytesIO(cv2.imencode('.png',v)[1].tobytes())),40,720-h,w,h);y=690-h
-  for e in entries:
-   if e['image']!=n:continue
-   pts=e.get('points',[]);c.setStrokeColorRGB(.35,.8,.1)
-   for q,r in zip(pts,pts[1:]):c.line(40+q[0]*w/a.shape[1],720-q[1]*h/a.shape[0],40+r[0]*w/a.shape[1],720-r[1]*h/a.shape[0])
-  for row in rows[1:]:
-   if row[0]!=n:continue
-   if y<50:c.showPage();y=790
-   c.drawString(40,y,f"{row[1]}: {row[2]}{' ± '+str(row[3]) if row[3]!='' else ''} {row[4]}"[:110]);y-=16
-  c.showPage()
- c.save();return Response(out.getvalue(),media_type='application/pdf')
+ ims=[n for n in files(req) if n.lower().endswith(('.tif','.tiff'))]
+ def picture(n,ents):
+  paths=[{k:v for k,v in e.items() if k!='overlay'} for e in ents]   # measurement paths and labels, not mask layers
+  try:return image_copy({'image':n,'entries':paths,'crop_bar':True},req).body
+  except HTTPException:return None
+ return Response(report.pdf(entries if isinstance(entries,list) else [],ims,picture,lambda n:load(req,n)[2]),media_type='application/pdf')
 from fastapi.staticfiles import StaticFiles
 class NoCacheStatic(StaticFiles):
  """Serve the UI with no-cache so a browser always revalidates after an upgrade."""

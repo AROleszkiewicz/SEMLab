@@ -1,0 +1,21 @@
+// M8 flow: export CSV (with curve points) and PDF from the Export dialog.
+const { chromium } = require('playwright');
+const CHROME = process.env.CHROME || '/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell';
+const URL = process.env.URL || 'http://127.0.0.1:8010/', SHOTS = process.env.SHOTS || '/tmp/scr';
+(async () => { const b = await chromium.launch({ executablePath: CHROME });
+ const p = await b.newPage({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true }); const errs = []; p.on('pageerror', e => errs.push(String(e)));
+ await p.goto(URL); await p.waitForTimeout(1500);
+ const svg = p.locator('svg.liveimage');
+ const at = async (x, y) => { const bb = await svg.boundingBox(); await svg.click({ position: { x: x / 1024 * bb.width, y: y / 768 * bb.height } }); await p.waitForTimeout(400); };
+ await p.locator('button.file', { hasText: '16.tif' }).click(); await p.waitForTimeout(500);
+ await p.keyboard.press('l'); await at(100, 300); await at(900, 300); await p.waitForTimeout(800); await p.keyboard.press('Escape');
+ const open = async () => { await p.getByRole('button', { name: 'Export', exact: true }).click(); await p.waitForTimeout(300); };
+ await open(); await p.locator('label.chk', { hasText: 'curve points' }).locator('input').check();
+ await p.screenshot({ path: SHOTS + '/report-modal.png' });
+ const [c] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Download CSV' }).click()]);
+ const csv = require('fs').readFileSync(await c.path(), 'utf8');
+ await open();
+ const [d] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Download PDF' }).click()]);
+ const pdf = require('fs').readFileSync(await d.path());
+ const ok = csv.includes(' series ') && pdf.subarray(0, 5).toString() === '%PDF-' && !errs.length;
+ console.log(ok ? 'PASS' : 'FAIL', csv.split('\n').length, 'CSV rows,', pdf.length, 'PDF bytes', errs); await b.close(); process.exit(ok ? 0 : 1); })();
