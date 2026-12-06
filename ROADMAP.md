@@ -92,5 +92,12 @@ Picked from the tools SEM users reach for most in ImageJ/Fiji and Gwyddion (see 
 - [x] Security: upload limits, path handling, zip import, DXF parsing, CORS
 - [x] Performance profile of every tool on large images
 - [x] Accessibility audit
-- [ ] Documentation: README, user guide, plugin guide
-- [ ] New roadmap items from the review
+- [x] Documentation: README, USER_GUIDE.md, PLUGINS.md, CHANGELOG.md
+- [x] New roadmap items from the review (M12 below)
+
+## M12 After 1.0 (from the review)
+- [ ] Run the Windows package on a real Windows PC (first start is the acceptance test)
+- [ ] Optional HTTPS in lab-server mode (today: reverse proxy)
+- [ ] Docker image for lab servers (no runtime here to test it)
+- [ ] Multi-frame TIFF stacks; DXF block expansion
+- [ ] Polygon-fill overlays for merged areas in the PDF report
