@@ -1,7 +1,6 @@
 """Sharing SEMLab: optional accounts for a lab server (one workspace per user) and the launcher."""
 import base64
 import socket
-import uuid
 
 import pytest
 from fastapi.testclient import TestClient

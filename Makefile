@@ -7,7 +7,7 @@ NPX ?= npx
 check: lint build test
 
 lint:
-	$(PY) -m ruff check backend
+	$(PY) -m ruff check backend tools
 	node --check qa.mjs
 	for f in qa/*.js; do node --check $$f || exit 1; done
 
