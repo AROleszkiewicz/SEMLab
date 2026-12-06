@@ -1,0 +1,12 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
+ const p = await b.newPage({ viewport: { width: 1440, height: 1000 } }); const errs=[]; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => m.type()==='error'&&errs.push(m.text()));
+ await p.goto((process.env.URL || 'http://127.0.0.1:8000') + '/'); await p.waitForTimeout(1500);
+ const svg = p.locator('svg.liveimage');
+ const at = async (x, y) => { const bb = await svg.boundingBox(); await svg.click({ position: { x: x/1024*bb.width, y: y/768*bb.height } }); };
+ await p.locator('button.file', { hasText: '16.tif' }).click(); await p.waitForTimeout(500);
+ await p.keyboard.press('e'); await p.getByLabel('Search ± (px)').fill('150');
+ await at(480, 110); await at(480, 260); await p.waitForTimeout(1500);
+ await p.screenshot({ path: (process.env.SHOTS || '/tmp') + '/ler-modal.png' }); await p.getByRole('button', { name: 'Back to workspace' }).click(); await p.waitForTimeout(300);
+ await p.screenshot({ path: (process.env.SHOTS || '/tmp') + '/ler-image.png' });
+ console.log(await p.locator('footer').innerText(), errs); await b.close(); })();

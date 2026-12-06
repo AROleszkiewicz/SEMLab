@@ -1,0 +1,14 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
+ const p = await b.newPage({ viewport: { width: 1440, height: 1000 } }); const errs=[]; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => m.type()==='error'&&errs.push(m.text()));
+ await p.goto((process.env.URL || 'http://127.0.0.1:8000') + '/'); await p.waitForTimeout(1500);
+ await p.locator('button.file', { hasText: '10_120_1.tif' }).click(); await p.waitForTimeout(500);
+ await p.keyboard.press('h'); await p.getByRole('button', { name: 'Show threshold' }).click(); await p.waitForTimeout(1500);
+ const t1 = await p.locator('footer').innerText();
+ await p.locator('label', { hasText: /^Method/ }).locator('select').selectOption('li'); await p.waitForTimeout(1500);
+ await p.getByLabel('Open (px)').fill('1'); await p.waitForTimeout(1500);
+ const t2 = await p.locator('footer').innerText();
+ await p.locator('svg.greyhist').click({ position: { x: 150, y: 20 } }); await p.waitForTimeout(1500);
+ await p.screenshot({ path: (process.env.SHOTS || '/tmp') + '/threshold.png', fullPage: true });
+ await p.getByRole('button', { name: 'Use for particles' }).click(); await p.getByRole('button', { name: /Analyse particles/ }).click(); await p.waitForTimeout(2000);
+ console.log(t1, '|', t2, '|', await p.locator('footer').innerText(), errs); await b.close(); })();

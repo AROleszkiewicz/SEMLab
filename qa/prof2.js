@@ -1,0 +1,12 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
+ const p = await b.newPage({ viewport: { width: 1440, height: 1000 } }); const errs=[]; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => m.type()==='error'&&errs.push(m.text()));
+ await p.goto((process.env.URL || 'http://127.0.0.1:8000') + '/'); await p.waitForTimeout(1500);
+ const svg = p.locator('svg.liveimage');
+ const at = async (x, y) => { const bb = await svg.boundingBox(); await svg.click({ position: { x: x/1024*bb.width, y: y/768*bb.height } }); await p.waitForTimeout(300); };
+ await p.locator('button.file', { hasText: '23.tif' }).click(); await p.waitForTimeout(500);
+ await p.keyboard.press('l'); const sel = p.locator('label', { hasText: /^Profile path/ }).locator('select');
+ await sel.selectOption('polyline'); await at(200, 200); await at(400, 250); await at(450, 450); await p.keyboard.press('Enter'); await p.waitForTimeout(1200);
+ await sel.selectOption('radial'); await at(512, 383); await at(580, 383); await p.waitForTimeout(1200);
+ await p.screenshot({ path: (process.env.SHOTS || '/tmp') + '/prof2.png', fullPage: true });
+ console.log(await p.locator('footer').innerText(), errs); await b.close(); })();

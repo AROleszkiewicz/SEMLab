@@ -579,7 +579,7 @@ function App() {
         <div className="layer"><i />Original image<LockKeyhole size={12} /><div className="flex" /><Icon i={showOrig ? Eye : EyeOff} text="Toggle original image" fn={() => O(!showOrig)} /></div>
         <button className="assistant" onClick={() => { T('anomalies'); Insp('tools'); if (anom) Tab('anomalies'); else scan(); }}><Sparkles /><span>Analysis assistant<small>Flags irregularities and ranks causes</small></span><ChevronRight /></button></aside>
     </main>
-    <footer><span className="dot" />{busy ? 'Processing…' : msg}<div className="flex" />FastAPI workspace <b>·</b> SEMLab 0.8-dev</footer>
+    <footer><span className="dot" />{busy ? 'Processing…' : msg}<div className="flex" />FastAPI workspace <b>·</b> SEMLab 0.8</footer>
 
     {modal && <div className="back" onClick={() => M('')}><article onClick={e => e.stopPropagation()}><div className="bar"><label>SEMLAB WORKSPACE</label><div className="flex" /><Icon i={X} text="Close" fn={() => M('')} /></div><h2>{modal}</h2>
       {modal === 'Import files' ? <><p>Import TIFFs (ZEISS, Thermo Fisher/FEI, TESCAN, JEOL, Hitachi or plain), their metadata files (JEOL or Hitachi .txt, TESCAN .hdr, matched by file name), a DXF drawing, or restore a .semlab project. Originals are never overwritten. Maximum 10 MB per upload.</p><input type="file" multiple accept=".tif,.tiff,.dxf,.semlab,.txt,.hdr" onChange={e => upload(e.target.files)} /></>

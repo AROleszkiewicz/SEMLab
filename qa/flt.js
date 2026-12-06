@@ -1,0 +1,12 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
+ const p = await b.newPage({ viewport: { width: 1440, height: 1000 } }); const errs=[]; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => m.type()==='error'&&errs.push(m.text()));
+ await p.goto((process.env.URL || 'http://127.0.0.1:8000') + '/'); await p.waitForTimeout(1500);
+ await p.locator('button.file', { hasText: '16.tif' }).click(); await p.waitForTimeout(500);
+ await p.getByRole('button', { name: 'Filters' }).first().click();
+ await p.locator('label', { hasText: /^Filter/ }).locator('select').selectOption('background'); await p.getByLabel('Ball radius (px)').fill('30');
+ await p.getByRole('button', { name: 'Run filters' }).click(); await p.waitForTimeout(1500);
+ await p.locator('label', { hasText: /^Filter/ }).locator('select').selectOption('clahe');
+ await p.getByRole('button', { name: 'Run filters' }).click(); await p.waitForTimeout(1500);
+ await p.screenshot({ path: (process.env.SHOTS || '/tmp') + '/filters.png', fullPage: true });
+ console.log(await p.locator('footer').innerText(), errs); await b.close(); })();
