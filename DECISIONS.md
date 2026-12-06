@@ -39,3 +39,6 @@ PSD normalised so its mean over bins equals the variance (Hann window power corr
 
 ## 2026-12-06 LER / LWR
 Edges are the 50 % crossing between line and background level of each perpendicular profile (σ = 1 px smoothing), searched from the background inward so grain texture inside a line cannot fake an edge; other lines must stay outside ±span. Positions with less than half the median line contrast (line ends, gaps) are dropped and counted. Edges are de-trended with a straight line before 3σ. Unbiased values subtract white noise estimated as var(Δ²e)/6 (valid when the roughness correlation length is several px); a full PSD-based unbiasing (Villarrubia & Bunday 2005) is a later refinement. On Group_2_16 the CD (1034 nm) agrees with the line-profile erf fit (1036.5 nm).
+
+## 2026-12-06 Crop / rotate views, montage
+No separate crop or rotate view: zoom and pan already crop the view, exports crop the info bar, and a rotated display would put measurement coordinates in a different frame from the original pixels (DXF alignment handles rotation where it matters). The side-by-side view shares one zoom/pan state and maps the cursor by relative position, so images of different size still line up at the same relative place; a note warns when magnifications differ.

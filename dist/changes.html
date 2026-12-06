@@ -17,6 +17,10 @@ const post=(t,b)=>fetch('/api/tool/'+t,{method:'POST',headers:{'content-type':'a
 const img16='Group_2_16.tif';
 const fx=n=>fetch('/api/files').then(r=>r.json()).then(fs=>fs.find(f=>f.name===n));
 const changes=[
+ {v:'0.9',title:'Side-by-side view with synchronized zoom, pan and cursor',
+  why:'Show any other image beside the current one: both views zoom and pan together, and a crosshair on the second image follows the cursor on the first, for before/after, dose series and drift checks. Visible layers of the second image are shown too.',
+  where:'In the app: the "Single view / Beside …" menu in the image toolbar.',
+  check:async()=>{const js=await fetch('/app.js').then(r=>r.text());if(!js.includes('Show side by side with'))throw new Error('montage control not in the served app');return 'side-by-side control served; open the app to try it'}},
  {v:'0.8',title:'Drift / align against a reference image',
   why:'Registers this image to another of the same size and magnification by phase correlation: drift in x and y (physical units, sub-pixel) with a confidence, and a difference layer (red brighter, blue darker) or the aligned reference to blend with the opacity slider. Translation only.',
   where:'In the app: Drift / align (J), pick the reference, Register to reference.',

@@ -1,0 +1,11 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell' });
+ const p = await b.newPage({ viewport: { width: 1440, height: 1000 } }); const errs=[]; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => m.type()==='error'&&errs.push(m.text()));
+ await p.goto((process.env.URL || 'http://127.0.0.1:8000') + '/'); await p.waitForTimeout(1500);
+ await p.locator('button.file', { hasText: '11_120_2.tif' }).click(); await p.waitForTimeout(500);
+ await p.screenshot({ path: (process.env.SHOTS || '/tmp') + '/single.png' });
+ await p.getByLabel('Show side by side with').selectOption('Group_2_10_120_1.tif'); await p.waitForTimeout(800);
+ await p.getByRole('button', { name: 'Zoom in' }).click(); await p.getByRole('button', { name: 'Zoom in' }).click();
+ const svg = p.locator('svg.liveimage').first(); await svg.hover({ position: { x: 150, y: 120 } }); await p.waitForTimeout(300);
+ await p.screenshot({ path: (process.env.SHOTS || '/tmp') + '/montage.png' });
+ console.log(await p.locator('svg.liveimage').count(), errs); await b.close(); })();

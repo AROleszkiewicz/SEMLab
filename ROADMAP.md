@@ -49,9 +49,9 @@ Picked from the tools SEM users reach for most in ImageJ/Fiji and Gwyddion (see 
 - [x] Angle distribution / orientation (OrientationJ-style structure tensor) for fibres and lines
 - [x] Multi-point counting tool with categories (ImageJ Cell Counter)
 - [x] Scale bar and annotation burn-in on exported PNG/TIFF copies (never the original)
-- [ ] Crop and rotate as views
+- [x] Crop and rotate as views: covered by zoom/pan and cropped exports (see DECISIONS.md)
 - [x] Drift registration against a reference with difference / aligned-reference layers
-- [ ] Side-by-side montage view with synchronized zoom/pan
+- [x] Side-by-side montage view with synchronized zoom/pan
 - [x] Line edge/width roughness (LER/LWR, 3σ) along lines for lithography
 
 ## M6 EDS overlays (0.8)

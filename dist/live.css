@@ -91,3 +91,10 @@ b.v{color:var(--fg)}
 .cat button{border:1px solid var(--border);font:12px monospace;padding:5px}.cat.on button{border-color:var(--selb);background:var(--sel);color:var(--lime)}
 .cat button i{width:9px;height:9px}.cat input{margin:0!important}.cat em{min-width:30px;text-align:center}
 .marks .dotc{fill:currentColor;stroke:none}
+.single,.montage{position:absolute;inset:0;display:grid}.montage{grid-template-columns:1fr 1fr;gap:4px}
+.cell{container-type:size;display:grid;place-items:center;overflow:hidden;position:relative;min-width:0}
+.montage .cell+.cell{border-left:1px solid #24324a}
+.xhair line{stroke:#5aa9ff;stroke-width:1;vector-effect:non-scaling-stroke;stroke-dasharray:4 3}
+.sidesel{display:flex;align-items:center;gap:4px;margin:0;font:12px inherit;letter-spacing:0}.sidesel select{background:var(--raised);border:1px solid var(--border);border-radius:4px;padding:3px 6px;font-size:12px;max-width:190px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sidesel select{font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--fg)}
