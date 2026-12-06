@@ -141,7 +141,8 @@ def analyse(a, v, m, cfg):
             # Rectangle-like: a corner of radius r pulls the outline back by r(sqrt2 - 1) from the box corner.
             d = [float(np.sqrt(((pts - b) ** 2).sum(1)).min()) for b in cv2.boxPoints(rect)]
             f['corner_radius'] = float(np.median(d) / (np.sqrt(2) - 1) * px)
-        if length / width >= LINE_ASPECT and length >= LINE_MIN_PX and not f['truncated']:
+        # Lines cut by the frame (gratings filling the field) still give width, roughness and pitch; only their length is a lower bound.
+        if length / width >= LINE_ASPECT and length >= LINE_MIN_PX:
             e = _edges(pts, np.array([bx, by]), angle, length)
             if e:
                 f.update(kind='line', width=e[0] * px, ler=e[1] * px, lwr=e[2] * px)

@@ -49,3 +49,10 @@ Save whole project downloads originals, reference files and derived results in a
 - Front end: every profile is kept (P1, P2, …) and drawn in its own colour on the image, with its averaging band. The new **Profiles** results tab overlays all visible profiles and any reference profiles in one plot, with optional 0–1 normalisation, a hover crosshair that reads every curve, and drag-to-select fit ranges. Each profile has its own fit model and shows its results with R². Fits with R² below 0.8, or with a width uncertainty above half the width, are marked "poor fit". **Export CSV** writes all samples plus every fit parameter. The main CSV export also includes profile fits.
 - Theme: clean blue light theme by default, with a navy dark theme (the theme switch is remembered). Series colours come from a colour-blind-checked categorical palette.
 - Tests: `tests/test_profile.py` (fits recover known widths, band averaging, the real image, `/api/fit`). 38 backend tests; `qa.mjs` gains a line-profile flow, so 10 browser flows in total.
+
+## 0.6: vendor metadata, manual calibration, speed
+- Vendor readers in `backend/vendors/` (one module each): ZEISS (CZ_SEM tag), Thermo Fisher/FEI (FEI tags), TESCAN (tag 50431 or `.hdr`), JEOL (`.txt`), Hitachi (`.txt` or ImageDescription), and a generic reader. Import a metadata file together with its image; it is paired by base name. The Metadata tab shows vendor, calibration source, acquisition fields, field of view and every raw key (filterable).
+- Manual calibration: type a pixel size, or draw a Distance line along the scale bar and enter its length. Stored in the workspace and in saved projects; originals are not touched.
+- `backend/library.py` caches metadata (header only), decoded images (LRU) and thumbnails (`/api/thumb`). `python bench.py` from `backend/`: 100 × 2048×1536 TIFFs list in about 0.35 s cold.
+- Lines cut by the image edge now get width, roughness and pitch.
+- Developer workflow: `make check` (ruff, bundle, pytest), `make qa URL=…` (browser flows), `make fixtures` (synthetic vendor files with known calibration in `backend/tests/fixtures/`). Plans in `ROADMAP.md`, assumptions in `DECISIONS.md`.

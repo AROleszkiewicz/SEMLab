@@ -4,6 +4,8 @@ import ezdxf
 from ezdxf import units
 from ezdxf.path import make_path
 from compare import compare
+import library
+import vendors
 from metrology import settings
 from fastapi import FastAPI,Request,UploadFile,File
 from fastapi.responses import Response
@@ -16,7 +18,7 @@ registry={p.stem:importlib.import_module('plugins.'+p.stem).run for p in (Path(_
 root=Path(__file__).resolve().parent
 def store(req):
  key=hashlib.sha256(req.headers.get('x-visitor-id','local').encode()).hexdigest();d=root/'storage'/key;d.mkdir(parents=True,exist_ok=True);return d
-def files(req):return {p.name:p for d in [root/'samples',store(req)] for p in d.iterdir() if p.is_file()}
+def files(req):return {p.name:p for d in [root/'samples',store(req)] for p in d.iterdir() if p.is_file() and not p.name.startswith('.')}
 def raw(req,n):
  f=files(req).get(n)
  if not f:fail('File not found in this workspace.')
@@ -39,18 +41,70 @@ def drawing(data):
 def pattern_layers(layers):
  """Default selection: every layer except frames and alignment marks."""
  return [n for n in layers if not re.search('border|marker|defpoints|frame',n,re.I)]
+def sidecar(fs,n):
+ """Companion metadata file (.txt/.hdr with vendor content) that shares the image's base name."""
+ stem=Path(n).stem
+ for ext in vendors.SIDECAR_EXT:
+  for cand in (stem+ext,stem+ext.upper()):
+   p=fs.get(cand)
+   if p and vendors.sidecar_kind(p.read_bytes()[:4000].decode('latin-1','replace')):return p
+ return None
+_described={}
+def describe(n,p,fs):
+ """Catalogue entry for one workspace file. Images read only their TIFF header; other files are cached per version."""
+ if n.lower().endswith(('.tif','.tiff')):return dict(name=n,kind='image',**library.info(p,sidecar(fs,n)))
+ k=library.key(p)
+ if k not in _described:_described[k]=info(n,p.read_bytes())
+ return _described[k]
+def calibrations(req):
+ f=store(req)/'.calibration.json'
+ return json.loads(f.read_text()) if f.exists() else {}
+def calibrated(req,n,m):
+ """Apply a manual pixel size set by the user (stored per workspace, never written into the original)."""
+ c=calibrations(req).get(n)
+ if not c:return m
+ return {**m,'pixel':c['pixel'],'pixel_x':c['pixel'],'pixel_y':c['pixel'],'source':'Manual: '+c.get('how','set by user'),'note':None,'vendor_pixel':m.get('pixel')}
+def load(req,n):
+ fs=files(req);p=fs.get(n)
+ if not p:fail('File not found in this workspace.')
+ a,v,m=library.load(p,sidecar(fs,n))
+ return a,v,calibrated(req,n,m)
 def info(n,b):
  if n.lower().endswith(('.tif','.tiff')):return dict(name=n,kind='image',**decode(b)[2])
+ if n.lower().endswith(vendors.SIDECAR_EXT):
+  kind=vendors.sidecar_kind(b[:4000].decode('latin-1','replace'))
+  if kind:return dict(name=n,kind='sidecar',vendor=kind,image_stem=Path(n).stem)
  if n.lower().endswith('.dxf'):
   l,u=drawing(b);return dict(name=n,kind='design',layers=list(l),default_layers=pattern_layers(l),shapes={k:len(v) for k,v in l.items()},nm_per_unit=u)
  ar=np.loadtxt(io.BytesIO(b),skiprows=3,ndmin=2)
  if ar.shape[1]!=2 or not np.isfinite(ar).all():fail('Expected a two-column profile.')
  return dict(name=n,kind='profile',x=(ar[:,0]*1e6).tolist(),y=ar[:,1].tolist())
 @app.get('/api/files')
-def catalog(req:Request):return [info(n,p.read_bytes()) for n,p in sorted(files(req).items())]
+def catalog(req:Request):
+ fs=files(req);out=[describe(n,p,fs) for n,p in sorted(fs.items())]
+ return [calibrated(req,e['name'],e) if e['kind']=='image' else e for e in out]
+@app.post('/api/calibrate')
+def calibrate(p:dict,req:Request):
+ """Set (pixel > 0, nm per pixel) or clear (pixel null) a manual calibration for one image."""
+ n=p.get('image');fs=files(req)
+ if n not in fs:fail('File not found in this workspace.')
+ c=calibrations(req)
+ if p.get('pixel') is None:c.pop(n,None)
+ else:
+  try:px=float(p['pixel'])
+  except (TypeError,ValueError):fail('Pixel size must be a number in nm.')
+  if not 1e-4<=px<=1e7:fail('Pixel size must be between 0.0001 nm and 10 mm.')
+  c[n]=dict(pixel=px,how=str(p.get('how','set by user'))[:120])
+ (store(req)/'.calibration.json').write_text(json.dumps(c))
+ return {'ok':True}
+@app.get('/api/thumb')
+def thumbnail(req:Request,name:str,size:int=160):
+ fs=files(req);p=fs.get(name)
+ if not p or not name.lower().endswith(('.tif','.tiff')):fail('File not found in this workspace.')
+ return Response(library.thumb(p,None,max(32,min(512,size))),media_type='image/jpeg',headers={'Cache-Control':'private, max-age=86400'})
 @app.get('/api/image')
 def image(req:Request,name:str):
- return Response(cv2.imencode('.png',decode(raw(req,name))[1])[1].tobytes(),media_type='image/png')
+ return Response(cv2.imencode('.png',load(req,name)[1])[1].tobytes(),media_type='image/png',headers={'Cache-Control':'private, max-age=3600'})
 def put(req,n,b):
  if Path(n).name!=n or len(n)>180 or n.startswith('.') or not n:fail('Invalid filename.')
  info(n,b);old=files(req).get(n)
@@ -71,6 +125,9 @@ def upload(req:Request,file:UploadFile=File(...)):
     if state.get('version')!=1 or not isinstance(state.get('entries'),list):fail('Unknown project version.')
     for obj in z.infolist():
      if obj.filename.startswith('originals/'):put(req,obj.filename[10:],z.read(obj))
+    if 'calibration.json' in z.namelist():
+     c=calibrations(req);c.update({k:v for k,v in json.loads(z.read('calibration.json')).items() if isinstance(v,dict) and isinstance(v.get('pixel'),(int,float))})
+     (store(req)/'.calibration.json').write_text(json.dumps(c))
     return {'state':state}
   put(req,file.filename,b);return {'ok':True}
  except HTTPException:raise
@@ -78,7 +135,7 @@ def upload(req:Request,file:UploadFile=File(...)):
 @app.post('/api/tool/{name}')
 def tool(name:str,p:dict,req:Request):
  if name not in registry:fail('Unknown analysis tool.')
- a,v,m=decode(raw(req,p['image']))
+ a,v,m=load(req,p['image'])
  if p.get('design'):
   l,u=drawing(raw(req,p['design']));chosen=[n for n in (p.get('layers') or pattern_layers(l)) if n in l]
   if not chosen or not u:fail('Select at least one DXF layer with closed shapes and declared drawing units.')
@@ -95,7 +152,7 @@ def fit_series(p:dict):
  return fit(p.get('model','gaussian'),x,y,*(p.get('range') or [None,None]))
 @app.post('/api/compare')
 def comparison(p:dict,req:Request):
- imgs=[(n,*decode(f.read_bytes())) for n,f in sorted(files(req).items()) if n.lower().endswith(('.tif','.tiff'))]
+ fs=files(req);imgs=[(n,*library.load(f,sidecar(fs,n))) for n,f in sorted(fs.items()) if n.lower().endswith(('.tif','.tiff'))]
  if len(imgs)<2:fail('Import at least two images to compare.')
  return compare(imgs,settings(p),p.get('reference'))
 @app.post('/api/export/{kind}')
@@ -105,6 +162,7 @@ def export(kind:str,p:dict,req:Request):
   with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
    z.writestr('project.json',json.dumps(p))
    for n,f in files(req).items():z.writestr('originals/'+n,f.read_bytes())
+   z.writestr('calibration.json',json.dumps(calibrations(req)))
   return Response(out.getvalue(),media_type='application/zip')
  rows=[['Image','Measurement','Value','Uncertainty','Unit','Detail']];detail=[]
  for e in entries:
@@ -128,7 +186,7 @@ def export(kind:str,p:dict,req:Request):
  c=Canvas(out);c.setTitle('SEMLab analysis report')
  for n,f in files(req).items():
   if not n.lower().endswith(('.tif','.tiff')):continue
-  a,v,m=decode(f.read_bytes());c.setFont('Helvetica-Bold',18);c.drawString(40,795,'SEMLab | Analysis report');c.setFont('Helvetica',11);c.drawString(40,766,n);c.drawString(40,745,f"{m['width']} x {m['height']} px   |   {m['pixel'] or 'uncalibrated'} nm/px   |   {m['source']}")
+  a,v,m=library.load(f,sidecar(files(req),n));c.setFont('Helvetica-Bold',18);c.drawString(40,795,'SEMLab | Analysis report');c.setFont('Helvetica',11);c.drawString(40,766,n);c.drawString(40,745,f"{m['width']} x {m['height']} px   |   {m['pixel'] or 'uncalibrated'} nm/px   |   {m['source']}")
   h=min(360,510*a.shape[0]/a.shape[1]);w=h*a.shape[1]/a.shape[0];c.drawImage(ImageReader(io.BytesIO(cv2.imencode('.png',v)[1].tobytes())),40,720-h,w,h);y=690-h
   for e in entries:
    if e['image']!=n:continue

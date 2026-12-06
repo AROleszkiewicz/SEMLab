@@ -1,0 +1,19 @@
+{
+ "period_px": 20,
+ "width_px": 8,
+ "bar_rows": 16,
+ "size": [
+  320,
+  240
+ ],
+ "pixel_nm": {
+  "zeiss": 5.0,
+  "thermo": 2.5,
+  "tescan": 4.0,
+  "tescan_hdr": 4.0,
+  "jeol": 10.0,
+  "hitachi": 1.25,
+  "hitachi_embedded": 1.25,
+  "plain": null
+ }
+}

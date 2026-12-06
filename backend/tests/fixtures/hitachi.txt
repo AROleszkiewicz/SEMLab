@@ -1,0 +1,10 @@
+[SemImageFile]
+InstructName=SU8230
+Date=2026/12/01
+Time=12:00:00
+DataSize=320x240
+PixelSize=1.25
+SignalName=SE(U)
+AcceleratingVoltage=2000 Volt
+Magnification=100000
+WorkingDistance=3100 um

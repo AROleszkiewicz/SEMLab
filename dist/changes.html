@@ -15,7 +15,26 @@ pre{background:#0c0c0c;padding:8px;border-radius:6px;white-space:pre-wrap;font-s
 const img='Group_2_10_120_1.tif';
 const post=(t,b)=>fetch('/api/tool/'+t,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}).then(async r=>{if(!r.ok)throw new Error('HTTP '+r.status+' '+await r.text());return r.json()});
 const img16='Group_2_16.tif';
+const fx=n=>fetch('/api/files').then(r=>r.json()).then(fs=>fs.find(f=>f.name===n));
 const changes=[
+ {v:'0.6',title:'Vendor metadata: ZEISS, Thermo Fisher/FEI, TESCAN, JEOL, Hitachi',
+  why:'One reader per vendor fills pixel size, kV, magnification or field width, WD, detector, date and stage. JEOL and Hitachi .txt and TESCAN .hdr metadata files are matched to their image by name. The Metadata tab lists every raw key with a filter.',
+  where:'In the app: Import files, pick a TIFF and its .txt/.hdr, then open Inspector > Metadata. Test files with known calibration are in backend/tests/fixtures.',
+  check:async()=>{const fs=await fetch('/api/files').then(r=>r.json());const im=fs.filter(f=>f.kind==='image');const by={};im.forEach(f=>by[f.vendor]=(by[f.vendor]||0)+1);
+   if(!im.every(f=>f.vendor))throw new Error('image without vendor field');return 'images by vendor: '+Object.entries(by).map(([k,v])=>k+' '+v).join(', ')+'. (Import the fixtures to see the other vendors.)'}},
+ {v:'0.6',title:'Manual calibration (pixel size or a known length)',
+  why:'Uncalibrated images can be calibrated by typing the pixel size or by drawing a Distance line along the scale bar and entering its length. Stored per workspace and in saved projects; the original file is never changed.',
+  where:'In the app: Inspector > Metadata > Calibration.',
+  check:async()=>{const r=await fetch('/api/calibrate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({image:'nonexistent.tif',pixel:1})});if(r.status!==422)throw new Error('expected 422 for a missing image, got '+r.status);return 'calibration endpoint answers and validates input'}},
+ {v:'0.6',title:'Fast catalogue and thumbnails for many large images',
+  why:'The file list reads only TIFF headers and caches them; the sidebar uses small cached JPEG thumbnails instead of full images. Benchmark (backend/bench.py): 100 TIFFs of 2048×1536 (315 MB) list in 0.35 s cold, instantly warm; thumbnails 0.41 s cold.',
+  where:'In the app: the image list loads immediately; thumbnails are lazy-loaded.',
+  check:async()=>{const t0=performance.now();await fetch('/api/files');const dt=performance.now()-t0;const n=(await fx(img)).name;const r=await fetch('/api/thumb?name='+encodeURIComponent(n));if(r.headers.get('content-type')!=='image/jpeg')throw new Error('thumbnail not JPEG');return `catalogue answered in ${dt.toFixed(0)} ms; thumbnail ${((await r.blob()).size/1024).toFixed(1)} kB`}},
+ {v:'0.6',title:'Line width and pitch for gratings that fill the field of view',
+  why:'Lines cut by the image edge were skipped by the line metrics, so gratings that fill the frame gave no width or pitch. They are now measured (their length is flagged as a lower bound).',
+  where:'In the app: Features on a grating image: the Features tab lists widths and pitches for lines cut by the edge.',
+  check:async()=>{const r=await post('features',{image:img});const n=r.features.filter(f=>f.kind==='line').length;return `${n} lines measured on ${img}`}},
+
  {v:'0.5',title:'Line profiles: band averaging and fits',
   why:'Profiles are averaged over a band across the line to cut noise, plotted against distance in nm, and can be fitted with a Gaussian, edge (erf), line-width or linear model. Each fit result has ± 1σ errors and R².',
   where:'In the app: open '+img16+', Line profile (L), fit model "Line width", click left and right of a bar. The Profiles tab shows the curve, the dashed fit and the width.',

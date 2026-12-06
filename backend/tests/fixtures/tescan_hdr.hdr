@@ -1,0 +1,13 @@
+[MAIN]
+Device=TESCAN MIRA
+Date=2026-12-01
+Time=09:30:00
+Magnification=75000
+PixelSizeX=4e-09
+PixelSizeY=4e-09
+[SEM]
+HV=15000
+WD=0.0061
+Detector=SE
+StageX=0.0105
+StageY=-0.002

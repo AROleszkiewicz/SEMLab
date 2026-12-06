@@ -13,19 +13,20 @@ Status: `[x]` done · `[~]` in progress · `[ ]` open.
 - [x] Clean blue theme, browser cache busting
 
 ## M1 Engineering base (0.6)
-- [ ] Local git history, `make check` (ruff, esbuild build, pytest), `ROADMAP.md`, `DECISIONS.md`
-- [ ] Fixture generator `tests/fixtures/make_fixtures.py`: synthetic vendor TIFFs and calibration gratings with known pixel size
+- [x] Local git history, `make check` (ruff, esbuild build, pytest), `ROADMAP.md`, `DECISIONS.md`
+- [x] Fixture generator `tests/fixtures/make_fixtures.py`: synthetic vendor TIFFs and calibration gratings with known pixel size
 
 ## M2 Vendor import (0.6)
-- [ ] Vendor reader plugins in `backend/vendors/`: Zeiss, Thermo Fisher/FEI, Tescan, JEOL, Hitachi, generic; each returns pixel size (nm), kV, magnification, WD, detector, date, stage, raw key/values
-- [ ] Sidecar metadata files (JEOL `.txt`, Hitachi `.txt`, Tescan `.hdr`) matched to the image by base name
-- [ ] Metadata inspector: vendor, calibration source, full raw metadata (searchable)
-- [ ] Calibration tests: grating fixtures measured through the feature, distance and profile tools agree with the known pitch within 1 %
+- [x] Vendor reader plugins in `backend/vendors/`: Zeiss, Thermo Fisher/FEI, Tescan, JEOL, Hitachi, generic; each returns pixel size (nm), kV, magnification, WD, detector, date, stage, raw key/values
+- [x] Sidecar metadata files (JEOL `.txt`, Hitachi `.txt`, Tescan `.hdr`) matched to the image by base name
+- [x] Metadata inspector: vendor, calibration source, full raw metadata (searchable)
+- [x] Manual calibration: pixel size or known length of a drawn line, stored per workspace and in projects
+- [x] Calibration tests: grating fixtures measured through the feature, distance and profile tools agree with the known pitch within 1 %
 
 ## M3 Performance with many large images (0.6)
-- [ ] Metadata and thumbnail cache keyed by file hash; `/api/files` no longer decodes every image
-- [ ] Thumbnail endpoint; image list virtualised or lazy-loaded
-- [ ] Benchmark: 100 × 2048×1536 TIFFs, catalogue < 2 s cold and < 0.3 s warm
+- [x] Metadata and thumbnail cache keyed by file hash; `/api/files` no longer decodes every image
+- [x] Thumbnail endpoint; image list lazy-loaded (`loading=lazy`)
+- [x] Benchmark: 100 × 2048×1536 TIFFs, catalogue < 2 s cold and < 0.3 s warm (measured 0.35 s cold, < 1 ms warm; `backend/bench.py`)
 
 ## M4 Layers and non-destructive editing (0.7)
 - [ ] Layer opacity, delete, solo; originals stay read-only (test that originals are byte-identical after every tool)

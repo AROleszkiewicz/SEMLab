@@ -1,0 +1,91 @@
+"""Workspace API: sidecar pairing, thumbnails, caching and the guarantee that originals are never modified."""
+import hashlib
+import uuid
+
+import pytest
+from fastapi.testclient import TestClient
+
+from conftest import fixture
+import server
+
+TOOLS = [('distance', dict(points=[[10, 50], [200, 50]])), ('angle', dict(points=[[10, 10], [50, 50], [90, 10]])),
+         ('profile', dict(points=[[56, 100], [84, 100]], width=5, fit='line')), ('grains', {}), ('fft', {}), ('filters', {}), ('features', {})]
+
+
+@pytest.fixture
+def client():
+    c = TestClient(server.app)
+    c.headers['x-visitor-id'] = 'test-' + uuid.uuid4().hex
+    yield c
+    d = server.store(type('R', (), {'headers': c.headers})())
+    for f in d.iterdir():
+        f.chmod(0o644); f.unlink()
+    d.rmdir()
+
+
+def upload(c, name, data=None):
+    r = c.post('/api/import', files={'file': (name, data if data is not None else fixture(name))})
+    assert r.status_code == 200, r.text
+    return r
+
+
+def entry(c, name):
+    return next(f for f in c.get('/api/files').json() if f['name'] == name)
+
+
+def test_sidecar_pairs_with_image_in_either_order(client):
+    upload(client, 'jeol.tif')
+    assert entry(client, 'jeol.tif')['pixel'] is None
+    upload(client, 'jeol.txt')
+    e = entry(client, 'jeol.tif')
+    assert e['pixel'] == pytest.approx(10) and e['vendor'] == 'JEOL' and e['sidecar'] == 'jeol.txt'
+    assert entry(client, 'jeol.txt')['kind'] == 'sidecar'
+    upload(client, 'hitachi.txt'); upload(client, 'hitachi.tif')
+    assert entry(client, 'hitachi.tif')['pixel'] == pytest.approx(1.25)
+    r = client.post('/api/tool/distance', json=dict(image='jeol.tif', points=[[0, 0], [100, 0]]))
+    assert r.json()['value'] == pytest.approx(1000) and r.json()['unit'] == 'nm'
+
+
+def test_thumbnail(client):
+    import cv2, numpy as np
+    upload(client, 'zeiss.tif')
+    r = client.get('/api/thumb', params=dict(name='zeiss.tif'))
+    assert r.status_code == 200 and r.headers['content-type'] == 'image/jpeg'
+    img = cv2.imdecode(np.frombuffer(r.content, np.uint8), cv2.IMREAD_GRAYSCALE)
+    assert max(img.shape) == 160 and img.shape == (120, 160)
+
+
+def test_originals_unchanged_by_every_tool(client):
+    upload(client, 'zeiss.tif')
+    p = server.files(type('R', (), {'headers': client.headers})())['zeiss.tif']
+    before = hashlib.sha256(p.read_bytes()).hexdigest()
+    for name, params in TOOLS:
+        r = client.post('/api/tool/' + name, json=dict(image='zeiss.tif', **params))
+        assert r.status_code == 200, (name, r.text)
+    assert hashlib.sha256(p.read_bytes()).hexdigest() == before == hashlib.sha256(fixture('zeiss.tif')).hexdigest()
+    assert not p.stat().st_mode & 0o222          # stored read-only
+
+
+def test_rejects_overwrite_and_bad_names(client):
+    upload(client, 'zeiss.tif')
+    r = client.post('/api/import', files={'file': ('zeiss.tif', fixture('thermo.tif'))})
+    assert r.status_code == 422
+    for bad in ('../x.tif', '.hidden.tif'):
+        assert client.post('/api/import', files={'file': (bad, fixture('plain.tif'))}).status_code == 422
+
+
+def test_manual_calibration(client):
+    upload(client, 'plain.tif')
+    assert entry(client, 'plain.tif')['pixel'] is None
+    assert client.post('/api/calibrate', json=dict(image='plain.tif', pixel=2.0, how='scale bar 500 nm = 250 px')).status_code == 200
+    e = entry(client, 'plain.tif')
+    assert e['pixel'] == 2.0 and e['source'] == 'Manual: scale bar 500 nm = 250 px'
+    r = client.post('/api/tool/distance', json=dict(image='plain.tif', points=[[0, 0], [100, 0]])).json()
+    assert r['value'] == pytest.approx(200) and r['unit'] == 'nm'
+    proj = client.post('/api/export/project', json=dict(version=1, entries=[])).content
+    assert client.post('/api/calibrate', json=dict(image='plain.tif', pixel=None)).status_code == 200
+    assert entry(client, 'plain.tif')['pixel'] is None
+    upload(client, 'w.semlab', proj)
+    assert entry(client, 'plain.tif')['pixel'] == 2.0
+    for bad in (0, -1, 'abc'):
+        assert client.post('/api/calibrate', json=dict(image='plain.tif', pixel=bad)).status_code == 422

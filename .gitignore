@@ -2,3 +2,4 @@ node_modules/
 __pycache__/
 backend/storage/
 backend/samples/
+backend/cache/
