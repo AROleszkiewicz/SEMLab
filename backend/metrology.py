@@ -105,7 +105,8 @@ def analyse(a, v, m, cfg):
     hi = np.bincount(grown[sm > bg + (q + .1) * (fg - bg)], minlength=n + 1)
     out = []
     inner = cv2.erode((labels > 0).astype(np.uint8), np.ones((5, 5), np.uint8))
-    means = ndimage.mean(sm, labels * inner, index=np.arange(1, n + 1)) if n else []
+    with np.errstate(invalid='ignore'):             # features thinner than the 5 px erosion have no interior: NaN, reported as None
+        means = ndimage.mean(sm, labels * inner, index=np.arange(1, n + 1)) if n else []
     for r in measure.regionprops(labels):
         r0, c0, r1, c1 = r.bbox
         y0, x0, y1, x1 = max(r0 - 3, 0), max(c0 - 3, 0), min(r1 + 3, H), min(c1 + 3, W)

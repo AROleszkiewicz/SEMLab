@@ -59,9 +59,9 @@ Picked from the tools SEM users reach for most in ImageJ/Fiji and Gwyddion (see 
 - [x] Element fraction inside ROIs and per particle
 
 ## M7 Batch work (0.8)
-- [ ] Batch run of one tool over selected images with a summary table and CSV
-- [ ] Recorder: replay the analysis steps of one image on other images (moved from M5b)
-- [ ] Batch comparison grouped by magnification (exists) checked against fixtures
+- [x] Batch run of one tool over selected images with a summary table and CSV
+- [x] Recorder: replay the analysis steps of one image on other images (moved from M5b)
+- [x] Batch comparison grouped by magnification (exists) checked against fixtures
 
 ## M8 Reports (0.8)
 - [ ] PDF report includes profile plots and fits, particle histograms, metadata table, method text

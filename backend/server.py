@@ -162,7 +162,37 @@ def upload(req:Request,file:UploadFile=File(...)):
  except HTTPException:raise
  except Exception as e:fail('Could not read file: '+str(e)[:160])
 @app.post('/api/tool/{name}')
-def tool(name:str,p:dict,req:Request):
+def tool(name:str,p:dict,req:Request):return run_tool(name,p,req)
+SUMMARY=('cd','ler_left','ler_right','area_fraction','coherency','response','dx','dy','rms','regions','density','nn_mean','sd','threshold','angle','confidence','period','n','skipped','mean','perimeter')
+def summary(r):
+ """Compact row for batch tables: headline value plus scalar extras and named stats; no images or long arrays."""
+ out={k:r.get(k) for k in ('name','value','unit','u','kind')}
+ out.update({k:r[k] for k in SUMMARY if isinstance(r.get(k),(int,float,str)) and not isinstance(r.get(k),bool)})
+ st=r.get('stats')
+ if isinstance(st,list):out['stats']=[{k:x.get(k) for k in ('name','value','unit')} for x in st if isinstance(x,dict)][:20]
+ elif isinstance(st,dict):out['stats']=[{'name':k,'value':x,'unit':''} for k,x in st.items() if isinstance(x,(int,float))][:20]
+ f=r.get('fit')
+ if isinstance(f,dict) and isinstance(f.get('params'),list):out['stats']=(out.get('stats') or [])+[{'name':f"{f.get('model')} fit: {q.get('name')}",'value':q.get('value'),'unit':q.get('unit')} for q in f['params'] if isinstance(q,dict)][:12]
+ if isinstance(r.get('elements'),list):out['stats']=[{'name':e['element']+' area ≥ threshold','value':e['area_fraction'],'unit':'%'} for e in r['elements']]
+ return out
+@app.post('/api/batch')
+def batch(p:dict,req:Request):
+ """Run recorded steps (tool + parameters) on several images; errors are reported per image and step."""
+ ims,steps=p.get('images'),p.get('steps')
+ if not isinstance(ims,list) or not ims or not all(isinstance(n,str) for n in ims):fail('Choose at least one image.')
+ if not isinstance(steps,list) or not steps or not all(isinstance(s_,dict) for s_ in steps):fail('Choose at least one step.')
+ if len(ims)>500 or len(steps)>20:fail('Batch limit: 500 images and 20 steps.')
+ for s_ in steps:
+  if s_.get('tool') not in registry:fail('Unknown analysis tool: '+str(s_.get('tool')))
+ rows=[];full=p.get('full') is True
+ for n in ims:
+  for i,s_ in enumerate(steps):
+   prm=dict(s_.get('params') or {});prm['image']=n
+   try:r=run_tool(s_['tool'],prm,req);rows.append({'image':n,'step':i,'tool':s_['tool'],**summary(r),**({'result':r} if full else {})})
+   except HTTPException as e:rows.append({'image':n,'step':i,'tool':s_['tool'],'error':str(e.detail)})
+   except Exception as e:rows.append({'image':n,'step':i,'tool':s_['tool'],'error':'Failed: '+str(e)[:160]})
+ return {'rows':rows}
+def run_tool(name,p,req):
  if name not in registry:fail('Unknown analysis tool.')
  if not isinstance(p.get('image'),str):fail('Choose an image.')
  a,v,m=load(req,p['image']);p.pop('_ref',None)

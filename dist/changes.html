@@ -17,6 +17,11 @@ const post=(t,b)=>fetch('/api/tool/'+t,{method:'POST',headers:{'content-type':'a
 const img16='Group_2_16.tif';
 const fx=n=>fetch('/api/files').then(r=>r.json()).then(fs=>fs.find(f=>f.name===n));
 const changes=[
+ {v:'0.9',title:'Batch runs and step recorder',
+  why:'Every tool run is recorded with its settings and points. The Batch tab replays the recorded steps of the current image on any selection of images, shows a table (image × step) with values and uncertainties, exports it as CSV and can add the results as layers on each image. Errors are reported per image instead of stopping the batch.',
+  where:'In the app: run some tools on one image, open Results > Batch, tick steps and images, Run.',
+  check:async()=>{const r=await fetch('/api/batch',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({images:['Group_2_16.tif','Group_2_17.tif','Group_2_18.tif','Group_2_18-1.tif'],steps:[{tool:'particles',params:{}},{tool:'profile',params:{points:[[100,300],[900,300]],width:5,fit:'line'}}]})}).then(r=>r.json());
+   const w=r.rows.filter(q=>q.step===1&&!q.error).map(q=>q.image.replace('Group_2_','')+' '+(q.stats.find(s=>s.name.includes('Line width'))?.value??NaN).toFixed(0)+' nm');if(r.rows.some(q=>q.error))throw new Error(r.rows.find(q=>q.error).error);return 'line-fit width per image: '+w.join(', ')}},
  {v:'0.9',title:'EDS element-map overlays',
   why:'Import element maps (TIFF, PNG, JPEG; the element is read from names like "Si Ka1.png") and overlay them in colour on the SEM image, each with its own colour, threshold and opacity. Gives the area fraction of each element, fractions inside the last area (ROI) and the dominant element of every particle. Maps are stretched to the SEM field; values are relative intensities, not concentrations.',
   where:'In the app: Import files (element maps), then EDS maps (O): tick maps, set colours, Overlay. Click a map under Reference files to open it there.',

@@ -1,0 +1,15 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell' });
+ const p = await b.newPage({ viewport: { width: 1440, height: 1100 }, acceptDownloads: true }); const errs=[]; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => m.type()==='error'&&errs.push(m.text()));
+ await p.goto((process.env.URL || 'http://127.0.0.1:8000') + '/'); await p.waitForTimeout(1500);
+ const svg = p.locator('svg.liveimage').first();
+ const at = async (x, y) => { const bb = await svg.boundingBox(); await svg.click({ position: { x: x/1024*bb.width, y: y/768*bb.height } }); await p.waitForTimeout(300); };
+ await p.locator('button.file', { hasText: '16.tif' }).click(); await p.waitForTimeout(500);
+ await p.getByRole('button', { name: 'Particles' }).first().click(); await p.getByRole('button', { name: 'Analyse particles' }).click(); await p.waitForTimeout(1500);
+ await p.keyboard.press('l'); await at(100, 300); await at(900, 300); await p.waitForTimeout(1000);
+ await p.getByRole('button', { name: /^Batch/ }).click(); await p.waitForTimeout(300);
+ for (const n of ['10_120_1', '11_120_2', '23.tif', 'hitachi', 'jeol', 'plain']) await p.locator('.bimgs label', { hasText: n }).locator('input').uncheck();
+ await p.getByRole('button', { name: /^Run on/ }).click(); await p.waitForTimeout(4000);
+ await p.screenshot({ path: (process.env.SHOTS || '/tmp') + '/batch.png', fullPage: true });
+ const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('.batch button', { hasText: 'Export CSV' }).click()]); await dl.saveAs((process.env.SHOTS || '/tmp') + '/batch.csv');
+ console.log(await p.locator('footer').innerText(), errs); await b.close(); })();

@@ -1,6 +1,7 @@
 """Workspace API: sidecar pairing, thumbnails, caching and the guarantee that originals are never modified."""
 import hashlib
 import uuid
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -190,3 +191,41 @@ def test_eds_maps_import_and_overlay(client):
     assert client.post('/api/tool/eds', json={'image': 'zeiss.tif', 'maps': [{'name': 'nope.png'}]}).status_code == 422
     bad = client.post('/api/import', files={'file': ('junk.png', b'not an image')})
     assert bad.status_code == 422
+
+
+def test_batch_runs_recorded_steps_over_images(client):
+    import json as js
+    exp = js.loads((Path(__file__).parent / 'fixtures' / 'expected.json').read_text())
+    for n in ('zeiss.tif', 'thermo.tif', 'tescan.tif'):
+        upload(client, n)
+    steps = [{'tool': 'fft', 'params': {}}, {'tool': 'distance', 'params': {'points': [[10, 10], [110, 10]]}}]
+    r = client.post('/api/batch', json={'images': ['zeiss.tif', 'thermo.tif', 'tescan.tif', 'gone.tif'], 'steps': steps})
+    assert r.status_code == 200, r.text
+    rows = r.json()['rows']
+    fft = {q['image']: q for q in rows if q['step'] == 0}
+    for n in ('zeiss', 'thermo', 'tescan'):
+        px = exp['pixel_nm'][n]
+        assert fft[n + '.tif']['value'] == pytest.approx(20 * px, rel=0.02) and fft[n + '.tif']['unit'] == 'nm'
+    dist = {q['image']: q['value'] for q in rows if q['step'] == 1 and 'error' not in q}
+    assert dist['thermo.tif'] == pytest.approx(100 * 2.5, rel=1e-3)
+    assert any(q['image'] == 'gone.tif' and q.get('error') for q in rows)
+    assert 'overlay' not in rows[0] and 'spectrum' not in rows[0]
+    full = client.post('/api/batch', json={'images': ['zeiss.tif'], 'steps': steps[:1], 'full': True}).json()
+    assert 'spectrum' in full['rows'][0]['result']
+
+
+def test_batch_rejects_bad_requests(client):
+    assert client.post('/api/batch', json={'images': [], 'steps': [{'tool': 'fft'}]}).status_code == 422
+    assert client.post('/api/batch', json={'images': ['a.tif'], 'steps': [{'tool': 'nope'}]}).status_code == 422
+    assert client.post('/api/batch', json={'images': ['a.tif'] * 501, 'steps': [{'tool': 'fft'}]}).status_code == 422
+
+
+def test_compare_groups_by_magnification_on_fixtures(client):
+    """Fixtures with different pixel sizes land in separate groups; the two TESCAN copies (same 4 nm/px) share one."""
+    for n in ('zeiss.tif', 'tescan.tif', 'tescan_hdr.tif', 'tescan_hdr.hdr', 'jeol.tif', 'jeol.txt'):
+        upload(client, n)
+    r = client.post('/api/compare', json={})
+    assert r.status_code == 200, r.text
+    groups = {g['pixel']: sorted(i['name'] for i in g['images']) for g in r.json()}
+    assert groups[4.0] == ['tescan.tif', 'tescan_hdr.tif']
+    assert groups[5.0] == ['zeiss.tif'] and groups[10.0] == ['jeol.tif']
