@@ -61,3 +61,10 @@ Element maps are assumed to cover the same scan field as the SEM data area (the 
 - Synthetic SEM frames are rendered area-exact (8× supersampled fill, averaged down) so a drawn 0.4 µm line prints 0.4 µm; pixel-centre filling would add 1 px and bias every width.
 - Scale refinement is opt-in (`refine_scale`, Design tab checkbox) and only applied for auto alignment with ≥ 3 centroid anchors and a fitted scale within ±5 %; otherwise the scale stays fixed by calibration and DXF units (the fitted value is still reported).
 - Anomaly causes: "features are wider than drawn" counts as evidence only when the mean bias is significant (> 2 SE) and at least half a pixel. Found by the synthetic missing-shape test: a +4 nm (0.15 px) bias with a tiny SE demoted "under-exposure" below "resist residue".
+
+## Profile step fit (2026-12-06, requested by Aurelia)
+- One global least-squares fit (scipy curve_fit, bounded) of a sloping baseline plus one erf edge per transition, each edge with its own position, height and σ. Widths are differences of adjacent 50 % edge positions; their 1σ uses the full covariance (var1 + var2 − 2 cov12).
+- Edges are found on the 5-sample smoothed profile at mid-level (5th/95th percentile) with ±15 % hysteresis; transitions closer than 3 samples cancel (noise chatter). No steps if contrast < 8× noise. Max 200 edges.
+- "Line" = brighter segment by default (metal on substrate in SE images); a polarity setting swaps lines and gaps.
+- Segments before the first and after the last edge are partial and are not measured (a note says so).
+- Mean line/gap width carry the standard error over segments; poor-fit warning for steps uses R² and per-segment errors, not the spread of widths.

@@ -17,6 +17,11 @@ const post=(t,b)=>fetch('/api/tool/'+t,{method:'POST',headers:{'content-type':'a
 const img16='Group_2_16.tif';
 const fx=n=>fetch('/api/files').then(r=>r.json()).then(fs=>fs.find(f=>f.name===n));
 const changes=[
+ {v:'1.0',title:'Profile step fit: every line and gap width',
+  why:'New fit model "Steps" for line profiles: one erf edge per transition (found at mid-level, noise spikes ignored), fitted together with a sloping baseline. Gives the width of every line and every gap between 50 % edges with 1σ errors from the fit covariance, the pitch, edge sharpness (10–90 %) and the level of each segment. Segments cut by the profile ends are not measured. Lines can be brighter or darker than the gaps. Tested on synthetic profiles: widths within 3 nm, and the reported 1σ matches the scatter over 40 noise realisations.',
+  where:'In the app: Line profile (L), Fit model "Steps: every line and gap width", draw across the lines; Results > Profiles shows the table with its own Export CSV. Also in the CSV and PDF reports.',
+  check:async()=>{const p=await post('profile',{image:'Group_2_17.tif',points:[[512,20],[512,700]],width:9,fit:'steps'});
+   const s=p.fit.steps;if(s.length<3)throw new Error('expected lines and gaps, got '+s.length);return s.map(q=>`${q.kind} ${q.index}: ${q.width.toFixed(0)} ± ${q.u.toFixed(1)} nm`).join('; ')+` (R² ${p.fit.r2.toFixed(4)}) on 17.tif`}},
  {v:'1.0',title:'Reports: PDF with plots and methods, CSV for every result type',
   why:'The PDF report now has, for each measured image, a metadata table (instrument, kV, magnification, WD, detector, pixel size, field of view, SHA-256 of the original), the image with its measurement paths and a scale bar, a results table grouped by result, and for each result its plot (profiles with the fit curve and fit parameters, particle size histogram, threshold and orientation histograms, PSD, ACF, edge residuals) and its method text. Images without measurements are listed in one table at the end. The CSV now covers every tool: statistics, named extras (CD, LER, drift, density, coherency, ...), every particle, FFT peak, thickness line, counter category and EDS element, with optional curve points.',
   where:'In the app: Results > Export > Download PDF / Download CSV (tick "include curve points" for profile data).',

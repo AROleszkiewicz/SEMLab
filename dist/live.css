@@ -106,3 +106,5 @@ b.v{color:var(--fg)}
 .bimgs{max-height:180px;overflow:auto;margin-bottom:8px}.batch .chk{display:flex;gap:6px;align-items:center;font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;letter-spacing:0;margin:3px 0;color:var(--fg)}
 .batch td.err{color:#c0392b;font-size:11px}.scrollbox.tall{max-height:360px}.batch .bar{display:flex;gap:8px;align-items:center;margin:4px 0}
 .results .scroll:has(.batch),.results .scroll:has(.partpanel){max-height:none}
+
+.steps{margin-top:14px}.steps .bar{display:flex;align-items:center;gap:10px;margin-bottom:6px}.steps .bar b{display:flex;align-items:center;gap:6px}.steps .bar i{width:10px;height:10px;border-radius:2px;display:inline-block}.steps .bar em{color:var(--muted,#6b7280);font-style:normal;font-size:12px}.steps tr.gaprow td{color:var(--muted,#6b7280)}

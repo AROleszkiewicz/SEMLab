@@ -74,7 +74,7 @@ Picked from the tools SEM users reach for most in ImageJ/Fiji and Gwyddion (see 
 - [x] Anomaly rules tested on synthetic defects (bridge, missing shape, particle) with expected ranked causes
 
 ## M9b Profile step fit (Aurelia, 09:48)
-- [ ] Multi-step fit on a line profile: every step (line) width and every gap width along the profile, with 1σ fit errors, pitch; shown in a table, plotted, in CSV/PDF and batch
+- [x] Multi-step fit on a line profile: every step (line) width and every gap width along the profile, with 1σ fit errors, pitch; shown in a table, plotted, in CSV/PDF and batch
   - plan: `fit='steps'` in profile.py: threshold at mid-level to find edges, then fit each edge with an erf (position, width) on its own window, plateaus from medians; widths = differences of edge positions, σ from the edge covariances. Tests on synthetic multi-line profiles with known widths and noise.
 
 ## M10 Polished, keyboard-friendly UI (0.9)

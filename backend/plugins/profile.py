@@ -5,6 +5,8 @@ Fit models (x in nm when the image is calibrated, else px):
   edge     : y = b + A/2·(1 + erf((x-x0)/(√2σ)))                → edge position (50 %), 10–90 % width = 2.5631σ, step
   line     : y = b + A/2·(erf((x-x1)/(√2σ)) - erf((x-x2)/(√2σ))) → line width x2-x1 (50 % edges), edge 10–90 % width, centre
   linear   : y = a + s·x                                         → slope, intercept
+  steps    : y = b + k·x + Σ h_j·Φ((x-e_j)/σ_j), one erf edge per transition (found at mid-level with hysteresis)
+             → every line (step) width and gap width between adjacent 50 % edges, pitch, edge 10–90 % widths
 Parameter uncertainties are 1σ from the covariance of the least-squares fit (scaled by the residual variance).
 They describe fit precision only, not pixel-size calibration or SEM edge bloom.
 """
@@ -57,11 +59,133 @@ def _guess(model, x, y):
     return [y.mean(), 0.0]
 
 
-def fit(model, x, y, lo=None, hi=None):
+def _noise(y):
+    return 1.4826 * float(np.median(np.abs(np.diff(y) - np.median(np.diff(y))))) / np.sqrt(2)
+
+
+def _transitions(ys, mid, hyst):
+    """Indices where the smoothed profile crosses mid-level, with hysteresis; returns (index, rising) pairs."""
+    state = ys[0] > mid
+    out = []
+    for i in range(1, len(ys)):
+        if not state and ys[i] > mid + hyst:
+            j = i
+            while j > 0 and ys[j - 1] > mid:
+                j -= 1
+            out.append((j, True)); state = True
+        elif state and ys[i] < mid - hyst:
+            j = i
+            while j > 0 and ys[j - 1] < mid:
+                j -= 1
+            out.append((j, False)); state = False
+    return out
+
+
+def fit_steps(x, y, polarity='bright'):
+    """Global fit of a staircase of erf edges; widths of every complete line and gap with 1σ errors from the covariance."""
+    if polarity not in ('bright', 'dark'):
+        fail('Polarity must be bright or dark.')
+    dx = float(np.median(np.diff(x)))
+    ys = _smooth(y, 5)
+    lo, hi = np.percentile(ys, [5, 95])
+    noise = _noise(y)
+    if hi - lo < max(8 * noise, 1e-9):
+        fail('No steps found: the profile contrast is below 8× its noise.')
+    mid = (lo + hi) / 2
+    tr = _transitions(ys, mid, .15 * (hi - lo))
+    # Drop pairs of transitions closer than 3 samples (noise chatter around the mid-level).
+    clean = []
+    for t in tr:
+        if clean and t[0] - clean[-1][0] < 3 and t[1] != clean[-1][1]:
+            clean.pop(); continue
+        clean.append(t)
+    if not clean:
+        fail('No steps found: the profile never crosses its mid-level.')
+    if len(clean) > 200:
+        fail(f'{len(clean)} edges found; fit at most 200 (set a fit range).')
+    e0 = []
+    for i, up in clean:                                         # sub-sample crossing of the smoothed profile
+        j = max(i - 1, 0)
+        a, b = ys[j], ys[min(i, len(ys) - 1)]
+        e0.append(x[j] + (mid - a) / (b - a) * (x[min(i, len(x) - 1)] - x[j]) if b != a else x[i])
+    e0 = np.array(e0)
+    ne = len(e0)
+    sign = np.array([1.0 if up else -1.0 for _, up in clean])
+    x0 = float(x[0])
+    first = float(np.median(y[:max(1, clean[0][0])]))
+    def model(xx, *q):
+        b, k = q[0], q[1]
+        out = b + k * (xx - x0)
+        for j in range(ne):
+            e, h, sg = q[2 + 3 * j:5 + 3 * j]
+            out = out + h * .5 * (1 + erf((xx - e) / (R2 * sg)))
+        return out
+    p0 = [first, 0.0]
+    lb, ub = [-np.inf, -np.inf], [np.inf, np.inf]
+    gaps = np.diff(np.r_[x[0], e0, x[-1]])
+    for j in range(ne):
+        room = max(min(gaps[j], gaps[j + 1]) / 2, 2 * dx)
+        p0 += [e0[j], sign[j] * (hi - lo), 1.5 * dx]
+        lb += [e0[j] - room, -np.inf if sign[j] < 0 else 0, .05 * dx]
+        ub += [e0[j] + room, 0 if sign[j] < 0 else np.inf, max(room, 2 * dx)]
+    p0 = np.clip(p0, np.array(lb) + 1e-9, np.array(ub) - 1e-9)
+    try:
+        p, cov = curve_fit(model, x, y, p0=p0, bounds=(lb, ub), max_nfev=200 * len(p0))
+    except (RuntimeError, ValueError):
+        fail('The step fit did not converge. Set a fit range around the steps.')
+    if not np.all(np.isfinite(cov)):
+        cov = np.full((len(p), len(p)), np.nan)
+    E = p[2::3]; Eu = np.sqrt(np.clip(np.diag(cov)[2::3], 0, None))
+    Hh = p[3::3]; Sg = np.abs(p[4::3]); Su = np.sqrt(np.clip(np.diag(cov)[4::3], 0, None))
+    edges = [dict(index=j + 1, position=float(E[j]), u=float(Eu[j]), direction='rising' if Hh[j] > 0 else 'falling',
+                  height=float(Hh[j]), width_1090=float(K_1090 * Sg[j]), u_width_1090=float(K_1090 * Su[j])) for j in range(ne)]
+    steps, nl, ng = [], 0, 0
+    for j in range(ne - 1):
+        up = Hh[j] > 0
+        is_line = up if polarity == 'bright' else not up
+        a, b = 2 + 3 * j, 2 + 3 * (j + 1)
+        var = cov[a, a] + cov[b, b] - 2 * cov[a, b]
+        if is_line: nl += 1
+        else: ng += 1
+        steps.append(dict(kind='line' if is_line else 'gap', index=nl if is_line else ng, start=float(E[j]), end=float(E[j + 1]),
+                          width=float(E[j + 1] - E[j]), u=float(np.sqrt(max(var, 0))) if np.isfinite(var) else None,
+                          level=float(model(np.array([(E[j] + E[j + 1]) / 2]), *p)[0])))
+    res = y - model(x, *p)
+    ss = ((y - y.mean()) ** 2).sum()
+    lines = [q for q in steps if q['kind'] == 'line']
+    gp = [q for q in steps if q['kind'] == 'gap']
+    P = lambda name, v, e, unit='x': dict(name=name, value=float(v), u=None if e is None or not np.isfinite(e) else float(e), unit=unit)
+    def mean(qs):
+        w = np.array([q['width'] for q in qs])
+        return w.mean(), (w.std(ddof=1) / np.sqrt(len(w)) if len(w) > 1 else qs[0]['u'])
+    params = [P('Lines', len(lines), None, ''), P('Gaps', len(gp), None, '')]
+    if lines:
+        params += [P('Mean line width', *mean(lines))] + ([P('Line width SD', np.std([q['width'] for q in lines], ddof=1), None)] if len(lines) > 1 else [])
+    if gp:
+        params += [P('Mean gap width', *mean(gp))]
+    if len(lines) > 1:
+        c = np.array([(q['start'] + q['end']) / 2 for q in lines])
+        d = np.diff(c)
+        params.append(P('Mean pitch', d.mean(), d.std(ddof=1) / np.sqrt(len(d)) if len(d) > 1 else None))
+    params.append(P('Mean edge width 10–90 %', float(np.mean(K_1090 * Sg)), None))
+    notes = []
+    head_line = (Hh[0] < 0) == (polarity == 'bright')
+    tail_line = (Hh[-1] > 0) == (polarity == 'bright')
+    cut = [w for w, on in (('a line at the start', head_line), ('a line at the end', tail_line)) if on]
+    notes.append('The segments before the first and after the last edge are cut by the profile ends and are not measured'
+                 + (f" (including {' and '.join(cut)})." if cut else '.'))
+    n_c = int(min(2000, max(300, 4 * len(x))))
+    xc = np.linspace(x[0], x[-1], n_c)
+    return dict(model='steps', params=params, steps=steps, edges=edges, notes=notes, polarity=polarity,
+                r2=float(1 - (res ** 2).sum() / ss) if ss > 0 else 0.0, rms=float(np.sqrt((res ** 2).mean())), n=int(len(x)),
+                range=[float(x[0]), float(x[-1])], curve=[[float(u), float(v)] for u, v in zip(xc, model(xc, *p))])
+
+
+def fit(model, x, y, lo=None, hi=None, polarity='bright'):
     """Least-squares fit of one model; returns parameters with 1σ errors, derived quantities, R² and the curve."""
     fns = dict(gaussian=gaussian, edge=edge, line=line, linear=linear)
-    if model not in fns:
-        fail('Unknown fit model. Use gaussian, edge, line or linear.')
+    if model not in fns and model != 'steps':
+        fail('Unknown fit model. Use gaussian, edge, line, steps or linear.')
     x, y = np.asarray(x, float), np.asarray(y, float)
     m = np.ones(len(x), bool)
     if lo is not None: m &= x >= float(lo)
@@ -70,6 +194,8 @@ def fit(model, x, y, lo=None, hi=None):
     if m.sum() < need + 2:
         fail(f'The fit range holds {int(m.sum())} samples; {need + 2} or more are needed.')
     xf, yf = x[m], y[m]
+    if model == 'steps':
+        return fit_steps(xf, yf, polarity)
     f = fns[model]
     p0 = _guess(model, xf, yf)
     try:
@@ -152,6 +278,6 @@ def run(a, v, m, p):
     model = p.get('fit')
     if model and model != 'none':
         rng = p.get('range') or [None, None]
-        out['fit'] = fit(model, x, y, *rng)
+        out['fit'] = fit(model, x, y, *rng, polarity=p.get('polarity', 'bright'))
         out['method'] += ' Fit: least squares; ± values are 1σ fit errors and exclude pixel-size calibration.'
     return out

@@ -214,7 +214,9 @@ def fit_series(p:dict):
  from plugins.profile import fit
  x,y=p.get('x'),p.get('y')
  if not isinstance(x,list) or not isinstance(y,list) or len(x)!=len(y) or len(x)<4:fail('Send x and y lists of equal length.')
- return fit(p.get('model','gaussian'),x,y,*(p.get('range') or [None,None]))
+ try:x,y=[float(q) for q in x],[float(q) for q in y]
+ except (TypeError,ValueError):fail('x and y must be numbers.')
+ return fit(p.get('model','gaussian'),x,y,*(p.get('range') or [None,None]),polarity=p.get('polarity','bright'))
 @app.post('/api/compare')
 def comparison(p:dict,req:Request):
  fs=files(req);imgs=[(n,*load(req,n)) for n,f in sorted(fs.items()) if n.lower().endswith(('.tif','.tiff'))]

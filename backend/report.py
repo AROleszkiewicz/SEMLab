@@ -116,6 +116,13 @@ def detail_rows(e):
         out.append([im, f"{nm} {fit['model']} fit: {pa['name']}", _r(pa.get('value')), _r(pa.get('u')),
                     {'x': e.get('x_unit', 'px'), 'y': 'intensity'}.get(pa.get('unit'), pa.get('unit', '')),
                     f"R² {fit['r2']:.4f}; band {e.get('width', 1)} px; 1σ fit error" if _num(fit.get('r2')) else '1σ fit error'])
+    xu = e.get('x_unit', 'px')
+    for q in (fit or {}).get('steps') or []:
+        out.append([im, f"{nm} step fit: {q['kind']} {q['index']}", _r(q['width']), _r(q.get('u')), xu,
+                    f"from {_r(q['start'], 2)} to {_r(q['end'], 2)} {xu}; 50 % edges; 1σ fit error"])
+    for q in (fit or {}).get('edges') or []:
+        out.append([im, f"{nm} step fit: edge {q['index']} ({q['direction']})", _r(q['position']), _r(q.get('u')), xu,
+                    f"10–90 % width {_r(q['width_1090'], 3)} {xu}; height {_r(q['height'], 3)}"])
     for q in e.get('pitch') or []:
         out.append([im, f"{q['layer']} pitch {q['a']}-{q['b']} measured", q['measured'], q['u'], 'nm', f"design {q['design']} nm; difference {q['delta']} nm"])
     if e.get('kind') == 'particles':
@@ -391,6 +398,12 @@ def pdf(entries, images, picture, meta):
                                                                   for q in fit['params'] if isinstance(q, dict)]
                 block.append(_table(fr, [fw - 70 * mm, 28 * mm, 20 * mm, 22 * mm]))
                 block.append(_p(f"{fit.get('model')} fit, R² {_fmt(fit.get('r2'), 5)}, residual RMS {_fmt(fit.get('rms'))}, n = {fit.get('n')}", 'small'))
+                if isinstance(fit.get('steps'), list) and fit['steps']:
+                    xu = e.get('x_unit', 'px')
+                    sr = [['Segment', f'Start ({xu})', f'End ({xu})', f'Width ({xu})', '±']] + [
+                        [f"{q['kind'].capitalize()} {q['index']}", _fmt(q['start']), _fmt(q['end']), _fmt(q['width']), _fmt(q.get('u'))] for q in fit['steps']]
+                    block.append(_table(sr, [fw - 100 * mm, 25 * mm, 25 * mm, 28 * mm, 22 * mm]))
+                    block += [_p(n, 'small') for n in fit.get('notes') or []]
             if e.get('method'):
                 block.append(Paragraph('<b>Method.</b> ' + escape(str(e['method'])), ST['small']))
             story.append(KeepTogether(block))
