@@ -41,8 +41,8 @@ Status: `[x]` done · `[~]` in progress · `[ ]` open.
 ## M5b ImageJ / Gwyddion essentials (0.8)
 Picked from the tools SEM users reach for most in ImageJ/Fiji and Gwyddion (see DECISIONS.md, 2026-12-06).
 - [x] Filters as non-destructive layers: Gaussian, median, unsharp mask, CLAHE, rolling-ball / plane background subtraction, FFT band-pass and periodic-noise (notch) removal
-- [ ] Threshold tool with live preview (Otsu, Li, triangle, manual), morphology (open/close/fill holes), binary mask as a layer; mask reused by particles and ROI stats
-- [ ] Histogram and intensity statistics for the image or ROI (ImageJ Analyze > Histogram/Measure)
+- [x] Threshold tool with live preview (Otsu, Li, triangle, manual), morphology (open/close/fill holes), binary mask as a layer; mask reused by particles and ROI stats
+- [x] Histogram and intensity statistics for the image or ROI (ImageJ Analyze > Histogram/Measure)
 - [ ] Plot profile along polylines and arcs; radial profile and radial-averaged PSD (Gwyddion)
 - [ ] 2D autocorrelation with correlation length and lattice period (Gwyddion ACF)
 - [ ] Angle distribution / orientation (OrientationJ-style structure tensor) for fibres and lines

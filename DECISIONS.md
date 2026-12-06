@@ -30,3 +30,6 @@ Aurelia asked to add the commonly used ImageJ and Gwyddion features. Chosen for 
 
 ## 2026-12-06 Filters
 Filters are display layers only (8-bit PNG scaled 0.5–99.5 %); measurements always use the original data, as in Gwyddion's "presentation" concept. They are computed on raw intensities above the info bar. Rolling ball radius > 10 px runs on a min-pooled image shrunk by radius/10 (ImageJ also shrinks) to keep 1024×768 under 0.2 s; the full-resolution ball took 12 s. FFT band-pass mirror-pads to avoid wrap-around edges; the notch filter does not (periodic interference must stay a sharp peak) and removes a peak only if it is ≥10× the median of its frequency ring, so real image structure is not notched.
+
+## 2026-12-06 Threshold tool
+Thresholds act on display grey levels (0–255), the same scale as Particles, so "Use for particles" passes the value unchanged; Particles still applies its own smoothing (σ, default 1 px), so counts can differ slightly from the raw mask. The "mask reused by ROI stats" part of the roadmap item is covered by ROI intensity statistics plus mask area fraction for now; a mask-restricted ROI is left for the review pass. Live preview re-runs the tool 250 ms after a setting changes, once a first threshold exists for the image.

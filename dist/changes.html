@@ -17,6 +17,12 @@ const post=(t,b)=>fetch('/api/tool/'+t,{method:'POST',headers:{'content-type':'a
 const img16='Group_2_16.tif';
 const fx=n=>fetch('/api/files').then(r=>r.json()).then(fs=>fs.find(f=>f.name===n));
 const changes=[
+ {v:'0.7',title:'Threshold, mask clean-up and grey-level histogram',
+  why:'Automatic (Otsu, Li, triangle, Yen, mean) or manual threshold with live preview, opening/closing, fill holes and a minimum region size. Shows the mask as a layer, the histogram with the threshold, area fraction and image statistics (info bar excluded). The threshold can be sent to Particles.',
+  where:'In the app: Threshold (H), Show threshold; change the method or click the histogram and the mask updates.',
+  check:async()=>{const o=await post('threshold',{image:img});const m=await post('threshold',{image:img,method:'manual',value:Math.round(o.value),polarity:'dark'});
+   if(Math.abs(o.area_fraction+m.area_fraction-100)>.01)throw new Error('bright + dark masks do not add up to 100 %');if(o.histogram.counts.reduce((a,b)=>a+b,0)!==o.stats.n)throw new Error('histogram total');
+   return `Otsu ${o.value.toFixed(1)} on ${img}: ${o.area_fraction.toFixed(2)} % foreground, ${o.regions} regions, mean grey ${o.stats.mean.toFixed(1)} over rows 0–${o.data_height-1}`}},
  {v:'0.7',title:'Filters as removable layers (ImageJ / Gwyddion style)',
   why:'Gaussian, median, unsharp mask, CLAHE, rolling-ball or plane background subtraction, FFT band-pass and periodic-noise (notch) removal. Each run adds its own display layer that can be hidden, faded or deleted; the original file and every measurement stay on the original data, and the info bar is left as is.',
   where:'In the app: Filters (T), pick a filter, Run filters. The layer appears under Layers.',

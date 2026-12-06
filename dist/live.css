@@ -74,3 +74,8 @@ table.mini{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}table
 article:has(.specwrap),article:has(.partpanel){width:min(620px,100%)}
 .method summary{cursor:pointer;color:var(--muted);font-size:12px;margin-top:10px}
 .mini td{white-space:nowrap}
+.greyhist{width:100%;height:auto;margin:6px 0 2px;background:var(--raised);border-radius:4px;cursor:crosshair}
+.greyhist path{fill:var(--muted);opacity:.7}.greyhist .fgband{fill:var(--lime);opacity:.14}.greyhist line{stroke:var(--lime);stroke-width:1.5}
+.greyhist text{font:9px monospace;fill:var(--muted)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mini.stats td{padding:3px 6px;font-size:11px}.mini.stats td:nth-child(odd){color:var(--muted)}
