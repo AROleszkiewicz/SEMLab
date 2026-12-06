@@ -74,3 +74,9 @@ Element maps are assumed to cover the same scan field as the SEM data area (the 
 - Remove = move to `.trash/` (restorable with folder/tags/notes); "Delete permanently" needs a second click and only deletes SEMLab's copy. Built-in samples are hidden, not deleted.
 - Rename only for imported copies; the paired vendor metadata file is renamed with the image, and calibration, organisation and measurement entries follow. Extension must stay the same.
 - The project name lives in `.project.json`; saved .semlab projects include `workspace.json` (name + organisation).
+
+## Sharing (2026-12-06, requested by Aurelia)
+- Windows package bundles CPython from the official NuGet `python` package (python.org downloads are blocked from the build environment) plus win_amd64 wheels unpacked into site-packages; numpy's copy of msvcp140.dll is placed beside python.exe for OpenCV. No installer, no admin rights. Not executed on Windows during the build (no Windows machine available); the first real start is the acceptance test.
+- Lab-server mode is HTTP Basic accounts from `SEMLAB_USERS` (name:password list); the account name selects the workspace, so a forged workspace header cannot reach other users' files. The launcher refuses `--share` without accounts. No HTTPS built in: documented to use a reverse proxy.
+- Docker image not provided: no container runtime was available to test one.
+- Launcher picks the next free port when 8000 is busy and opens the browser.

@@ -81,7 +81,7 @@ Picked from the tools SEM users reach for most in ImageJ/Fiji and Gwyddion (see 
 - [x] Search, sort, folders/sub-folders, tags, notes, stars; rename with sidecar, calibration and measurements following; multi-select; Trash with restore/empty; hide samples; download original; import into a folder or a whole folder; project name; organisation kept in saved projects
 
 ## M9d Share SEMLab with others (Aurelia, 09:41)
-- [ ] One-click packages for colleagues (Windows, macOS, Linux) and a multi-user server option; documented in README and SHARING.md
+- [x] One-click packages for colleagues (Windows, macOS, Linux) and a multi-user server option; documented in README and SHARING.md
 
 ## M10 Polished, keyboard-friendly UI (0.9)
 - [ ] Every tool and tab reachable by keyboard; shortcut sheet complete; visible focus rings

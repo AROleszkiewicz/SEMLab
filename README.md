@@ -3,8 +3,11 @@
 The React workspace uses a FastAPI image-processing service. Each algorithm lives in its own `backend/plugins` module and returns a measurement plus optional layers or traces. Source TIFF bytes are never edited.
 
 ## Run locally
+- Windows without Python: unzip `SEMLab-<version>-windows.zip`, double-click `SEMLab.bat`.
+- With Python 3.10+: `start-semlab.bat` (Windows) or `./start-semlab.sh` (macOS/Linux); the first start installs the requirements into `.venv`.
+- Developers: `pip install -r backend/requirements.txt -r backend/requirements-dev.txt`, then `make run` (port 8000) and `make check`.
 
-Install the requirements in `backend/requirements.txt`. Place TIFFs, DXF and optionally two-column reference profiles (three header lines; distance in metres) in `backend/samples/`. Start the service from `backend/` with `python -m uvicorn server:app --port 8000`, then open localhost:8000. The compiled frontend is included. To rebuild: `npm ci && npx esbuild live.jsx --bundle --minify --outfile=dist/app.js`.
+Sharing with colleagues (project files, Windows package, lab server with accounts): see [SHARING.md](SHARING.md).
 
 ## Tests
 

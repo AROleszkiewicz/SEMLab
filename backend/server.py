@@ -17,8 +17,24 @@ app=FastAPI(title='SEMLab')
 app.add_middleware(CORSMiddleware,allow_origins=['*'],allow_methods=['*'],allow_headers=['*'])
 registry={p.stem:importlib.import_module('plugins.'+p.stem).run for p in (Path(__file__).parent/'plugins').glob('*.py')}
 root=Path(__file__).resolve().parent
+def parse_users(spec):
+ """'name:password, name2:password2' -> {name: password}. Names: letters, digits, . _ - ; passwords: any text without commas."""
+ out={}
+ for item in (x.strip() for x in spec.split(',')):
+  if not item:continue
+  name,sep,pw=item.partition(':')
+  if not sep or not re.fullmatch(r'[A-Za-z0-9._-]{1,40}',name) or not pw:raise ValueError(f'Bad account entry {item.split(":")[0]!r}: use name:password.')
+  if name in out:raise ValueError(f'Account {name} is listed twice.')
+  out[name]=pw
+ if not out:raise ValueError('No accounts given.')
+ return out
+def users():
+ spec=os.environ.get('SEMLAB_USERS','').strip()
+ return parse_users(spec) if spec else None
 def store(req):
- key=hashlib.sha256(req.headers.get('x-visitor-id','local').encode()).hexdigest();d=root/'storage'/key;d.mkdir(parents=True,exist_ok=True);return d
+ user=getattr(getattr(req,'state',None),'user',None)
+ who=('user:'+user) if user else req.headers.get('x-visitor-id','local')   # with accounts, the login decides the workspace
+ key=hashlib.sha256(who.encode()).hexdigest();d=root/'storage'/key;d.mkdir(parents=True,exist_ok=True);return d
 def files(req):
  d=store(req);hidden=set(workspace.library(d)['hidden'])
  out={p.name:p for p in (root/'samples').iterdir() if p.is_file() and not p.name.startswith('.') and p.name not in hidden}
@@ -352,4 +368,18 @@ class NoCacheStatic(StaticFiles):
  """Serve the UI with no-cache so a browser always revalidates after an upgrade."""
  async def get_response(self,path,scope):
   r=await super().get_response(path,scope);r.headers['Cache-Control']='no-cache';return r
+@app.middleware('http')
+async def accounts(request,call_next):
+ """Lab-server mode: when SEMLAB_USERS is set, every request needs HTTP Basic sign-in and gets that user's workspace."""
+ us=users()
+ if us:
+  import base64,hmac
+  h=request.headers.get('authorization','');ok=None
+  if h.lower().startswith('basic '):
+   try:u,_,pw=base64.b64decode(h[6:]).decode('utf-8').partition(':')
+   except Exception:u=pw=''
+   if u in us and hmac.compare_digest(us[u].encode(),pw.encode()):ok=u
+  if not ok:return Response('Sign in to SEMLab.',status_code=401,headers={'WWW-Authenticate':'Basic realm="SEMLab", charset="UTF-8"'})
+  request.state.user=ok
+ return await call_next(request)
 app.mount('/',NoCacheStatic(directory=root.parent/'dist',html=True),name='ui')
