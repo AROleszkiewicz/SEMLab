@@ -111,3 +111,10 @@ def test_params_validated():
         run(grating(20), n_peaks=0)
     with pytest.raises(HTTPException):
         run(grating(20), dc_px=-1)
+
+
+def test_angles_are_folded_into_0_180():
+    """Harmonics of vertical lines report the same direction (never 180°, which equals 0°)."""
+    r = run(grating(20), pixel=2.5)
+    assert all(0 <= q['angle'] < 180 and 0 <= q['line_angle'] < 180 for q in r['peaks'])
+    assert all(min(q['angle'], 180 - q['angle']) < 1 for q in r['peaks'] if q.get('harmonic'))

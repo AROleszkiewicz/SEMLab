@@ -110,8 +110,8 @@ def run(a, v, m, p):
     lines = [q + o * nrm for o in offs]
     if any(np.any(ln < -1e-9) or np.any(ln > hi + 1e-9) for ln in lines):
         fail('The parallel lines must stay inside the image; reduce the span.')
-    vals, errs, edges, prof = [], [], [], None
-    for o, ln in zip(offs, lines):
+    vals, errs, edges, prof, skipped, why = [], [], [], None, [], None
+    for i, (o, ln) in enumerate(zip(offs, lines)):
         ln = np.clip(ln, 0, hi)
         if mode == 'manual':
             (x1, u1), (x2, u2) = (0.0, 0.0), (L, 0.0)
@@ -119,10 +119,22 @@ def run(a, v, m, p):
             s, y, _, _ = sample(a, ln, width)
             if prof is None or o == offs[n // 2]:
                 prof = (s, y)
-            (x1, u1, _), (x2, u2, _) = _interfaces(s, y)
+            try:
+                (x1, u1, _), (x2, u2, _) = _interfaces(s, y)
+            except HTTPException as e:
+                if n == 1:
+                    raise
+                skipped.append(i)
+                why = e.detail
+                continue
         vals.append(abs(x2 - x1) * g * sc)
         errs.append(np.hypot(u1, u2) * g * sc)
         edges.append([(ln[0] + x * t).tolist() for x in (x1, x2)])
+    if not vals:
+        fail(why or 'No film interfaces found along any of the lines.')
+    if skipped:
+        lines = [ln for i, ln in enumerate(lines) if i not in skipped]
+        n = len(vals)
     vals, errs = np.array(vals), np.array(errs)
     mean = float(vals.mean())
     sd = float(vals.std(ddof=1)) if n > 1 else 0.0
@@ -134,10 +146,11 @@ def run(a, v, m, p):
     how = ('interfaces = drawn end points (manual)' if mode == 'manual' else
            f'interfaces = strongest rising and falling edge of the profile (band {width} px), each refined by an erf fit to its 50 % point')
     out = result('Film thickness', mean, unit, kind='thickness', u=round(u, 4), n=n, values=vals.round(4).tolist(), sd=round(sd, 4),
-                 min=round(float(vals.min()), 4), max=round(float(vals.max()), 4), edges=edges, points=q.tolist(),
+                 skipped=skipped, min=round(float(vals.min()), 4), max=round(float(vals.max()), 4), edges=edges, points=q.tolist(),
                  lines=[ln.tolist() for ln in lines], width=width, tilt_deg=tilt, view=view, tilt_factor=k, edges_mode=mode,
                  method=f'{how}; {corr} (tilt axis = image x). '
-                        f'± is 1σ combining fit errors and SD/√n over {n} line{"s" if n > 1 else ""}; excludes pixel-size calibration and edge bloom.{note}')
+                        f'± is 1σ combining fit errors and SD/√n over {n} line{"s" if n > 1 else ""}; excludes pixel-size calibration and edge bloom.{note}'
+                        + (f' {len(skipped)} of {n + len(skipped)} lines had no clear interfaces and were left out.' if skipped else ''))
     if prof is not None:
         out.update(x=(prof[0] * sc).round(3).tolist(), series=prof[1].round(3).tolist(), x_unit=unit)
     return out

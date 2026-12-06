@@ -140,3 +140,14 @@ def test_cross_section_at_zero_tilt_is_uncorrected_and_inputs_untouched():
     before = a.copy()
     r = run(a, points=[[150, 260], [150, 100]], tilt_deg=0, view='cross_section')
     assert r['tilt_factor'] == 1 and np.array_equal(a, before)
+
+
+def test_multi_line_skips_lines_that_miss_the_film():
+    """Lines off the end of a finite film are left out (and reported) instead of failing the whole measurement."""
+    a = np.array(film(lambda c: 120.0 + 0 * c))
+    a[:, 200:] = TOP                      # film stops at column 200
+    a.setflags(write=False)
+    r = run(a, points=[[170, 60], [170, 260]], n_lines=5, span_px=100)   # lines at x = 120..220
+    assert r['skipped'] and r['n'] == 5 - len(r['skipped'])
+    assert r['value'] == pytest.approx(80 * PIX, rel=0.02)
+    assert 'left out' in r['method']

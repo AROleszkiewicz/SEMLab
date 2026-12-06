@@ -17,6 +17,24 @@ const post=(t,b)=>fetch('/api/tool/'+t,{method:'POST',headers:{'content-type':'a
 const img16='Group_2_16.tif';
 const fx=n=>fetch('/api/files').then(r=>r.json()).then(fs=>fs.find(f=>f.name===n));
 const changes=[
+ {v:'0.7',title:'Particle and grain size analysis',
+  why:'Counts particles (bright or dark), with area, equivalent circle diameter, Feret max/min, aspect ratio, circularity and solidity per particle, summary statistics and a size histogram. Particles touching the frame are left out of the statistics; touching particles can be split (watershed). Results are in physical units from the calibration.',
+  where:'In the app: open Group_2_23.tif, Particles (P), Analyse particles. The Particles tab shows the histogram and table; click a row to highlight the particle; Export CSV.',
+  check:async()=>{const r=await post('particles',{image:'Group_2_23.tif'});const e=r.stats.find(s=>s.name==='Mean ECD');if(!(r.value>0&&r.particles.length>=r.value&&r.histogram.counts.length))throw new Error('no particles or histogram');return `${r.value} particles, mean ECD ${(e.value/1000).toFixed(2)} µm, area fraction ${r.stats.find(s=>s.name==='Area fraction').value.toFixed(2)} %`}},
+ {v:'0.7',title:'Area (ROI) polygon tool',
+  why:'Click the corners of a region: area, perimeter, centroid and intensity mean, SD, min and max inside it.',
+  where:'In the app: Area (ROI) (R), click corners, click the first point or press Enter to close.',
+  check:async()=>{const r=await post('roi',{image:img16,points:[[300,120],[700,120],[700,280],[300,280]]});if(r.area_px!==64000)throw new Error('area '+r.area_px+' px² (expected 64000)');return `400×160 px rectangle = ${r.area_px} px² = ${(r.value/1e6).toFixed(3)} µm², mean intensity ${r.mean.toFixed(1)}`}},
+ {v:'0.7',title:'Film / cross-section thickness with tilt correction',
+  why:'Draw a line across a film: the two interfaces are found automatically and refined by erf fits. Stage tilt is corrected (cross-section face ÷ sin θ, tilted surface ÷ cos θ, tilt axis = image x). Several parallel lines give a mean ± SD; lines that miss the film are left out and reported.',
+  where:'In the app: Thickness (K), set stage tilt and view, draw a line across the layer. The value appears in Measurements and on the image.',
+  check:async()=>{const a=await post('thickness',{image:img16,points:[[470,60],[470,300]]});const b=await post('thickness',{image:img16,points:[[470,60],[470,300]],tilt_deg:52,view:'cross_section'});const k=b.value/a.value;
+   if(Math.abs(k-1/Math.sin(52*Math.PI/180))>1e-3)throw new Error('tilt factor '+k);return `untilted ${a.value.toFixed(0)} ± ${a.u.toFixed(0)} nm; at 52° cross-section ${b.value.toFixed(0)} nm (×${k.toFixed(4)} = 1/sin 52°)`}},
+ {v:'0.7',title:'FFT periodicity: period, direction and harmonics',
+  why:'The FFT result now lists the strongest spectral peaks with period ± uncertainty, direction, strength and confidence, marks them on the spectrum and flags harmonics.',
+  where:'In the app: FFT (F) on a grating image (e.g. the jeol.tif fixture), Run fft.',
+  check:async()=>{const r=await post('fft',{image:img});return `dominant period ${(r.value/1000).toFixed(3)} ± ${(r.u/1000).toFixed(3)} µm at ${r.angle}° (confidence ${r.confidence}); ${r.peaks.length} peaks listed`}},
+
  {v:'0.6',title:'Vendor metadata: ZEISS, Thermo Fisher/FEI, TESCAN, JEOL, Hitachi',
   why:'One reader per vendor fills pixel size, kV, magnification or field width, WD, detector, date and stage. JEOL and Hitachi .txt and TESCAN .hdr metadata files are matched to their image by name. The Metadata tab lists every raw key with a filter.',
   where:'In the app: Import files, pick a TIFF and its .txt/.hdr, then open Inspector > Metadata. Test files with known calibration are in backend/tests/fixtures.',

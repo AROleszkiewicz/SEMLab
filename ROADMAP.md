@@ -33,10 +33,10 @@ Status: `[x]` done · `[~]` in progress · `[ ]` open.
 - [x] Display adjustments (black/white point, gamma, colour map, auto levels from a histogram without the info bar) as a view setting saved in projects, never written to data
 
 ## M5 Measurement tools for all SEM workflows (0.7)
-- [ ] Particle analysis: per-particle area, ECD, Feret, circularity, edge exclusion, optional watershed split, size histogram, CSV
-- [ ] Area / polygon ROI tool: area, perimeter, mean intensity
-- [ ] Cross-section and thin-film thickness: tilt correction (cross-section face ÷ sin θ, surface ÷ cos θ), multi-point thickness along an interface
-- [ ] FFT periodicity readout: dominant spatial period and orientation with uncertainty
+- [x] Particle analysis: per-particle area, ECD, Feret, circularity, edge exclusion, optional watershed split, size histogram, CSV
+- [x] Area / polygon ROI tool: area, perimeter, mean intensity
+- [x] Cross-section and thin-film thickness: tilt correction (cross-section face ÷ sin θ, surface ÷ cos θ), multi-point thickness along an interface
+- [x] FFT periodicity readout: dominant spatial period and orientation with uncertainty
 
 ## M6 EDS overlays (0.8)
 - [ ] Import element maps (grayscale or RGB TIFF/PNG), assign colour, opacity and threshold, registered to the SEM field of view

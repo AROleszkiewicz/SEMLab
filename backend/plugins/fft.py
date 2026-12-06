@@ -85,7 +85,7 @@ def _peaks(F, H, W, px, kscale, k_max, dc, thr):
         ang = float(np.degrees(np.arctan2(-ky, kx)) % 180)
         out.append(dict(period=round(float(period), 4), u=round(float(period ** 2 * dk), 4),
                         u_bin=round(float(period ** 2 * dk0), 4), k=round(float(k * kscale), 6),
-                        angle=round(ang, 2), line_angle=round((ang + 90) % 180, 2),
+                        angle=round(ang, 2) % 180, line_angle=round((ang + 90) % 180, 2) % 180,
                         strength=float(P[r, c]), significance=round(float(sig[r, c]), 1),
                         x=round(float(cx + fx), 3), y=round(float(cy + fy), 3),
                         x2=round(float(cx - fx), 3), y2=round(float(cy - fy), 3)))

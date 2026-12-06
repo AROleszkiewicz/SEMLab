@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState as S } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Microscope, FolderOpen, Folder, ChevronRight, ChevronDown, Sun, Moon, Upload, Keyboard, LockKeyhole, Activity, File, MousePointer2, Hand, Undo2, Redo2, Minus, Plus, Maximize, Table2, Download, PanelRight, Ruler, Waypoints, Scan, Grid2X2, SlidersHorizontal, Layers, Eye, EyeOff, Sparkles, Crosshair, Trash2, Contrast, X, Save, ScanSearch, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw, RotateCw, FlipHorizontal2, TriangleAlert, Wand2 } from 'lucide-react';
+import { Microscope, FolderOpen, Folder, ChevronRight, ChevronDown, Sun, Moon, Upload, Keyboard, LockKeyhole, Activity, File, MousePointer2, Hand, Undo2, Redo2, Minus, Plus, Maximize, Table2, Download, PanelRight, Ruler, Waypoints, Scan, Grid2X2, SlidersHorizontal, Layers, Eye, EyeOff, Sparkles, Crosshair, Trash2, Contrast, CircleDot, Pentagon, MoveVertical, X, Save, ScanSearch, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw, RotateCw, FlipHorizontal2, TriangleAlert, Wand2 } from 'lucide-react';
 
 const api = window.__API_BASE__.startsWith('__PORT_') && ['localhost', '127.0.0.1'].includes(location.hostname) ? '' : window.__API_BASE__;
 const url = s => api + '/api/' + s;
 const post = p => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) });
 // key, label, icon, shortcut, points needed
-const spec = [['features', 'Features', ScanSearch, 'M', 0], ['distance', 'Distance', Ruler, 'D', 2], ['angle', 'Angle', Waypoints, 'A', 3], ['profile', 'Line profile', Activity, 'L', 2], ['grains', 'Grains', Scan, 'G', 0], ['fft', 'FFT', Grid2X2, 'F', 0], ['filters', 'Filters', SlidersHorizontal, 'T', 0], ['anomalies', 'Anomalies', TriangleAlert, 'X', 0]];
-const help = { features: 'Click a feature to measure it. The first click detects every feature in the image; click a second feature for the distance between them.', distance: 'Click two points on the image to measure their separation.', angle: 'Click an endpoint, the vertex, then the second endpoint.', profile: 'Click two points to sample the native intensity along a line. Each profile is kept, so you can draw several and compare them in the Profiles tab.', grains: 'Detect connected bright objects using an Otsu threshold.', fft: 'Inspect the centered log-magnitude spectrum with a Hann window.', filters: 'Apply Gaussian smoothing to a separate display layer.', anomalies: 'Scan the image for irregularities. Each flag gets a location, a size, a confidence value and a ranked list of probable causes with the evidence for each. If a design is aligned, the scan also compares against it.' };
+const spec = [['features', 'Features', ScanSearch, 'M', 0], ['distance', 'Distance', Ruler, 'D', 2], ['angle', 'Angle', Waypoints, 'A', 3], ['profile', 'Line profile', Activity, 'L', 2], ['particles', 'Particles', CircleDot, 'P', 0], ['roi', 'Area (ROI)', Pentagon, 'R', -1], ['thickness', 'Thickness', MoveVertical, 'K', 2], ['grains', 'Grains', Scan, 'G', 0], ['fft', 'FFT', Grid2X2, 'F', 0], ['filters', 'Filters', SlidersHorizontal, 'T', 0], ['anomalies', 'Anomalies', TriangleAlert, 'X', 0]];
+const help = { features: 'Click a feature to measure it. The first click detects every feature in the image; click a second feature for the distance between them.', distance: 'Click two points on the image to measure their separation.', angle: 'Click an endpoint, the vertex, then the second endpoint.', profile: 'Click two points to sample the native intensity along a line. Each profile is kept, so you can draw several and compare them in the Profiles tab.', grains: 'Detect connected bright objects using an Otsu threshold. For size distributions use Particles.', particles: 'Particle and grain size analysis: count, area, equivalent circle diameter, Feret diameters, circularity and a size histogram. Particles touching the frame are left out of the statistics by default.', roi: 'Click the corners of a region. Click the first point again, double-click or press Enter to close it. Reports area, perimeter and intensity statistics.', thickness: 'Draw a line across a film or layer, from one side through it. The two interfaces are found with sub-pixel edge fits. Set the stage tilt for tilted cross-sections.', fft: 'Inspect the centered log-magnitude spectrum with a Hann window.', filters: 'Apply Gaussian smoothing to a separate display layer.', anomalies: 'Scan the image for irregularities. Each flag gets a location, a size, a confidence value and a ranked list of probable causes with the evidence for each. If a design is aligned, the scan also compares against it.' };
 const palette = ['#7cc4ff', '#ffd166', '#c3a6ff'];
 const I6 = [1, 0, 0, 1, 0, 0];
 // 2-D affine helpers in SVG order [a b c d e f]: x' = a x + c y + e, y' = b x + d y + f
@@ -72,18 +72,35 @@ function ProfilePlot({ series, k = 1, xunit, ylabel, range, setRange }) {
         {live.map((s, j) => { const i = near(s, hx); return <g key={s.key} transform={`translate(10 ${34 + j * 17})`}><rect y="-8" width="9" height="9" rx="2" fill={s.color} /><text className="tiptext" x="15">{short(s.label)}</text><text className="tiptext" x={tw - 20} textAnchor="end">{tickfmt(+s.y[i].toPrecision(4))}</text></g>; })}</g>}</g>}
   </svg>;
 }
+// Histogram with axes and hover readout; bars are separated by a 2 px gap.
+function SizeHist({ data, k = 1, xunit, color }) {
+  const W = 680, Hh = 200, m = { l: 48, r: 14, t: 12, b: 38 }, pw = W - m.l - m.r, ph = Hh - m.t - m.b, [hv, Hv] = S(null);
+  const e = data.edges, c = data.counts, x0 = e[0], x1 = e.at(-1), top = Math.max(...c) || 1;
+  const X = v => m.l + (v - x0) / (x1 - x0 || 1) * pw, Y = v => m.t + ph - v / top * ph, xt = nice(x0 / k, x1 / k, 6).map(v => v * k), yt = nice(0, top, 4).filter(v => Number.isInteger(v));
+  return <svg className="pplot" viewBox={`0 0 ${W} ${Hh}`} role="img" aria-label="Size histogram" onPointerLeave={() => Hv(null)}>
+    {yt.map(v => <g key={v}><line className="grid" x1={m.l} x2={m.l + pw} y1={Y(v)} y2={Y(v)} /><text className="tick" x={m.l - 6} y={Y(v) + 4} textAnchor="end">{v}</text></g>)}
+    {c.map((n, i) => <rect key={i} x={X(e[i]) + 1} y={Y(n)} width={Math.max(1, X(e[i + 1]) - X(e[i]) - 2)} height={m.t + ph - Y(n)} rx="2" fill={color} opacity={hv == null || hv === i ? 1 : .55} onPointerEnter={() => Hv(i)} />)}
+    {xt.map(v => <text key={v} className="tick" x={X(v)} y={m.t + ph + 16} textAnchor="middle">{tickfmt(v / k)}</text>)}
+    <line className="axis" x1={m.l} x2={m.l + pw} y1={m.t + ph} y2={m.t + ph} />
+    <text className="tick" x={m.l + pw / 2} y={Hh - 4} textAnchor="middle">Equivalent circle diameter ({xunit})</text>
+    <text className="tick" transform={`translate(12 ${m.t + ph / 2}) rotate(-90)`} textAnchor="middle">Particles</text>
+    {hv != null && <g pointerEvents="none" transform={`translate(${Math.min(X(e[hv]) + 8, W - 170)} ${m.t + 4})`}><rect className="tip" width="160" height="36" rx="5" /><text className="tiptext" x="10" y="15">{tickfmt(+(e[hv] / k).toPrecision(3))}–{tickfmt(+(e[hv + 1] / k).toPrecision(3))} {xunit}</text><text className="tiptext" x="10" y="29">{c[hv]} particle{c[hv] === 1 ? '' : 's'}</text></g>}
+  </svg>;
+}
 function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
 
 function App() {
-  const [files, F] = S([]), [name, N] = S(''), [busy, Y] = S(false), [err, E] = S(''), [msg, J] = S('Connecting to FastAPI…'), [tool, T] = S('features'), [entries, B] = S([]), [history, H] = S([]), [future, C] = S([]), [pts, A] = S([]), [light, L] = S(() => localStorage.getItem('semlab-theme') !== 'dark'), [modal, M] = S(''), [insp, Insp] = S('tools'), [tab, Tab] = S('measure'), [comp, Comp] = S(null), [ins, I] = S([]), [result, G] = S(null), [unit, U] = S('µm'), [view, V] = S([1, 0, 0]), [pan, P] = S(false), [showOrig, O] = S(true), [expanded, Ex] = S(true), [design, D] = S(''), [chosen, K] = S([]), [nudge, Nudge] = S(I6), [step, Step] = S(1), [sigma, Sig] = S(1.5), [minimum, Min] = S(16), [cfg, Cfg] = S({ level: 50, min_area: 30, pixel_err: 1, bright: true }), [sel, Sel] = S([]), [hl, Hl] = S(null), [mode, Mode] = S('auto'), [dsel, Dsel] = S([]), [proc, Proc] = S({ base: 120, step: .05, kv: 10 }), [open, Open] = S(null), [pwid, Pwid] = S(5), [pfit, Pfit] = S('none'), [prange, Prange] = S(null), [pnorm, Pnorm] = S(false), [prefs, Prefs] = S([]), [metaq, MetaQ] = S(''), [views, Views] = S({}), [hist, Hist] = S(null), [calv, CalV] = S(''), [known, Known] = S('');
+  const [files, F] = S([]), [name, N] = S(''), [busy, Y] = S(false), [err, E] = S(''), [msg, J] = S('Connecting to FastAPI…'), [tool, T] = S('features'), [entries, B] = S([]), [history, H] = S([]), [future, C] = S([]), [pts, A] = S([]), [light, L] = S(() => localStorage.getItem('semlab-theme') !== 'dark'), [modal, M] = S(''), [insp, Insp] = S('tools'), [tab, Tab] = S('measure'), [comp, Comp] = S(null), [ins, I] = S([]), [result, G] = S(null), [unit, U] = S('µm'), [view, V] = S([1, 0, 0]), [pan, P] = S(false), [showOrig, O] = S(true), [expanded, Ex] = S(true), [design, D] = S(''), [chosen, K] = S([]), [nudge, Nudge] = S(I6), [step, Step] = S(1), [sigma, Sig] = S(1.5), [minimum, Min] = S(16), [cfg, Cfg] = S({ level: 50, min_area: 30, pixel_err: 1, bright: true }), [sel, Sel] = S([]), [hl, Hl] = S(null), [mode, Mode] = S('auto'), [dsel, Dsel] = S([]), [proc, Proc] = S({ base: 120, step: .05, kv: 10 }), [open, Open] = S(null), [pwid, Pwid] = S(5), [pfit, Pfit] = S('none'), [prange, Prange] = S(null), [pnorm, Pnorm] = S(false), [prefs, Prefs] = S([]), [metaq, MetaQ] = S(''), [views, Views] = S({}), [hist, Hist] = S(null), [pp, Pp] = S({ polarity: 'bright', threshold: 'otsu', min_area_px: 20, exclude_edge: true, split: false, smooth: 1 }), [th, Th] = S({ width: 9, tilt_deg: 0, view: 'cross_section', n_lines: 1, span_px: 0 }), [psel, Psel] = S(null), [calv, CalV] = S(''), [known, Known] = S('');
   const drag = useRef(null), active = useRef(false);
   const images = files.filter(f => f.kind === 'image'), img = images.find(f => f.name === name), refs = files.filter(f => f.kind !== 'image' && f.kind !== 'sidecar'), cad = refs.find(f => f.name === design) || refs.find(f => f.kind === 'design');
   const current = entries.filter(e => e.image === name), t = spec.find(s => s[0] === tool), src = n => url('image?name=' + encodeURIComponent(n));
   const profs = current.filter(e => e.kind === 'profile'), refProfiles = files.filter(f => f.kind === 'profile'), ser = SERIES[light ? 'light' : 'dark'];
+  const parts = current.find(e => e.kind === 'particles');
   const feat = current.find(e => e.kind === 'features'), dsn = current.find(e => e.kind === 'design'), anom = current.find(e => e.kind === 'anomalies'), byDesign = tool === 'features' && mode === 'design', dirty = nudge.some((v, i) => v !== I6[i]);
   const sig = v => +Number(v).toPrecision(4), u = img ? Math.max(.5, img.width / 1024) : 1;
   const num = v => Number(v).toLocaleString(undefined, { maximumFractionDigits: 3 });
   const fmt = (v, u) => u === 'nm' && unit === 'µm' ? (v / 1000).toLocaleString(undefined, { maximumFractionDigits: 4 }) + ' µm' : Number(v).toLocaleString(undefined, { maximumFractionDigits: 4 }) + ' ' + u;
+  const fmtA = (v, un) => un === 'nm²' ? (v >= 1e6 || unit === 'µm' ? num(v / 1e6) + ' µm²' : num(v) + ' nm²') : num(v) + ' ' + un;
   const q = (v, u = 'nm') => v == null ? '–' : u === 'nm' && unit === 'µm' ? num(v / 1000) : num(v);          // bare number in the display unit
   const pm = (v, u_, u = 'nm') => v == null ? '–' : q(v, u) + (u_ == null ? '' : ' ± ' + q(u_, u));
   const lu = u => u === 'nm' ? unit : u;
@@ -109,6 +126,8 @@ function App() {
       if (r.kind === 'features') { Tab('features'); Sel([]); after?.(e); }
       else if (r.kind === 'design') { Tab(after ? 'features' : 'design'); Nudge(I6); Hl(null); Dsel([]); after?.(e); }
       else if (r.kind === 'anomalies') { Tab('anomalies'); Hl(null); Open(null); }
+      else if (r.kind === 'particles') { Tab('particles'); Psel(null); }
+      else if (r.kind === 'roi' || r.kind === 'thickness') { Tab('measure'); }
       else if (r.kind === 'profile') { Tab('profiles'); J(e.name + ' added' + (r.fit ? ` · ${r.fit.model} fit R² ${r.fit.r2.toFixed(3)}` : '')); }
       else if (!['distance', 'angle'].includes(key)) { G(e); M('Analysis result'); }
     });
@@ -134,7 +153,11 @@ function App() {
       return;
     }
     if (!t[4] || insp !== 'tools') return;
-    const pp = [...pts, p]; A(pp); if (pp.length === t[4]) analyse(tool, tool === 'profile' ? { points: pp, width: +pwid, fit: pfit } : { points: pp });
+    if (t[4] === -1) {            // polygon: close on the first point
+      if (pts.length >= 3 && Math.hypot(p[0] - pts[0][0], p[1] - pts[0][1]) < 10 * u) { analyse('roi', { points: pts }); return; }
+      A([...pts, p]); return;
+    }
+    const q = [...pts, p]; A(q); if (q.length === t[4]) analyse(tool, tool === 'profile' ? { points: q, width: +pwid, fit: pfit } : tool === 'thickness' ? { points: q, ...Object.fromEntries(Object.entries(th).map(([k, v]) => [k, k === 'view' ? v : +v])) } : { points: q });
   }
   function refFile(f) { if (f.kind === 'design') { D(f.name); K(f.default_layers); Insp('design'); Tab('design'); } else { Prefs(r => r.includes(f.name) ? r : [...r, f.name]); Tab('profiles'); } }
   function align(auto, after) {
@@ -150,7 +173,8 @@ function App() {
 
   useEffect(() => {
     const f = e => {
-      if (e.key === 'Escape') { M(''); E(''); A([]); Sel([]); Dsel([]); Hl(null); return; }
+      if (e.key === 'Escape') { M(''); E(''); A([]); Sel([]); Dsel([]); Hl(null); Psel(null); return; }
+      if (e.key === 'Enter' && tool === 'roi' && pts.length >= 3 && !modal && !/INPUT|SELECT/.test(e.target.tagName)) { analyse('roi', { points: pts }); return; }
       if (/INPUT|SELECT/.test(e.target.tagName) || modal || busy) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
       if (insp === 'design' && dsn) {
@@ -225,7 +249,7 @@ function App() {
   const lastLine = [...current].reverse().find(e => e.name === 'Distance' && e.length_px);
   function calibrate(pixel, how) { run(async () => { await req('calibrate', post({ image: name, pixel, how })); await catalog(); CalV(''); Known(''); J(pixel ? `Calibration set: ${num(pixel)} nm/px. Run tools again to use it.` : 'Calibration from file metadata restored'); }); }
   const group = comp?.find(g => g.images.some(i => i.name === name)), tracks = tab === 'compare' && group?.images.find(i => i.name === name)?.boxes;
-  const tabs = [['measure', 'Measurements'], ['features', 'Features'], ['profiles', 'Profiles' + (profs.length ? ' (' + profs.length + ')' : '')], ['compare', 'Image comparison'], ['design', 'Design comparison'], ['anomalies', 'Anomalies' + (anom ? ' (' + anom.flags.length + ')' : '')]];
+  const tabs = [['measure', 'Measurements'], ['features', 'Features'], ['profiles', 'Profiles' + (profs.length ? ' (' + profs.length + ')' : '')], ['particles', 'Particles' + (parts ? ' (' + parts.particles.length + ')' : '')], ['compare', 'Image comparison'], ['design', 'Design comparison'], ['anomalies', 'Anomalies' + (anom ? ' (' + anom.flags.length + ')' : '')]];
   const setCfg = (k, v) => Cfg(c => ({ ...c, [k]: v }));
   const settingsForm = <>
     <label>Edge level (% of step)<input type="number" min="20" max="80" value={cfg.level} onChange={e => setCfg('level', e.target.value)} /></label>
@@ -260,13 +284,17 @@ function App() {
                 {e.kind === 'anomalies' && e.flags.map(f => <g key={f.id} className={'flag' + (open === f.id ? ' on' : '')} onClick={ev => { ev.stopPropagation(); Open(f.id); Hl(f.box); Tab('anomalies'); }}><circle cx={f.x} cy={f.y} r="11" /><text x={f.x} y={f.y + 4.5} textAnchor="middle">{f.id}</text><title>{f.title}</title></g>)}
                 {e.kind === 'features' && tab !== 'compare' && !byDesign && e.features.map(f => <polygon key={f.id} className={'feat' + (sel.includes(f.id) ? ' on' : '') + (f.truncated ? ' cut' : '')} points={f.box.map(x => x.join(',')).join(' ')} onClick={ev => { if (tool === 'features' && !pan) { ev.stopPropagation(); selectFeature(f.id); } }}><title>{`Feature ${f.id}: ${pm(f.length, f.u, fu)} × ${pm(f.width, f.u, fu)} ${lu(fu)}`}</title></polygon>)}
                 {e.kind === 'profile' && (c => <g className="profline" stroke={c} fill={c}>{e.width > 1 && <line x1={e.points[0][0]} y1={e.points[0][1]} x2={e.points[1][0]} y2={e.points[1][1]} strokeWidth={e.width} strokeOpacity=".28" />}<line x1={e.points[0][0]} y1={e.points[0][1]} x2={e.points[1][0]} y2={e.points[1][1]} strokeWidth="2" vectorEffect="non-scaling-stroke" />{e.points.map(([x, y], j) => <circle key={j} cx={x} cy={y} r={3.5} />)}<text stroke="none" x={e.points[1][0] + 6} y={e.points[1][1] - 6} fontSize={17 * u} style={{ paintOrder: 'stroke', stroke: '#0b1220', strokeWidth: 3 * u }}>P{e.pn}</text></g>)(SERIES.dark[(e.pn - 1) % 8])}
-                {e.points && e.kind !== 'profile' && <g stroke={palette[i % 3]} fill={palette[i % 3]}><polyline fill="none" strokeWidth="3" points={e.points.map(p => p.join(',')).join(' ')} />{e.points.map(([x, y], j) => <circle key={j} cx={x} cy={y} r={4} />)}<text stroke="none" x={e.points[0][0] + 5} y={e.points[0][1] - 8} fontSize={18 * u} style={{ paintOrder: 'stroke', stroke: '#151515', strokeWidth: 3 * u }}>{fmt(e.value, e.unit)}</text></g>}
+                {e.kind === 'roi' && <g className="roishape"><polygon points={e.points.map(p => p.join(',')).join(' ')} /><text x={e.centroid[0]} y={e.centroid[1]} fontSize={22 * u} textAnchor="middle" style={{ strokeWidth: 3 * u }}>{fmtA(e.value, e.unit)}</text></g>}
+                {e.kind === 'thickness' && <g className="thick"><line x1={e.points[0][0]} y1={e.points[0][1]} x2={e.points[1][0]} y2={e.points[1][1]} />{(e.edges || []).map((ed, k) => <g key={k}>{ed.map(([x, y], j) => <circle key={j} cx={x} cy={y} r={3.5 * u} />)}<line className="span" x1={ed[0][0]} y1={ed[0][1]} x2={ed[1][0]} y2={ed[1][1]} /></g>)}<text x={e.points[1][0] + 8 * u} y={e.points[1][1]} fontSize={16 * u} style={{ strokeWidth: 3 * u }}>{fmt(e.value, e.unit)}{e.u != null ? ' ± ' + q(e.u, e.unit) : ''}</text></g>}
+                {e.kind === 'particles' && psel != null && (f => f && <polygon className="hl" points={f.contour.map(p => p.join(',')).join(' ')} />)(e.particles.find(f => f.id === psel))}
+                {e.points && !['profile', 'roi', 'thickness'].includes(e.kind) && <g stroke={palette[i % 3]} fill={palette[i % 3]}><polyline fill="none" strokeWidth="3" points={e.points.map(p => p.join(',')).join(' ')} />{e.points.map(([x, y], j) => <circle key={j} cx={x} cy={y} r={4} />)}<text stroke="none" x={e.points[0][0] + 5} y={e.points[0][1] - 8} fontSize={18 * u} style={{ paintOrder: 'stroke', stroke: '#151515', strokeWidth: 3 * u }}>{fmt(e.value, e.unit)}</text></g>}
               </g>)}
               {tracks && tracks.map(b => <g key={b.id} className="track"><polygon points={b.box.map(x => x.join(',')).join(' ')} /><text x={b.cx} y={b.cy + 4} textAnchor="middle">T{b.track}</text></g>)}
               {spair && spair.measured != null && byDesign && <line className="pairline" x1={shapes[0].mx} y1={shapes[0].my} x2={shapes[1].mx} y2={shapes[1].my} />}
               {picked.length === 2 && !byDesign && <line className="pairline" x1={picked[0].cx} y1={picked[0].cy} x2={picked[1].cx} y2={picked[1].cy} />}
               {hl && <polygon className="hl" points={hl.map(x => x.join(',')).join(' ')} />}
-              {pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="5" fill="#7cc4ff" />)}
+              {tool === 'roi' && pts.length > 1 && <polyline className="roidraft" points={pts.map(p => p.join(',')).join(' ')} />}
+              {pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={5 * u} fill="#7cc4ff" className={tool === 'roi' && i === 0 && pts.length >= 3 ? 'closeme' : ''} />)}
               <g transform={`translate(${img.width - barpx - 24 * u} ${img.height - 15 * u}) scale(${u})`}><rect x="-7" y="-25" width={barpx / u + 14} height="32" fill="#111c" /><text fill="white" fontSize="16" x={barpx / u / 2} y="-6" textAnchor="middle">{cal ? fmt(bar, 'nm') : '100 px'}</text><rect width={barpx / u} height="4" fill="white" /></g>
             </svg>}
             {img && [img.detector, img.voltage].some(x => x && x !== 'Not recorded') && <span className="canvaslabel">{[img.detector, img.voltage].filter(x => x && x !== 'Not recorded').join('  /  ')}</span>}</div>
@@ -275,7 +303,7 @@ function App() {
         <section className="results"><div className="bar"><Table2 /><h3>Results</h3><div className="flex" /><button onClick={() => M('Export report')}><Download />Export</button></div>
           <nav>{tabs.map(([k, l]) => <button key={k} className={tab === k ? 'tabon' : ''} onClick={() => { Tab(k); if (k === 'compare' && !comp) compare(); }}>{l}</button>)}</nav>
           <div className="scroll">
-            {tab === 'measure' && <><table><thead><tr>{['ID', 'Measurement', 'Value', 'Layer'].map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{current.map((r, i) => <tr key={r.id} onClick={() => { G(r); M('Analysis result'); }}><td><i style={{ background: palette[i % 3] }} />{i + 1}</td><td>{r.name}</td><td>{fmt(r.value, r.unit)}{r.u != null && ' ± ' + q(r.u, r.unit)}</td><td>{r.points ? 'Annotation' : 'Analysis'}</td></tr>)}</tbody></table>{!current.length && <p className="empty">No results yet. Click a feature on the specimen to measure it, or pick another tool.</p>}</>}
+            {tab === 'measure' && <><table><thead><tr>{['ID', 'Measurement', 'Value', 'Layer'].map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{current.map((r, i) => <tr key={r.id} onClick={() => { G(r); M('Analysis result'); }}><td><i style={{ background: palette[i % 3] }} />{i + 1}</td><td>{r.name}</td><td>{r.unit === 'nm²' ? fmtA(r.value, r.unit) : fmt(r.value, r.unit)}{r.u != null && ' ± ' + q(r.u, r.unit)}</td><td>{r.points ? 'Annotation' : 'Analysis'}</td></tr>)}</tbody></table>{!current.length && <p className="empty">No results yet. Click a feature on the specimen to measure it, or pick another tool.</p>}</>}
 
             {tab === 'features' && byDesign && (dsn ? <><p className="empty">{dsn.rows.length} design shapes in view · identified from {cad?.name}. Click a shape on the image or a row.</p>
               <table><thead><tr>{['Shape', 'Type', 'Layer', 'Status', `Length design → SEM (${unit})`, `Width design → SEM (${unit})`, `± (${unit})`, 'Area design → SEM (µm²)', 'Printed'].map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{dsn.rows.map(r => <tr key={r.id} className={(dsel.includes(r.id) ? 'rowon ' : '') + (r.status === 'merged' ? 'mrg' : '')} onClick={() => selectShape(r.id)}><td>{r.id}</td><td>{r.shape}</td><td>{r.layer}</td><td>{status(r)}</td><td>{q(r.design_length)} → {q(r.length ?? r.group_length)}{r.group_length != null && ' (merged outline)'}</td><td>{q(r.design_width)} → {q(r.width ?? r.group_width)}</td><td>{q(r.u)}</td><td>{area(r.design_area)} → {area(r.area ?? r.group_area, r.u_area)}</td><td>{r.coverage == null ? '–' : pct(r.coverage)}</td></tr>)}</tbody></table></> : <p className="empty">No design alignment for this image yet. {cad ? <button className="link" onClick={() => { if (!chosen.length) K(cad.default_layers); align(true, () => { }); }}>Identify features from {cad.name}</button> : 'Import a DXF drawing first.'}</p>)}
@@ -302,6 +330,17 @@ function App() {
                 <td><div className="acts"><Icon i={e.visible ? Eye : EyeOff} text={'Toggle ' + e.name} fn={() => change(entries.map(r => r.id === e.id ? { ...r, visible: !r.visible } : r))} /><Icon i={X} text={'Delete ' + e.name} fn={() => change(entries.filter(r => r.id !== e.id))} /></div></td></tr>)}</tbody></table>}
               {profs[0] && <p className="empty">{profs.at(-1).method}</p>}
             </div>}
+
+            {tab === 'particles' && (parts ? <div className="partpanel">
+              <div className="ptools"><span className="muted">{parts.particles.filter(f => !f.edge).length} particles measured{parts.particles.some(f => f.edge) ? ` · ${parts.particles.filter(f => f.edge).length} touching the frame left out` : ''}</span><div className="flex" />
+                <button className="link" onClick={() => csv([['ID', `Area (${parts.area_unit})`, `ECD (${parts.size_unit})`, `Perimeter (${parts.size_unit})`, `Feret max (${parts.size_unit})`, `Feret min (${parts.size_unit})`, 'Aspect ratio', 'Circularity', 'Solidity', 'Centroid x (px)', 'Centroid y (px)', 'Touches frame'], ...parts.particles.map(f => [f.id, f.area, f.ecd, f.perimeter, f.feret_max, f.feret_min, f.aspect_ratio, f.circularity, f.solidity, f.x, f.y, f.edge ? 'yes' : 'no'])], name.replace(/\.tiff?$/i, '') + '-particles.csv')}><Download size={13} />Export CSV</button></div>
+              <div className="statgrid">{parts.stats.map(st => <div key={st.name}><span>{st.name}</span><b>{st.unit === 'nm' ? fmt(st.value, 'nm') : num(st.value) + ' ' + st.unit}</b></div>)}</div>
+              {parts.histogram?.counts?.length > 0 && <SizeHist data={parts.histogram} k={parts.size_unit === 'nm' && unit === 'µm' ? 1000 : 1} xunit={parts.size_unit === 'nm' ? unit : 'px'} color={ser[0]} />}
+              <table><thead><tr>{['ID', `ECD (${lu(parts.size_unit)})`, `Area (${parts.area_unit === 'nm²' ? (unit === 'µm' ? 'µm²' : 'nm²') : 'px²'})`, `Feret max (${lu(parts.size_unit)})`, `Feret min (${lu(parts.size_unit)})`, 'Aspect', 'Circularity', 'Solidity'].map(x => <th key={x}>{x}</th>)}</tr></thead>
+                <tbody>{parts.particles.filter(f => !f.edge).slice(0, 400).map(f => <tr key={f.id} className={psel === f.id ? 'rowon' : ''} onClick={() => Psel(psel === f.id ? null : f.id)}><td>{f.id}</td><td>{q(f.ecd, parts.size_unit)}</td><td>{parts.area_unit === 'nm²' ? num(unit === 'µm' ? f.area / 1e6 : f.area) : num(f.area)}</td><td>{q(f.feret_max, parts.size_unit)}</td><td>{q(f.feret_min, parts.size_unit)}</td><td>{num(f.aspect_ratio)}</td><td>{num(f.circularity)}</td><td>{num(f.solidity)}</td></tr>)}</tbody></table>
+              {parts.particles.filter(f => !f.edge).length > 400 && <p className="empty">Showing the first 400 particles; Export CSV has all of them.</p>}
+              <p className="empty">Click a row to outline the particle on the image. {parts.method}</p>
+            </div> : <p className="empty">No particle analysis for this image yet. <button className="link" onClick={() => { pick('particles'); analyse('particles', pp); }}>Analyse particles</button></p>)}
 
             {tab === 'compare' && (comp ? comp.map((g, gi) => <div key={gi}>
               <p className="empty"><b>{g.magnification} · {g.pixel ? g.pixel + ' nm/px' : 'uncalibrated'} · {g.images.length} image{g.images.length > 1 ? 's' : ''}</b> · reference {g.reference.replace('Group_2_', '')}<button className="link" onClick={() => csv([['Track', 'Image', 'Type', 'Reference length (nm)', 'Length (nm)', 'Difference (nm)', 'Reference width (nm)', 'Width (nm)', 'Difference (nm)', 'Uncertainty of difference (nm)', 'Roughness difference (nm)', 'Exceeds 2u'], ...g.rows.map(r => [r.track, r.image, r.kind, r.ref_length, r.length, r.d_length, r.ref_width, r.width, r.d_width, r.u, r.d_ler, r.significant]), [], ['Pitch tracks', 'Image', '', 'Reference pitch (nm)', 'Pitch (nm)', 'Difference (nm)', '', '', '', 'Uncertainty (nm)'], ...g.pitch.map(p => [p.a + '-' + p.b, p.image, '', p.ref, p.value, p.delta, '', '', '', p.u])], 'Group 2 image comparison.csv')}><Download size={13} />CSV</button></p>
@@ -366,6 +405,23 @@ function App() {
 
         {insp === 'tools' && <><label>ANALYSIS TOOLS</label><div className="grid">{spec.map(([s, n, Ic]) => <button key={s} className={s === tool ? 'active' : ''} onClick={() => pick(s)}><Ic />{n}</button>)}</div><hr /><label>TOOL SETTINGS</label><h3>{t[1]}{tool === 'distance' ? ' measurement' : ''}</h3><p>{help[tool]}</p>
           {tool === 'filters' && <label>Sigma (px)<input type="number" min=".1" max="15" step=".1" value={sigma} onChange={e => Sig(e.target.value)} /></label>}
+          {tool === 'particles' && <>
+            <label>Particles are<select value={pp.polarity} onChange={e => Pp({ ...pp, polarity: e.target.value })}><option value="bright">Brighter than background</option><option value="dark">Darker than background</option></select></label>
+            <label>Threshold<select value={pp.threshold === 'otsu' ? 'otsu' : 'manual'} onChange={e => Pp({ ...pp, threshold: e.target.value === 'otsu' ? 'otsu' : 128 })}><option value="otsu">Automatic (Otsu)</option><option value="manual">Manual level</option></select></label>
+            {pp.threshold !== 'otsu' && <label>Level (0–255) {pp.threshold}<input type="range" min="1" max="254" value={pp.threshold} onChange={e => Pp({ ...pp, threshold: +e.target.value })} /></label>}
+            <label>Min. area (px²)<input type="number" min="1" value={pp.min_area_px} onChange={e => Pp({ ...pp, min_area_px: +e.target.value })} /></label>
+            <label>Smoothing σ (px)<input type="number" min="0" max="20" step=".5" value={pp.smooth} onChange={e => Pp({ ...pp, smooth: +e.target.value })} /></label>
+            <label className="chk"><input type="checkbox" checked={pp.exclude_edge} onChange={e => Pp({ ...pp, exclude_edge: e.target.checked })} />Leave out particles touching the frame</label>
+            <label className="chk"><input type="checkbox" checked={pp.split} onChange={e => Pp({ ...pp, split: e.target.checked })} />Split touching particles (watershed)</label>
+            <button className="outline" disabled={busy || !img} onClick={() => analyse('particles', pp)}><CircleDot size={14} />{parts ? 'Analyse again' : 'Analyse particles'}</button></>}
+          {tool === 'thickness' && <>
+            <label>Averaging width (px)<input type="number" min="1" max="201" step="2" value={th.width} onChange={e => Th({ ...th, width: e.target.value })} /></label>
+            <label>Stage tilt (°)<input type="number" min="0" max="89" step="any" value={th.tilt_deg} onChange={e => Th({ ...th, tilt_deg: e.target.value })} /></label>
+            <label>Correction<select value={th.view} onChange={e => Th({ ...th, view: e.target.value })}><option value="cross_section">Cross-section face (÷ sin tilt)</option><option value="surface">Tilted top surface (÷ cos tilt)</option><option value="none">None</option></select></label>
+            <small>{+th.tilt_deg > 0 ? `Vertical distances are multiplied by ${(th.view === 'cross_section' ? 1 / Math.sin(th.tilt_deg * Math.PI / 180) : th.view === 'surface' ? 1 / Math.cos(th.tilt_deg * Math.PI / 180) : 1).toFixed(3)}. The tilt axis is assumed horizontal in the image.` : 'No tilt correction. For a FIB cross-section viewed at 52° stage tilt, enter 52.'}</small>
+            <label>Lines along the interface<input type="number" min="1" max="50" value={th.n_lines} onChange={e => Th({ ...th, n_lines: e.target.value, span_px: +e.target.value > 1 && !+th.span_px ? 100 : th.span_px })} /></label>
+            {+th.n_lines > 1 && <label>Spread across (px)<input type="number" min="1" value={th.span_px} onChange={e => Th({ ...th, span_px: e.target.value })} /></label>}</>}
+          {tool === 'roi' && pts.length > 0 && <small>{pts.length} point{pts.length > 1 ? 's' : ''}. {pts.length >= 3 ? 'Click the first point, or press Enter, to close.' : 'Keep clicking corners.'} Escape cancels.</small>}
           {tool === 'grains' && <label>Min. area (px²)<input type="number" min="1" value={minimum} onChange={e => Min(e.target.value)} /></label>}
           {tool === 'anomalies' && <>
             <label>PROCESS</label>
@@ -402,7 +458,7 @@ function App() {
               <p>Angle: {num(picked[0].angle)}°</p><small>Click a second feature for the distance between them.</small><button className="outline" onClick={pin}>Add to results</button></div>}
             {pair && <div className="card"><b>Features {picked[0].id} and {picked[1].id}</b><p>Centre distance: {q(pair.centre, fu)} {lu(fu)}</p><p>Edge-to-edge gap: {pm(pair.gap, pair.u, fu)} {lu(fu)}</p><button className="outline" onClick={pin}>Add to results</button></div>}</>}
             {settingsForm}<button className="outline" disabled={busy || !img} onClick={() => byDesign ? (!chosen.length && cad && K(cad.default_layers), align(true, () => { })) : detect()}>{byDesign ? (dsn ? 'Align and identify again' : 'Identify from design') : feat ? 'Detect again' : 'Detect features'}</button></>
-            : !t[4] && tool !== 'anomalies' && <button className="outline" disabled={busy || !img} onClick={() => analyse(tool, { sigma, minimum })}>Run {t[1].toLowerCase()}</button>}
+            : !t[4] && !['anomalies', 'particles'].includes(tool) && <button className="outline" disabled={busy || !img} onClick={() => analyse(tool, { sigma, minimum })}>Run {t[1].toLowerCase()}</button>}
           <div className="row">Display unit<select value={unit} onChange={e => U(e.target.value)}><option>nm</option><option>µm</option></select></div></>}
 
         {insp === 'design' && (cad ? <><label>DESIGN COMPARISON</label><h3>{cad.name}</h3><p>{cad.nm_per_unit ? cad.nm_per_unit + ' nm per drawing unit. Rasterised at ' + (cal ? cal + ' nm/px.' : 'the image pixel size.') : 'This drawing declares no units.'}</p>
@@ -426,14 +482,16 @@ function App() {
         <div className="layer"><i />Original image<LockKeyhole size={12} /><div className="flex" /><Icon i={showOrig ? Eye : EyeOff} text="Toggle original image" fn={() => O(!showOrig)} /></div>
         <button className="assistant" onClick={() => { T('anomalies'); Insp('tools'); if (anom) Tab('anomalies'); else scan(); }}><Sparkles /><span>Analysis assistant<small>Flags irregularities and ranks causes</small></span><ChevronRight /></button></aside>
     </main>
-    <footer><span className="dot" />{busy ? 'Processing…' : msg}<div className="flex" />FastAPI workspace <b>·</b> SEMLab 0.6</footer>
+    <footer><span className="dot" />{busy ? 'Processing…' : msg}<div className="flex" />FastAPI workspace <b>·</b> SEMLab 0.7</footer>
 
     {modal && <div className="back" onClick={() => M('')}><article onClick={e => e.stopPropagation()}><div className="bar"><label>SEMLAB WORKSPACE</label><div className="flex" /><Icon i={X} text="Close" fn={() => M('')} /></div><h2>{modal}</h2>
       {modal === 'Import files' ? <><p>Import TIFFs (ZEISS, Thermo Fisher/FEI, TESCAN, JEOL, Hitachi or plain), their metadata files (JEOL or Hitachi .txt, TESCAN .hdr, matched by file name), a DXF drawing, or restore a .semlab project. Originals are never overwritten. Maximum 10 MB per upload.</p><input type="file" multiple accept=".tif,.tiff,.dxf,.semlab,.txt,.hdr" onChange={e => upload(e.target.files)} /></>
         : modal === 'Export report' ? <><p>Export measurements across images, or save originals and analysis layers together. The CSV includes every detected feature, every design shape with its uncertainty, merged areas and anomaly flags.</p>{['csv', 'pdf', 'project'].map(k => <button className="outline" key={k} onClick={() => save(k)}>{k === 'project' ? 'Save whole project' : 'Download ' + k.toUpperCase()}</button>)}</>
           : modal === 'Reference profile' ? <><p>{result.name}</p><Graph data={result.y} /><p>{result.y.length} samples · {result.x[0].toFixed(2)} to {result.x.at(-1).toFixed(2)} µm · intensity (a.u.)</p></>
-            : modal === 'Analysis result' ? <><h3>{result.name}: {fmt(result.value, result.unit)}</h3>{result.series && <><Graph data={result.series} /><p>Distance: 0 to {fmt(result.value, result.unit)} · native intensity</p></>}{result.spectrum && <img className="spectrum" src={result.spectrum} />}<p>{result.method}</p>{result.stats?.map(s => <p key={s.name}>{s.name}: {s.unit === 'nm' ? fmt(s.value, s.unit) : s.value + ' ' + s.unit}{s.u != null && s.unit === 'nm' ? ' ± ' + fmt(s.u, 'nm') : ''}</p>)}</>
-                : <p>M Features · D Distance · A Angle · L Line profile · G Grains · F FFT · T Filters · X Anomalies<br /><br />Design tab: arrow keys move the overlay by the chosen step, [ and ] rotate by 0.1°, Enter updates the deviation map.<br /><br />Ctrl / ⌘ Z: undo<br />Ctrl / ⌘ Shift Z: redo<br />Escape: cancel, clear selection or dismiss</p>}
+            : modal === 'Analysis result' ? <><h3>{result.name}: {fmt(result.value, result.unit)}</h3>{result.series && <><Graph data={result.series} /><p>Distance: 0 to {fmt(result.value, result.unit)} · native intensity</p></>}{result.spectrum && <div className="specwrap"><img className="spectrum" src={result.spectrum} alt="FFT power spectrum" />{result.peaks?.length > 0 && result.spectrum_center && <svg className="specmarks" viewBox={`0 0 ${result.spectrum_center.x * 2} ${result.spectrum_center.y * 2}`} preserveAspectRatio="none">{result.peaks.map((pk, i) => <g key={i}><circle cx={pk.x} cy={pk.y} r={Math.max(4, result.spectrum_center.x / 40)} /><circle cx={pk.x2} cy={pk.y2} r={Math.max(4, result.spectrum_center.x / 40)} /></g>)}</svg>}</div>}
+              {result.peaks?.length > 0 && <table className="mini"><thead><tr><th>Peak</th><th>Period</th><th>Direction</th><th>Strength</th><th>Confidence</th></tr></thead><tbody>{result.peaks.map((pk, i) => <tr key={i}><td>{i + 1}{pk.harmonic ? ` (harmonic ×${pk.harmonic})` : ''}</td><td>{fmt(pk.period, result.unit)} ± {pk.u ? +(result.unit === 'nm' && unit === 'µm' ? pk.u / 1000 : pk.u).toPrecision(2) : '<0.0001'}</td><td>{num(pk.angle)}°</td><td>{(pk.strength * 100).toFixed(1)} %</td><td>{pk.confidence}</td></tr>)}</tbody></table>}
+              {result.note && <p className="warn">{result.note}</p>}{result.method?.length > 220 ? <details className="method"><summary>Method</summary><p>{result.method}</p></details> : <p>{result.method}</p>}{result.stats?.map(s => <p key={s.name}>{s.name}: {s.unit === 'nm' ? fmt(s.value, s.unit) : s.value + ' ' + s.unit}{s.u != null && s.unit === 'nm' ? ' ± ' + fmt(s.u, 'nm') : ''}</p>)}</>
+                : <p>M Features · D Distance · A Angle · L Line profile · P Particles · R Area (ROI) · K Thickness · G Grains · F FFT · T Filters · X Anomalies<br /><br />Design tab: arrow keys move the overlay by the chosen step, [ and ] rotate by 0.1°, Enter updates the deviation map.<br /><br />Ctrl / ⌘ Z: undo<br />Ctrl / ⌘ Shift Z: redo<br />Escape: cancel, clear selection or dismiss</p>}
       {err && <p role="alert">{err}</p>}<button className="primary" onClick={() => M('')}>Back to workspace</button></article></div>}
   </div>;
 }
