@@ -56,3 +56,8 @@ Element maps are assumed to cover the same scan field as the SEM data area (the 
 - The report image shows measurement paths, labels and the scale bar but not mask layers (threshold/particle/EDS overlays), which hide the image at print size.
 - Results table: one bold row per result, its stats indented below; rows that repeat a label and value within one result are shown once.
 - CSV: summary rows first, then per-item tables; unknown numeric fields are still exported as "<result>: <field>" so new tools are never silently dropped. Curve points only with `series: true` (checkbox in Export) to keep the default CSV short.
+
+## M9 synthetic alignment and anomaly tests (2026-12-06)
+- Synthetic SEM frames are rendered area-exact (8× supersampled fill, averaged down) so a drawn 0.4 µm line prints 0.4 µm; pixel-centre filling would add 1 px and bias every width.
+- Scale refinement is opt-in (`refine_scale`, Design tab checkbox) and only applied for auto alignment with ≥ 3 centroid anchors and a fitted scale within ±5 %; otherwise the scale stays fixed by calibration and DXF units (the fitted value is still reported).
+- Anomaly causes: "features are wider than drawn" counts as evidence only when the mean bias is significant (> 2 SE) and at least half a pixel. Found by the synthetic missing-shape test: a +4 nm (0.15 px) bias with a tiny SE demoted "under-exposure" below "resist residue".

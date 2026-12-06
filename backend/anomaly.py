@@ -93,7 +93,9 @@ def detect(ctx, m, cfg, proc, d=None, dx=None):
         dw = np.array([r['d_width'] for r in ok])
         bias = float(dw.mean())
         se = float(dw.std(ddof=1) / np.sqrt(len(dw))) if len(dw) > 1 else float(ok[0]['u'])
-    wide = bias is not None and bias > 2 * se
+    # 'Wider than drawn' as evidence for a cause needs a significant bias that is also at least half a pixel:
+    # below that it cannot be told apart from the edge-level choice, which shifts every shape alike and does not average out.
+    wide = bias is not None and bias > 2 * se and bias > .5 * px
     bias_txt = f"Matched shapes are on average {bias:+.0f} ± {se:.0f} nm wider than drawn." if bias is not None else ''
     kv = proc.get('kv', 10)
     hi_dose = factor is not None and factor > 1.001

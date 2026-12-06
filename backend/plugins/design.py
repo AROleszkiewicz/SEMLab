@@ -250,6 +250,13 @@ def run(a, v, m, p):
         A, t = mat[:, :2], mat[:, 2]
     else:
         A, t, reg = _auto(S, feats, polys, s)
+        ratio = reg.get('scale_ratio')
+        if p.get('refine_scale') is True and reg['inliers'] >= 3 and ratio and np.isfinite(ratio) and abs(ratio - 1) <= .05:
+            # Optional: let the centroid anchors set the scale too (pixel-size or write-field scale error), then refit rigidly.
+            c = np.array([W / 2, H / 2])
+            A, t = ratio * A, ratio * t + (1 - ratio) * c
+            A, t, n, rms, _ = _refine(feats, polys, A, t, (W, H))
+            reg.update(scale_applied=ratio, inliers=n or reg['inliers'], rms_px=rms if n else reg['rms_px'])
 
     # Signed distance to the design edge (pixels; positive = outside the design shape).
     fine, sd = _sdf(polys, A, t, H, W)
@@ -410,7 +417,8 @@ def run(a, v, m, p):
         stats.append(dict(name='Registration correlation', value=round(reg['score'], 3), unit=f"(next-best site {reg['runner_up']:.3f})"))
         if reg['inliers'] >= 3:
             stats += [dict(name='Centroid anchors', value=reg['inliers'], unit=f"features, RMS {reg['rms_px'] * px:.0f} nm"),
-                      dict(name='Fitted scale, SEM / design', value=round(reg['scale_ratio'], 4), unit='(reported only, not applied)')]
+                      dict(name='Fitted scale, SEM / design', value=round(reg['scale_ratio'], 4),
+                           unit='(applied to the overlay)' if reg.get('scale_applied') else '(reported only, not applied)')]
         else:
             stats.append(dict(name='Centroid anchors', value=reg['inliers'], unit='(too few: rotation and shift fitted to the edges instead)'))
     rot = float(np.degrees(np.arctan2(A[1, 0], A[0, 0])))
@@ -422,7 +430,9 @@ def run(a, v, m, p):
                   rows=rows, pitch=pitch, bridges=bridges, stats=stats, clip=round(clip * px, 1), rotation=round(rot, 3), mirrored=bool(np.linalg.det(A) > 0),
                   layers=p.get('layers'), registration=reg and {k: (None if isinstance(x, float) and not np.isfinite(x) else x) for k, x in reg.items()}, ambiguous=bool(reg and reg['score'] - reg['runner_up'] < .03),
                   method=f"Filled DXF shapes (rectangles, polygons and circles) rasterised at {px:g} nm/px. Auto alignment: normalised cross-correlation over four quarter turns and "
-                         "both mirror states, then a rigid fit to matched feature centroids (or to the edges when fewer than three features are in view); scale is fixed by the DXF units and the image calibration. "
+                         "both mirror states, then a rigid fit to matched feature centroids (or to the edges when fewer than three features are in view); scale is fixed by the DXF units and the image calibration"
+                         + (f" (here refined by the anchors: × {reg['scale_applied']:.4f})" if reg and reg.get('scale_applied') else '') + ". "
+                         ""
                          f"Edge deviation: signed distance from the {cfg['level']:g} % edge contour to the design edge (positive = printed outside the design). "
                          "Merged area: printed material inside the designed gap between two shapes that appear as one feature. "
                          f"Uncertainty per dimension: ±{cfg['pixel_err']:g} px combined with the edge shift for a ±10 % change in edge level; area uncertainty is perimeter × edge uncertainty; "

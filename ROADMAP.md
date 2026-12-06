@@ -70,8 +70,12 @@ Picked from the tools SEM users reach for most in ImageJ/Fiji and Gwyddion (see 
   - plan: `report.csv_rows()` — summary row + stats (list or dict) + named scalar extras for every tool, per-item tables (particles, FFT peaks, thickness lines, counter categories, EDS elements/particles, features, design rows, anomalies, fit parameters); optional `series: true` adds curve points. Test: every tool's result through /api/export/csv yields its own rows; threshold's dict stats no longer crash export.
 
 ## M9 DXF alignment and anomaly detection (0.9)
-- [ ] Alignment recovers a known rotation, mirror and offset on synthetic fixtures; optional scale refinement
-- [ ] Anomaly rules tested on synthetic defects (bridge, missing shape, particle) with expected ranked causes
+- [x] Alignment recovers a known rotation, mirror and offset on synthetic fixtures; optional scale refinement
+- [x] Anomaly rules tested on synthetic defects (bridge, missing shape, particle) with expected ranked causes
+
+## M9b Profile step fit (Aurelia, 09:48)
+- [ ] Multi-step fit on a line profile: every step (line) width and every gap width along the profile, with 1σ fit errors, pitch; shown in a table, plotted, in CSV/PDF and batch
+  - plan: `fit='steps'` in profile.py: threshold at mid-level to find edges, then fit each edge with an erf (position, width) on its own window, plateaus from medians; widths = differences of edge positions, σ from the edge covariances. Tests on synthetic multi-line profiles with known widths and noise.
 
 ## M10 Polished, keyboard-friendly UI (0.9)
 - [ ] Every tool and tab reachable by keyboard; shortcut sheet complete; visible focus rings
