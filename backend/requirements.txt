@@ -1,0 +1,11 @@
+fastapi==0.128.0
+uvicorn
+python-multipart
+tifffile
+imagecodecs
+opencv-python-headless
+scikit-image
+ezdxf
+reportlab
+numpy
+scipy

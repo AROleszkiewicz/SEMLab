@@ -1,0 +1,13 @@
+[tool.ruff]
+line-length = 200
+extend-exclude = ["node_modules", "dist"]
+
+[tool.ruff.lint]
+# Correctness rules only: the code base uses a compact style (several statements per line).
+select = ["F", "E9", "B006", "B008"]
+ignore = ["F403", "F405", "B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning:starlette.*"]

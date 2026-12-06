@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>SEMLab changes</title>
+<style>
+body{font:15px/1.5 system-ui,sans-serif;max-width:860px;margin:32px auto;padding:0 20px;background:#111;color:#e8e8e8}
+h1{font-size:22px}h2{font-size:17px;margin:0 0 6px}a{color:#b9ed87}
+.c{border:1px solid #333;border-radius:8px;padding:16px;margin:16px 0;background:#1a1a1a}
+.s{font-weight:600}.ok{color:#7ee787}.bad{color:#ff7b72}.run{color:#aaa}
+button{background:#b9ed87;border:0;border-radius:6px;padding:6px 12px;cursor:pointer;font-weight:600}
+pre{background:#0c0c0c;padding:8px;border-radius:6px;white-space:pre-wrap;font-size:13px}
+</style></head><body>
+<h1>SEMLab changes and live checks</h1>
+<p>Each change has a check that runs against this server. <button onclick="all()">Run all checks</button> &nbsp; <a href="/">Open the app</a></p>
+<div id="list"></div>
+<script>
+const img='Group_2_10_120_1.tif';
+const post=(t,b)=>fetch('/api/tool/'+t,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}).then(async r=>{if(!r.ok)throw new Error('HTTP '+r.status+' '+await r.text());return r.json()});
+const img16='Group_2_16.tif';
+const changes=[
+ {v:'0.5',title:'Line profiles: band averaging and fits',
+  why:'Profiles are averaged over a band across the line to cut noise, plotted against distance in nm, and can be fitted with a Gaussian, edge (erf), line-width or linear model. Each fit result has ± 1σ errors and R².',
+  where:'In the app: open '+img16+', Line profile (L), fit model "Line width", click left and right of a bar. The Profiles tab shows the curve, the dashed fit and the width.',
+  check:async()=>{const r=await post('profile',{image:img16,points:[[100,300],[900,300]],width:5,fit:'line'});const w=r.fit.params.find(p=>p.name.startsWith('Line width'));
+   if(!(r.fit.r2>.99&&w.value>900&&w.value<1200))throw new Error(`R² ${r.fit.r2}, width ${w.value} nm`);return `bar width ${w.value.toFixed(1)} ± ${w.u.toFixed(1)} nm, edge 10–90 % ${r.fit.params.find(p=>p.name.startsWith('Edge width')).value.toFixed(1)} nm, R² ${r.fit.r2.toFixed(4)}, ${r.x.length} samples averaged over ${r.width} px`}},
+ {v:'0.5',title:'Fits for any series, e.g. reference profiles',
+  why:'POST /api/fit fits an x/y series with the same models.',
+  where:'API only: used by the app and by scripts.',
+  check:async()=>{const x=[...Array(200).keys()].map(i=>i*5),y=x.map(v=>10+90*Math.exp(-((v-480)**2)/(2*30*30)));
+   const r=await fetch('/api/fit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({x,y,model:'gaussian'})}).then(r=>r.json());const f=r.params.find(p=>p.name==='FWHM').value;
+   if(Math.abs(f-70.6)>1)throw new Error('FWHM '+f);return `synthetic peak: FWHM ${f.toFixed(2)} (expected 70.65), R² ${r.r2.toFixed(5)}`}},
+ {v:'0.5',title:'Several profiles in one plot, CSV export',
+  why:'Every profile is kept (P1, P2, …), drawn in its own colour, overlaid with reference profiles, normalisable, with a hover readout and drag-to-select fit range. Export CSV writes all samples and fit parameters.',
+  where:'In the app: draw two or more profiles, open the Profiles tab, hover the plot, drag across it, tick a reference profile, press Export CSV.',
+  check:async()=>{const r=await fetch('/api/export/csv',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({entries:[{image:img16,name:'Profile P1',value:1,unit:'nm',kind:'profile',x_unit:'nm',width:5,fit:{model:'line',r2:.99,params:[{name:'Line width (50 % edges)',value:1036,u:.4,unit:'x'}]}}]})}).then(r=>r.text());
+   if(!r.includes('Profile P1 line fit: Line width'))throw new Error('fit row missing from CSV');return 'main CSV export includes the profile fit rows'}},
+ {v:'0.5',title:'Clean blue theme',
+  why:'Light blue theme by default, navy dark theme via the sun/moon button (remembered).',
+  where:'In the app: header, buttons, selection and tabs are blue; switch theme with the moon icon.',
+  check:async()=>{const css=await fetch('/style.css').then(r=>r.text());if(!css.includes('--lime:#1d6fd6'))throw new Error('blue theme variables not served');return 'blue theme stylesheet served'}},
+
+ {v:'0.4.1',title:'Grains no longer counts the instrument info bar',
+  why:'Grains thresholded the whole frame, so the bright Raith/Zeiss info bar was counted as an object, tinted pink and roughly doubled coverage (12.2 % before, about 6.2 % after on '+img+').',
+  where:'In the app: pick '+img+', Grains tool, Run grains. The pink overlay stops above the info bar; the method text names the excluded row.',
+  check:async()=>{const r=await post('grains',{image:img});const cov=r.stats.find(s=>s.name==='Coverage').value;
+   const o=new Image();o.src=r.overlay;await o.decode();const c=document.createElement('canvas');c.width=o.width;c.height=o.height;const x=c.getContext('2d');x.drawImage(o,0,0);
+   const bar=x.getImageData(0,r.data_height,o.width,o.height-r.data_height).data;let n=0;for(let i=3;i<bar.length;i+=4)if(bar[i])n++;
+   if(n||cov>10)throw new Error(`coverage ${cov} %, ${n} overlay pixels in the bar`);return `info bar from row ${r.data_height}; coverage ${cov} %; 0 overlay pixels in the bar`}},
+ {v:'0.4.1',title:'FFT uses only the image area',
+  why:'The info bar added strong artificial frequencies to the spectrum.',
+  where:'In the app: FFT tool on '+img+'. The method text names the excluded row.',
+  check:async()=>{const r=await post('fft',{image:img});if(!r.data_height||r.data_height>=768)throw new Error('bar not excluded');return `spectrum computed on rows 0–${r.data_height-1}`}},
+ {v:'0.4.1',title:'DXF designs open on Windows',
+  why:'The DXF temp copy was reopened while still open, which Windows refuses (HTTP 500 on the file list).',
+  where:'In the app: the file list loads and Group_2_EBL-1.dxf appears under Reference files.',
+  check:async()=>{const r=await fetch('/api/files');if(!r.ok)throw new Error('HTTP '+r.status);const d=(await r.json()).find(f=>f.kind==='design');if(!d)throw new Error('no design listed');
+   return `${d.name}: ${d.layers.length} layers, ${Object.values(d.shapes).reduce((a,b)=>a+b,0)} closed shapes, ${d.nm_per_unit} nm per unit`}},
+ {v:'0.4.1',title:'Metadata parser tests',
+  why:'Backend tests (calibration, TIFF types, info bar, DXF; 38 in 0.5). Run with python -m pytest tests in backend/.',
+  where:'Metadata tab in the app shows Pixel size 73.31 nm/px for '+img+'.',
+  check:async()=>{const f=(await (await fetch('/api/files')).json()).find(f=>f.name===img);if(Math.abs(f.pixel-73.31)>1e-6)throw new Error('pixel '+f.pixel);return `${img}: ${f.pixel} nm/px from ${f.source}, ${f.voltage}, ${f.magnification}`}},
+];
+const list=document.getElementById('list');
+changes.forEach((c,i)=>{c.el=document.createElement('div');c.el.className='c';c.el.innerHTML=`<h2>${c.v} · ${c.title}</h2><p>${c.why}</p><p><i>${c.where}</i></p><button>Run check</button> <span class="s run">not run</span><pre hidden></pre>`;c.el.querySelector('button').onclick=()=>run(c);list.append(c.el)});
+async function run(c){const s=c.el.querySelector('.s'),p=c.el.querySelector('pre');s.className='s run';s.textContent='running…';
+ try{const m=await c.check();s.className='s ok';s.textContent='✔ PASS';p.hidden=false;p.textContent=m}catch(e){s.className='s bad';s.textContent='✘ FAIL';p.hidden=false;p.textContent=e.message}}
+function all(){changes.forEach(run)}
+all();
+</script></body></html>

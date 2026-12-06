@@ -1,0 +1,66 @@
+# SEMLab roadmap
+
+SEMLab is an open-source, Gwyddion-style workspace for scanning electron microscopy: imaging, lithography, materials, particles, thin films, cross-sections and EDS overlays.
+
+Each item follows the same loop: plan here → failing tests (fixtures in `backend/tests/fixtures/`) → smallest change → `make check` → run the app, screenshot, critique, fix → commit → tick. Every release adds live checks to `dist/changes.html`. Assumptions go in `DECISIONS.md`.
+
+Status: `[x]` done · `[~]` in progress · `[ ]` open.
+
+## Done before this roadmap (0.4–0.5)
+- [x] Zeiss CZ_SEM and FEI calibration, single-plane grayscale TIFF reader, metadata tests
+- [x] Instrument info bar excluded from Grains and FFT
+- [x] Line profiles with band averaging, Gaussian / edge / line-width / linear fits, multi-profile plot, CSV
+- [x] Clean blue theme, browser cache busting
+
+## M1 Engineering base (0.6)
+- [ ] Local git history, `make check` (ruff, esbuild build, pytest), `ROADMAP.md`, `DECISIONS.md`
+- [ ] Fixture generator `tests/fixtures/make_fixtures.py`: synthetic vendor TIFFs and calibration gratings with known pixel size
+
+## M2 Vendor import (0.6)
+- [ ] Vendor reader plugins in `backend/vendors/`: Zeiss, Thermo Fisher/FEI, Tescan, JEOL, Hitachi, generic; each returns pixel size (nm), kV, magnification, WD, detector, date, stage, raw key/values
+- [ ] Sidecar metadata files (JEOL `.txt`, Hitachi `.txt`, Tescan `.hdr`) matched to the image by base name
+- [ ] Metadata inspector: vendor, calibration source, full raw metadata (searchable)
+- [ ] Calibration tests: grating fixtures measured through the feature, distance and profile tools agree with the known pitch within 1 %
+
+## M3 Performance with many large images (0.6)
+- [ ] Metadata and thumbnail cache keyed by file hash; `/api/files` no longer decodes every image
+- [ ] Thumbnail endpoint; image list virtualised or lazy-loaded
+- [ ] Benchmark: 100 × 2048×1536 TIFFs, catalogue < 2 s cold and < 0.3 s warm
+
+## M4 Layers and non-destructive editing (0.7)
+- [ ] Layer opacity, delete, solo; originals stay read-only (test that originals are byte-identical after every tool)
+- [ ] Display adjustments (brightness/contrast/gamma, colour map) as a view setting, never written to data
+
+## M5 Measurement tools for all SEM workflows (0.7)
+- [ ] Particle analysis: per-particle area, ECD, Feret, circularity, edge exclusion, optional watershed split, size histogram, CSV
+- [ ] Area / polygon ROI tool: area, perimeter, mean intensity
+- [ ] Cross-section and thin-film thickness: tilt correction (cross-section face ÷ sin θ, surface ÷ cos θ), multi-point thickness along an interface
+- [ ] FFT periodicity readout: dominant spatial period and orientation with uncertainty
+
+## M6 EDS overlays (0.8)
+- [ ] Import element maps (grayscale or RGB TIFF/PNG), assign colour, opacity and threshold, registered to the SEM field of view
+- [ ] Element fraction inside ROIs and per particle
+
+## M7 Batch work (0.8)
+- [ ] Batch run of one tool over selected images with a summary table and CSV
+- [ ] Batch comparison grouped by magnification (exists) checked against fixtures
+
+## M8 Reports (0.8)
+- [ ] PDF report includes profile plots and fits, particle histograms, metadata table, method text
+- [ ] CSV export covers every result type
+
+## M9 DXF alignment and anomaly detection (0.9)
+- [ ] Alignment recovers a known rotation, mirror and offset on synthetic fixtures; optional scale refinement
+- [ ] Anomaly rules tested on synthetic defects (bridge, missing shape, particle) with expected ranked causes
+
+## M10 Polished, keyboard-friendly UI (0.9)
+- [ ] Every tool and tab reachable by keyboard; shortcut sheet complete; visible focus rings
+- [ ] Empty, loading and error states for every panel; contrast checked in both themes
+- [ ] Screenshot critique of each panel at 1366×768 and 1920×1080
+
+## M11 Review pass (1.0)
+- [ ] Security: upload limits, path handling, zip import, DXF parsing, CORS
+- [ ] Performance profile of every tool on large images
+- [ ] Accessibility audit
+- [ ] Documentation: README, user guide, plugin guide
+- [ ] New roadmap items from the review

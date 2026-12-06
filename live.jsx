@@ -1,0 +1,392 @@
+import React, { useEffect, useRef, useState as S } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Microscope, FolderOpen, Folder, ChevronRight, ChevronDown, Sun, Moon, Upload, Keyboard, LockKeyhole, Activity, File, MousePointer2, Hand, Undo2, Redo2, Minus, Plus, Maximize, Table2, Download, PanelRight, Ruler, Waypoints, Scan, Grid2X2, SlidersHorizontal, Layers, Eye, EyeOff, Sparkles, X, Save, ScanSearch, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw, RotateCw, FlipHorizontal2, TriangleAlert, Wand2 } from 'lucide-react';
+
+const api = window.__API_BASE__.startsWith('__PORT_') && ['localhost', '127.0.0.1'].includes(location.hostname) ? '' : window.__API_BASE__;
+const url = s => api + '/api/' + s;
+const post = p => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) });
+// key, label, icon, shortcut, points needed
+const spec = [['features', 'Features', ScanSearch, 'M', 0], ['distance', 'Distance', Ruler, 'D', 2], ['angle', 'Angle', Waypoints, 'A', 3], ['profile', 'Line profile', Activity, 'L', 2], ['grains', 'Grains', Scan, 'G', 0], ['fft', 'FFT', Grid2X2, 'F', 0], ['filters', 'Filters', SlidersHorizontal, 'T', 0], ['anomalies', 'Anomalies', TriangleAlert, 'X', 0]];
+const help = { features: 'Click a feature to measure it. The first click detects every feature in the image; click a second feature for the distance between them.', distance: 'Click two points on the image to measure their separation.', angle: 'Click an endpoint, the vertex, then the second endpoint.', profile: 'Click two points to sample the native intensity along a line. Each profile is kept, so you can draw several and compare them in the Profiles tab.', grains: 'Detect connected bright objects using an Otsu threshold.', fft: 'Inspect the centered log-magnitude spectrum with a Hann window.', filters: 'Apply Gaussian smoothing to a separate display layer.', anomalies: 'Scan the image for irregularities. Each flag gets a location, a size, a confidence value and a ranked list of probable causes with the evidence for each. If a design is aligned, the scan also compares against it.' };
+const palette = ['#7cc4ff', '#ffd166', '#c3a6ff'];
+const I6 = [1, 0, 0, 1, 0, 0];
+// 2-D affine helpers in SVG order [a b c d e f]: x' = a x + c y + e, y' = b x + d y + f
+const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
+const turn = (deg, cx, cy) => { const t = deg * Math.PI / 180, c = Math.cos(t), s = Math.sin(t); return [c, s, -s, c, cx - c * cx + s * cy, cy - s * cx - c * cy]; };
+const segDist = (p, a, b) => { const vx = b[0] - a[0], vy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / (vx * vx + vy * vy || 1))); return Math.hypot(p[0] - a[0] - t * vx, p[1] - a[1] - t * vy); };
+const gap = (A, B) => { let d = Infinity; for (const [P, Q] of [[A, B], [B, A]]) for (const p of P) for (let i = 0; i < Q.length; i++) d = Math.min(d, segDist(p, Q[i], Q[(i + 1) % Q.length])); return d; };
+const inside = (p, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) if ((poly[i][1] > p[1]) !== (poly[j][1] > p[1]) && p[0] < (poly[j][0] - poly[i][0]) * (p[1] - poly[i][1]) / (poly[j][1] - poly[i][1]) + poly[i][0]) c = !c; return c; };
+
+async function req(s, o, blob = false) {
+  const r = await fetch(url(s), o);
+  if (!r.ok) { let msg = await r.text(); try { msg = JSON.parse(msg).detail || msg; } catch { } throw Error(String(msg).slice(0, 250) || 'Request failed'); }
+  return blob ? r.blob() : r.json();
+}
+function Icon({ i: I, text, on, fn, disabled }) { return <button title={text} aria-label={text} className={on ? 'active' : ''} disabled={disabled} onClick={fn}><I size={16} /></button>; }
+function Graph({ data }) { const lo = Math.min(...data), hi = Math.max(...data); return <svg className="plot" viewBox="0 0 400 110"><polyline fill="none" stroke="currentColor" strokeWidth="1.5" points={data.map((v, i) => [i * 400 / (data.length - 1 || 1), 100 - (v - lo) * 90 / (hi - lo || 1)].join(',')).join(' ')} /></svg>; }
+// Categorical series colours (validated palette, fixed order): light-surface and dark-surface steps.
+const SERIES = { light: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'], dark: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'] };
+const FITS = [['none', 'No fit'], ['gaussian', 'Gaussian peak (FWHM)'], ['edge', 'Edge, erf (10–90 % width)'], ['line', 'Line width (two erf edges)'], ['linear', 'Linear']];
+function nice(lo, hi, n = 5) {
+  const span = hi - lo || Math.abs(hi) || 1, raw = span / n, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(k => k >= raw), out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + span * 1e-9; v += step) out.push(+v.toPrecision(12));
+  return out;
+}
+const tickfmt = v => Math.abs(v) >= 1e4 || (v !== 0 && Math.abs(v) < 1e-3) ? v.toExponential(1) : String(+v.toPrecision(6));
+// Multi-series line plot: shared x axis (nm or px), crosshair + tooltip, drag to choose a fit range.
+function ProfilePlot({ series, k = 1, xunit, ylabel, range, setRange }) {
+  const W = 680, Hh = 290, m = { l: 56, r: 16, t: 14, b: 40 }, pw = W - m.l - m.r, ph = Hh - m.t - m.b;
+  const box = useRef(null), start = useRef(null), [hx, Hx] = S(null), [drag, Drag] = S(null);
+  const xs = series.flatMap(s => [s.x[0], s.x.at(-1)]), ys = series.flatMap(s => s.y);
+  if (!series.length || !xs.length) return <p className="empty">No profile is visible.</p>;
+  let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); const pad = (y1 - y0) * .06 || 1; y0 -= pad; y1 += pad;
+  const X = v => m.l + (v - x0) / (x1 - x0 || 1) * pw, Y = v => m.t + ph - (v - y0) / (y1 - y0 || 1) * ph;
+  const at = e => { const b = box.current.getBoundingClientRect(); return Math.max(x0, Math.min(x1, x0 + ((e.clientX - b.left) / b.width * W - m.l) / pw * (x1 - x0))); };
+  const near = (s, x) => { let lo = 0, hi = s.x.length - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (s.x[mid] < x) lo = mid; else hi = mid; } return Math.abs(s.x[lo] - x) < Math.abs(s.x[hi] - x) ? lo : hi; };
+  const xt = nice(x0 / k, x1 / k, 7).map(v => v * k), yt = nice(y0, y1, 5), path = (xx, yy) => xx.map((x, i) => (i ? 'L' : 'M') + X(x).toFixed(1) + ',' + Y(yy[i]).toFixed(1)).join('');
+  const sel = drag || range, live = hx == null ? [] : series.filter(s => hx >= s.x[0] - 1e-9 && hx <= s.x.at(-1) + 1e-9), short = t => t.length > 22 ? t.slice(0, 21) + '…' : t;
+  const tw = Math.max(120, 70 + 6.6 * Math.max(0, ...live.map(s => short(s.label).length))), tipLeft = hx != null && X(hx) + 12 + tw > W - m.r;
+  return <svg ref={box} className="pplot" viewBox={`0 0 ${W} ${Hh}`} role="img" aria-label="Line profiles"
+    onPointerDown={e => { start.current = at(e); e.currentTarget.setPointerCapture(e.pointerId); }}
+    onPointerMove={e => { const x = at(e); Hx(x); if (start.current != null) Drag([Math.min(start.current, x), Math.max(start.current, x)]); }}
+    onPointerUp={e => { const x = at(e), a = start.current; start.current = null; Drag(null); if (a == null) return; if (Math.abs(X(x) - X(a)) < 4) setRange(null); else setRange([Math.min(a, x), Math.max(a, x)]); }}
+    onPointerLeave={() => { if (start.current == null) Hx(null); }}>
+    {yt.map(v => <g key={'y' + v}><line className="grid" x1={m.l} x2={m.l + pw} y1={Y(v)} y2={Y(v)} /><text className="tick" x={m.l - 6} y={Y(v) + 4} textAnchor="end">{tickfmt(v)}</text></g>)}
+    {xt.map(v => <g key={'x' + v}><line className="grid" x1={X(v)} x2={X(v)} y1={m.t} y2={m.t + ph} /><text className="tick" x={X(v)} y={m.t + ph + 16} textAnchor="middle">{tickfmt(v / k)}</text></g>)}
+    <line className="axis" x1={m.l} x2={m.l + pw} y1={m.t + ph} y2={m.t + ph} />
+    <text className="tick" x={m.l + pw / 2} y={Hh - 4} textAnchor="middle">Distance along line ({xunit})</text>
+    <text className="tick" transform={`translate(13 ${m.t + ph / 2}) rotate(-90)`} textAnchor="middle">{ylabel}</text>
+    {sel && <rect className="range" x={X(sel[0])} y={m.t} width={Math.max(1, X(sel[1]) - X(sel[0]))} height={ph} />}
+    <defs><clipPath id="pclip"><rect x={m.l} y={m.t} width={pw} height={ph} /></clipPath></defs>
+    <g clipPath="url(#pclip)">
+      {series.map(s => <path key={s.key} d={path(s.x, s.y)} fill="none" stroke={s.color} strokeWidth="2" strokeDasharray={s.dash ? '5 4' : undefined} strokeLinejoin="round" />)}
+      {series.filter(s => s.fit).map(s => <path key={'f' + s.key} d={path(s.fit.map(p => p[0]), s.fit.map(p => p[1]))} fill="none" className="fitline" />)}
+    </g>
+    {hx != null && start.current == null && <g pointerEvents="none"><line className="cross" x1={X(hx)} x2={X(hx)} y1={m.t} y2={m.t + ph} />
+      {live.map(s => { const i = near(s, hx); return <circle key={s.key} cx={X(s.x[i])} cy={Y(s.y[i])} r="4" fill={s.color} className="dotring" />; })}
+      {live.length > 0 && <g transform={`translate(${tipLeft ? X(hx) - 12 - tw : X(hx) + 12} ${m.t + 6})`}><rect className="tip" width={tw} height={26 + live.length * 17} rx="5" />
+        <text className="tiptext" x="10" y="16">{tickfmt(+(hx / k).toPrecision(4))} {xunit}</text>
+        {live.map((s, j) => { const i = near(s, hx); return <g key={s.key} transform={`translate(10 ${34 + j * 17})`}><rect y="-8" width="9" height="9" rx="2" fill={s.color} /><text className="tiptext" x="15">{short(s.label)}</text><text className="tiptext" x={tw - 20} textAnchor="end">{tickfmt(+s.y[i].toPrecision(4))}</text></g>; })}</g>}</g>}
+  </svg>;
+}
+function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
+
+function App() {
+  const [files, F] = S([]), [name, N] = S(''), [busy, Y] = S(false), [err, E] = S(''), [msg, J] = S('Connecting to FastAPI…'), [tool, T] = S('features'), [entries, B] = S([]), [history, H] = S([]), [future, C] = S([]), [pts, A] = S([]), [light, L] = S(() => localStorage.getItem('semlab-theme') !== 'dark'), [modal, M] = S(''), [insp, Insp] = S('tools'), [tab, Tab] = S('measure'), [comp, Comp] = S(null), [ins, I] = S([]), [result, G] = S(null), [unit, U] = S('µm'), [view, V] = S([1, 0, 0]), [pan, P] = S(false), [showOrig, O] = S(true), [expanded, Ex] = S(true), [design, D] = S(''), [chosen, K] = S([]), [nudge, Nudge] = S(I6), [step, Step] = S(1), [sigma, Sig] = S(1.5), [minimum, Min] = S(16), [cfg, Cfg] = S({ level: 50, min_area: 30, pixel_err: 1, bright: true }), [sel, Sel] = S([]), [hl, Hl] = S(null), [mode, Mode] = S('auto'), [dsel, Dsel] = S([]), [proc, Proc] = S({ base: 120, step: .05, kv: 10 }), [open, Open] = S(null), [pwid, Pwid] = S(5), [pfit, Pfit] = S('none'), [prange, Prange] = S(null), [pnorm, Pnorm] = S(false), [prefs, Prefs] = S([]);
+  const drag = useRef(null), active = useRef(false);
+  const images = files.filter(f => f.kind === 'image'), img = images.find(f => f.name === name), refs = files.filter(f => f.kind !== 'image'), cad = refs.find(f => f.name === design) || refs.find(f => f.kind === 'design');
+  const current = entries.filter(e => e.image === name), t = spec.find(s => s[0] === tool), src = n => url('image?name=' + encodeURIComponent(n));
+  const profs = current.filter(e => e.kind === 'profile'), refProfiles = files.filter(f => f.kind === 'profile'), ser = SERIES[light ? 'light' : 'dark'];
+  const feat = current.find(e => e.kind === 'features'), dsn = current.find(e => e.kind === 'design'), anom = current.find(e => e.kind === 'anomalies'), byDesign = tool === 'features' && mode === 'design', dirty = nudge.some((v, i) => v !== I6[i]);
+  const num = v => Number(v).toLocaleString(undefined, { maximumFractionDigits: 3 });
+  const fmt = (v, u) => u === 'nm' && unit === 'µm' ? (v / 1000).toLocaleString(undefined, { maximumFractionDigits: 4 }) + ' µm' : Number(v).toLocaleString(undefined, { maximumFractionDigits: 4 }) + ' ' + u;
+  const q = (v, u = 'nm') => v == null ? '–' : u === 'nm' && unit === 'µm' ? num(v / 1000) : num(v);          // bare number in the display unit
+  const pm = (v, u_, u = 'nm') => v == null ? '–' : q(v, u) + (u_ == null ? '' : ' ± ' + q(u_, u));
+  const lu = u => u === 'nm' ? unit : u;
+
+  async function run(f) { if (active.current) return; active.current = true; Y(true); E(''); try { await f(); } catch (e) { E(e.message); J('Request failed'); } finally { Y(false); active.current = false; } }
+  async function catalog() { const fs = await req('files'); F(fs); return fs; }
+  useEffect(() => { run(async () => { const fs = await catalog(); N(fs.find(f => f.kind === 'image')?.name || ''); J('Workspace ready'); }); }, []);
+  function choose(n) { N(n); A([]); V([1, 0, 0]); O(true); Sel([]); Dsel([]); Open(null); Hl(null); Nudge(I6); }
+  function change(es) { H([...history.slice(-19), entries]); C([]); B(es); }
+  function undo() { if (history.length) { C([...future, entries]); B(history.at(-1)); H(history.slice(0, -1)); } }
+  function redo() { if (future.length) { H([...history, entries]); B(future.at(-1)); C(future.slice(0, -1)); } }
+  function pick(s) { T(s); A([]); P(false); Insp('tools'); if (s === 'features' && (feat || dsn)) Tab('features'); if (s === 'anomalies' && anom) Tab('anomalies'); }
+  const mk = r => ({ ...r, id: crypto.randomUUID?.() || String(Date.now() + Math.random()), image: name, visible: true });
+
+  function analyse(key, params = {}, after) {
+    run(async () => {
+      const r = await req('tool/' + key, post({ image: name, ...params }));
+      const e = mk(r);
+      // Feature and design layers are unique per image: a rerun replaces the earlier one.
+      if (r.kind === 'profile') { e.pn = Math.max(0, ...entries.filter(x => x.kind === 'profile' && x.image === name).map(x => x.pn || 0)) + 1; e.name = 'Profile P' + e.pn; }
+      change([...entries.filter(x => !(r.kind && r.kind !== 'profile' && x.kind === r.kind && x.image === name)), e]);
+      A([]); J(r.name + (r.kind ? ' updated' : ' added'));
+      if (r.kind === 'features') { Tab('features'); Sel([]); after?.(e); }
+      else if (r.kind === 'design') { Tab(after ? 'features' : 'design'); Nudge(I6); Hl(null); Dsel([]); after?.(e); }
+      else if (r.kind === 'anomalies') { Tab('anomalies'); Hl(null); Open(null); }
+      else if (r.kind === 'profile') { Tab('profiles'); J(e.name + ' added' + (r.fit ? ` · ${r.fit.model} fit R² ${r.fit.r2.toFixed(3)}` : '')); }
+      else if (!['distance', 'angle'].includes(key)) { G(e); M('Analysis result'); }
+    });
+  }
+  const detect = after => analyse('features', cfg, after);
+  const selectShape = id => { Dsel(s => s.length === 1 && s[0] !== id ? [s[0], id] : [id]); Tab('features'); };
+  function scan() {
+    const d = dsn && cad ? { design: cad.name, layers: dsn.layers || (chosen.length ? chosen : cad.default_layers), matrix: dsn.matrix, ambiguous: dsn.ambiguous } : {};
+    analyse('anomalies', { ...cfg, ...d, process: proc });
+  }
+  function selectFeature(id) { Sel(s => s.length === 1 && s[0] !== id ? [s[0], id] : [id]); Tab('features'); }
+  function point(e) {
+    if (!img || pan || busy) return;
+    const b = e.currentTarget.getBoundingClientRect(), p = [Math.max(0, Math.min(img.width - 1, (e.clientX - b.left) / b.width * img.width)), Math.max(0, Math.min(img.height - 1, (e.clientY - b.top) / b.height * img.height))];
+    if (byDesign && insp === 'tools') {
+      if (!dsn) { if (cad) align(true, en => { const k = en.outline.findIndex(o => inside(p, o)); if (k >= 0) Dsel([en.rows[k].id]); }); else E('Import a DXF drawing first.'); }
+      else Dsel([]);
+      return;
+    }
+    if (tool === 'features' && insp === 'tools') {
+      if (!feat) detect(en => { const hit = en.features.find(f => inside(p, f.box)); if (hit) Sel([hit.id]); });
+      else Sel([]);
+      return;
+    }
+    if (!t[4] || insp !== 'tools') return;
+    const pp = [...pts, p]; A(pp); if (pp.length === t[4]) analyse(tool, tool === 'profile' ? { points: pp, width: +pwid, fit: pfit } : { points: pp });
+  }
+  function refFile(f) { if (f.kind === 'design') { D(f.name); K(f.default_layers); Insp('design'); Tab('design'); } else { Prefs(r => r.includes(f.name) ? r : [...r, f.name]); Tab('profiles'); } }
+  function align(auto, after) {
+    if (!cad) return;
+    const layers = chosen.length ? chosen : cad.default_layers, m = dsn?.matrix;
+    const matrix = !auto && m ? (n => [[n[0], n[2], n[4]], [n[1], n[3], n[5]]])(mul(nudge, [m[0][0], m[1][0], m[0][1], m[1][1], m[0][2], m[1][2]])) : undefined;
+    analyse('design', { design: cad.name, layers, matrix, ...cfg }, after);
+  }
+  const move = (dx, dy) => Nudge(n => mul([1, 0, 0, 1, dx * step, dy * step], n));
+  const rotate = deg => img && Nudge(n => mul(turn(deg, img.width / 2, img.height / 2), n));
+  const mirror = () => img && Nudge(n => mul([-1, 0, 0, 1, img.width, 0], n));
+  const compare = () => run(async () => { Comp(await req('compare', post({ ...cfg, reference: name }))); J('Image comparison updated'); });
+
+  useEffect(() => {
+    const f = e => {
+      if (e.key === 'Escape') { M(''); E(''); A([]); Sel([]); Dsel([]); Hl(null); return; }
+      if (/INPUT|SELECT/.test(e.target.tagName) || modal || busy) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+      if (insp === 'design' && dsn) {
+        const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+        if (k) { e.preventDefault(); move(...k); return; }
+        if (e.key === '[') return rotate(-.1); if (e.key === ']') return rotate(.1);
+        if (e.key === 'Enter' && dirty) return align(false);
+      }
+      const s = spec.find(s => s[3] === e.key.toUpperCase()); if (s) pick(s[0]); if (e.key === '?') M('Keyboard shortcuts');
+    };
+    addEventListener('keydown', f); return () => removeEventListener('keydown', f);
+  });
+
+  async function upload(fs) {
+    await run(async () => {
+      for (const f of fs) {
+        const fd = new FormData; fd.append('file', f); const r = await req('import', { method: 'POST', body: fd }); const all = await catalog();
+        if (r.state) { B(r.state.entries); H([]); C([]); U(r.state.unit || 'µm'); choose(all.some(o => o.name === r.state.selected) ? r.state.selected : all.find(o => o.kind === 'image')?.name); }
+        else if (all.some(o => o.name === f.name && o.kind === 'image')) choose(f.name);
+      }
+      Comp(null); M(''); J('Import complete');
+    });
+  }
+  function save(kind) { run(async () => { download(await req('export/' + kind, post({ version: 1, entries, selected: name, unit }), true), 'Group 2.' + ({ project: 'semlab', pdf: 'pdf', csv: 'csv' }[kind])); M(''); J('Download prepared'); }); }
+  function csv(rows, file) { download(new Blob([rows.map(r => r.map(c => '"' + String(c ?? '').replaceAll('"', '""') + '"').join(',')).join('\n')], { type: 'text/csv' }), file); J('Download prepared'); }
+  function zoom(d) { V(([z, x, y]) => [Math.max(.25, Math.min(6, z + d)), x, y]); }
+
+  const cal = img?.pixel, bar = cal ? 10 ** Math.floor(Math.log10(cal * img.width * .2)) : 100, barpx = cal ? bar / cal : 100;
+  const fu = feat?.features_unit || 'nm', picked = feat ? sel.map(id => feat.features.find(f => f.id === id)).filter(Boolean) : [];
+  const pair = picked.length === 2 ? { centre: Math.hypot(picked[0].cx - picked[1].cx, picked[0].cy - picked[1].cy) * (cal || 1), gap: gap(picked[0].contour, picked[1].contour) * (cal || 1), u: Math.hypot(picked[0].u, picked[1].u) / 2 } : null;
+  const shapes = dsn ? dsel.map(id => dsn.rows.find(r => r.id === id)).filter(Boolean) : [];
+  const spair = shapes.length === 2 ? (([a, b]) => ({ design: Math.hypot(a.dx - b.dx, a.dy - b.dy), measured: a.mx != null && b.mx != null ? Math.hypot(a.mx - b.mx, a.my - b.my) * cal : null, u: a.u != null && b.u != null ? Math.hypot(a.u, b.u) / 2 : null }))(shapes) : null;
+  const area = (v, u_) => v == null ? '–' : num(v / 1e6) + (u_ == null ? '' : ' ± ' + num(u_ / 1e6));
+  const status = r => r.status + (r.merged_with?.length ? ' with ' + r.merged_with.join(', ') : '');
+  const pct = v => Math.round(v * 100) + ' %';
+  function pinShape() {
+    const r = shapes[0];
+    if (spair && spair.measured != null) change([...entries, mk({ name: `Shape ${shapes[0].id}–${shapes[1].id} centre distance (design ${num(spair.design)} nm)`, value: +spair.measured.toFixed(1), unit: 'nm', u: spair.u == null ? undefined : +spair.u.toFixed(1), points: shapes.map(r => [r.mx, r.my]), method: 'Distance between the area centroids of the two printed features, compared with the distance between the centroids of their design shapes.' })]);
+    else if (r?.length != null) change([...entries, mk({ name: `Shape ${r.id} length (design ${num(r.design_length)} nm)`, value: r.length, unit: 'nm', u: r.u, stats: [{ name: `Shape ${r.id} width (design ${num(r.design_width)} nm)`, value: r.width, unit: 'nm', u: r.u }], method: dsn.method })]);
+    else return;
+    J('Measurement added'); Tab('measure');
+  }
+  function pin() {
+    if (pair) change([...entries, mk({ name: `Feature ${picked[0].id}–${picked[1].id} centre distance`, value: +pair.centre.toFixed(1), unit: fu, points: [[picked[0].cx, picked[0].cy], [picked[1].cx, picked[1].cy]], stats: [{ name: 'Edge-to-edge gap', value: +pair.gap.toFixed(1), unit: fu, u: +pair.u.toFixed(1) }], method: 'Centre distance between area centroids; gap is the shortest distance between the two edge contours.' })]);
+    else if (picked[0]) { const f = picked[0], b = f.box, mid = (a, c) => [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], long = Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1]) >= Math.hypot(b[2][0] - b[1][0], b[2][1] - b[1][1]); change([...entries, mk({ name: `Feature ${f.id} length`, value: f.length, unit: fu, u: f.u, points: long ? [mid(b[0], b[3]), mid(b[1], b[2])] : [mid(b[0], b[1]), mid(b[2], b[3])], stats: [{ name: `Feature ${f.id} width`, value: f.width, unit: fu, u: f.u }], method: feat.method })]); }
+    J('Measurement added'); Tab('measure');
+  }
+  const pxu = profs[0]?.x_unit || (refProfiles.length ? 'nm' : 'px'), pk = pxu === 'nm' && unit === 'µm' ? 1000 : 1, xlabel = pxu === 'nm' ? unit : 'px';
+  const scaleY = (y, on) => { if (!on) return v => v; const lo = Math.min(...y), hi = Math.max(...y); return v => (v - lo) / (hi - lo || 1); };
+  const plotSeries = [
+    ...profs.filter(e => e.visible && e.x).map(e => { const f = scaleY(e.series, pnorm); return { key: e.id, label: 'P' + e.pn, color: ser[(e.pn - 1) % 8], x: e.x, y: e.series.map(f), fit: e.fit && e.fit.curve.map(([a, b]) => [a, f(b)]) }; }),
+    ...(pxu === 'nm' ? refProfiles.filter(f => prefs.includes(f.name)).map(f => { const g = scaleY(f.y, pnorm), j = refProfiles.indexOf(f); return { key: 'ref:' + f.name, label: f.name, color: ser[7 - j % 2], dash: true, x: f.x.map(v => v * 1000), y: f.y.map(g) }; }) : [])];
+  // value ± uncertainty, both rounded to two significant digits of the uncertainty
+  const vu = (v, u_) => { if (u_ == null || !isFinite(u_) || u_ <= 0) return String(+v.toPrecision(4)); const d = Math.max(0, Math.min(6, 1 - Math.floor(Math.log10(u_)))); return v.toFixed(d) + ' ± ' + u_.toFixed(d); };
+  const fp = (pa, e) => { const k = pa.unit === 'x' && e.x_unit === 'nm' && unit === 'µm' ? 1000 : 1; return vu(pa.value / k, pa.u == null ? null : pa.u / k) + (pa.unit === 'x' ? ' ' + (e.x_unit === 'nm' ? unit : 'px') : pa.unit === 'y/x' ? ' per ' + e.x_unit : ''); };
+  const poor = f => f && (f.r2 < .8 || f.params.some(pa => pa.unit === 'x' && pa.u != null && pa.u > Math.abs(pa.value) / 2 && /width|FWHM/i.test(pa.name)));
+  const refitOne = async (e, model) => { const r = await req('tool/profile', post({ image: e.image, points: e.points, width: e.width, fit: model, range: model === 'none' ? undefined : prange })); return { ...r, name: e.name, fit: r.fit }; };
+  function refit(e, model) { run(async () => { const r = await refitOne(e, model); change(entries.map(x => x.id === e.id ? { ...x, ...r } : x)); J(`${e.name}: ${r.fit ? r.fit.model + ' fit, R² ' + r.fit.r2.toFixed(4) : 'fit removed'}`); }); }
+  function fitAll() { run(async () => { let es = entries; for (const e of profs) { const r = await refitOne(e, pfit); es = es.map(x => x.id === e.id ? { ...x, ...r } : x); } change(es); J(`${pfit === 'none' ? 'Removed fits from' : 'Fitted'} ${profs.length} profile${profs.length > 1 ? 's' : ''}`); }); }
+  function exportProfiles() {
+    const rows = [['Profile', 'Image', `Distance (${pxu})`, 'Mean intensity', 'SD across band', 'Band width (px)']];
+    for (const e of profs) e.x?.forEach((x, i) => rows.push([e.name, e.image, x, e.series[i], e.sd?.[i] ?? '', e.width]));
+    rows.push([], ['Profile', 'Fit model', 'Parameter', 'Value', '± 1σ', 'Unit', 'R²', `Fit range (${pxu})`]);
+    for (const e of profs) e.fit?.params.forEach(pa => rows.push([e.name, e.fit.model, pa.name, pa.value, pa.u ?? '', pa.unit === 'x' ? e.x_unit : pa.unit === 'y/x' ? 'per ' + e.x_unit : 'intensity', e.fit.r2, e.fit.range.map(v => v.toFixed(1)).join(' to ')]));
+    csv(rows, name.replace(/\.tiff?$/i, '') + '-profiles.csv');
+  }
+  useEffect(() => { localStorage.setItem('semlab-theme', light ? 'light' : 'dark'); }, [light]);
+  const group = comp?.find(g => g.images.some(i => i.name === name)), tracks = tab === 'compare' && group?.images.find(i => i.name === name)?.boxes;
+  const tabs = [['measure', 'Measurements'], ['features', 'Features'], ['profiles', 'Profiles' + (profs.length ? ' (' + profs.length + ')' : '')], ['compare', 'Image comparison'], ['design', 'Design comparison'], ['anomalies', 'Anomalies' + (anom ? ' (' + anom.flags.length + ')' : '')]];
+  const setCfg = (k, v) => Cfg(c => ({ ...c, [k]: v }));
+  const settingsForm = <>
+    <label>Edge level (% of step)<input type="number" min="20" max="80" value={cfg.level} onChange={e => setCfg('level', e.target.value)} /></label>
+    <label>Min. area (px²)<input type="number" min="1" value={cfg.min_area} onChange={e => setCfg('min_area', e.target.value)} /></label>
+    <label>Edge uncertainty (px)<input type="number" min="0" max="10" step=".1" value={cfg.pixel_err} onChange={e => setCfg('pixel_err', e.target.value)} /></label>
+    <label className="chk"><input type="checkbox" checked={cfg.bright} onChange={e => setCfg('bright', e.target.checked)} />Features are brighter than background</label>
+  </>;
+
+  return <div className={'app ' + (light ? 'light' : '')}>
+    <header><strong><Microscope />SEMLab</strong><span className="divider" /><span className="muted">Workspace</span><ChevronRight size={13} /> Group 2<div className="flex" /><span className="demo">{busy ? 'Processing…' : 'SEM analysis'}</span><Icon i={light ? Moon : Sun} text="Switch theme" fn={() => L(!light)} /><Icon i={Keyboard} text="Keyboard shortcuts" fn={() => M('Keyboard shortcuts')} /><Icon i={Save} text="Save whole project" fn={() => save('project')} /><button className="primary" onClick={() => M('Import files')}><Upload size={15} />Import files</button></header>
+    {err && <div role="alert" className="error">{err}<button onClick={() => E('')}>Dismiss</button></div>}
+    <main>
+      <aside><label>PROJECT EXPLORER</label><h3><FolderOpen />Group 2</h3><small>Microscopy project</small><hr />
+        <button className="row" onClick={() => Ex(!expanded)}>{expanded ? <ChevronDown /> : <ChevronRight />}<Folder /> Images<em>{images.length}</em></button>
+        {expanded && images.map(f => <button key={f.name} className={'file ' + (f.name === name ? 'selected' : '')} onClick={() => choose(f.name)}><img src={src(f.name)} /><span>{f.name.replace('Group_2_', '')}<small>{f.width} × {f.height} · {f.magnification}</small></span></button>)}
+        <hr /><label>REFERENCE FILES</label>{refs.map(f => <button className="ref" key={f.name} onClick={() => refFile(f)}>{f.kind === 'design' ? <File /> : <Activity />}{f.name}</button>)}
+        <div className="sidefoot"><LockKeyhole />Originals read-only</div></aside>
+
+      <section className="center"><div className="title"><label>IMAGE WORKSPACE</label><h1>{name || 'Image workspace'}</h1><small>Scanning electron microscopy <b>·</b> {img?.source || 'Waiting for image'}</small></div>
+        <div className="canvasbox"><div className="toolbar"><Icon i={MousePointer2} text="Select" on={!pan} fn={() => P(false)} /><Icon i={Hand} text="Pan" on={pan} fn={() => P(true)} /><span className="divider" /><Icon i={Undo2} text="Undo" fn={undo} /><Icon i={Redo2} text="Redo" fn={redo} /><div className="flex" /><Icon i={Minus} text="Zoom out" fn={() => zoom(-.25)} /><code>{Math.round(view[0] * 100)}%</code><Icon i={Plus} text="Zoom in" fn={() => zoom(.25)} /><Icon i={Maximize} text="Fit image" fn={() => V([1, 0, 0])} /></div>
+          <div className="viewport liveview" onWheel={e => zoom(-Math.sign(e.deltaY) * .1)} onPointerDown={e => { if (pan) { e.currentTarget.setPointerCapture(e.pointerId); drag.current = [e.clientX, e.clientY]; } }} onPointerMove={e => { if (!drag.current) return; const [x, y] = drag.current; drag.current = [e.clientX, e.clientY]; V(([z, a, b]) => [z, a + e.clientX - x, b + e.clientY - y]); }} onPointerUp={() => drag.current = null}>
+            {img && <svg className="liveimage" style={{ transform: 'translate(' + view[1] + 'px,' + view[2] + 'px) scale(' + view[0] + ')', cursor: pan ? 'grab' : tool === 'features' || tool === 'anomalies' ? 'pointer' : 'crosshair', aspectRatio: img.width + '/' + img.height, width: 'min(94cqw,' + (88 * img.width / img.height) + 'cqh)' }} viewBox={'0 0 ' + img.width + ' ' + img.height} onClick={point}>
+              {showOrig && <image href={src(name)} width={img.width} height={img.height} />}
+              {current.filter(e => e.visible).map((e, i) => <g key={e.id}>
+                {e.overlay && <image href={e.overlay} width={img.width} height={img.height} opacity={e.kind === 'design' && dirty ? .25 : 1} />}
+                {e.kind === 'design' && <g className={'cad' + (byDesign && !pan ? ' pickable' : '')} transform={'matrix(' + nudge.join(' ') + ')'}>{(e.bridges || []).map((b, k) => <polygon key={'b' + k} className="bridge" points={b.polygon.map(x => x.join(',')).join(' ')}><title>{`Merged area between shapes ${b.a} and ${b.b}`}</title></polygon>)}{e.outline.map((p, k) => <polygon key={k} className={dsel.includes(e.rows[k]?.id) ? 'on' : ''} points={p.map(x => x.join(',')).join(' ')} onClick={ev => { if (byDesign && !pan && e.rows[k]) { ev.stopPropagation(); selectShape(e.rows[k].id); } }}><title>{e.rows[k] ? `Shape ${e.rows[k].id} · ${e.rows[k].shape} · ${status(e.rows[k])}` : ''}</title></polygon>)}</g>}
+                {e.kind === 'anomalies' && e.flags.map(f => <g key={f.id} className={'flag' + (open === f.id ? ' on' : '')} onClick={ev => { ev.stopPropagation(); Open(f.id); Hl(f.box); Tab('anomalies'); }}><circle cx={f.x} cy={f.y} r="11" /><text x={f.x} y={f.y + 4.5} textAnchor="middle">{f.id}</text><title>{f.title}</title></g>)}
+                {e.kind === 'features' && tab !== 'compare' && !byDesign && e.features.map(f => <polygon key={f.id} className={'feat' + (sel.includes(f.id) ? ' on' : '') + (f.truncated ? ' cut' : '')} points={f.box.map(x => x.join(',')).join(' ')} onClick={ev => { if (tool === 'features' && !pan) { ev.stopPropagation(); selectFeature(f.id); } }}><title>{`Feature ${f.id}: ${pm(f.length, f.u, fu)} × ${pm(f.width, f.u, fu)} ${lu(fu)}`}</title></polygon>)}
+                {e.kind === 'profile' && (c => <g className="profline" stroke={c} fill={c}>{e.width > 1 && <line x1={e.points[0][0]} y1={e.points[0][1]} x2={e.points[1][0]} y2={e.points[1][1]} strokeWidth={e.width} strokeOpacity=".28" />}<line x1={e.points[0][0]} y1={e.points[0][1]} x2={e.points[1][0]} y2={e.points[1][1]} strokeWidth="2" vectorEffect="non-scaling-stroke" />{e.points.map(([x, y], j) => <circle key={j} cx={x} cy={y} r={3.5} />)}<text stroke="none" x={e.points[1][0] + 6} y={e.points[1][1] - 6} fontSize={17} style={{ paintOrder: 'stroke', stroke: '#0b1220', strokeWidth: 3 }}>P{e.pn}</text></g>)(SERIES.dark[(e.pn - 1) % 8])}
+                {e.points && e.kind !== 'profile' && <g stroke={palette[i % 3]} fill={palette[i % 3]}><polyline fill="none" strokeWidth="3" points={e.points.map(p => p.join(',')).join(' ')} />{e.points.map(([x, y], j) => <circle key={j} cx={x} cy={y} r={4} />)}<text stroke="none" x={e.points[0][0] + 5} y={e.points[0][1] - 8} fontSize={18} style={{ paintOrder: 'stroke', stroke: '#151515', strokeWidth: 3 }}>{fmt(e.value, e.unit)}</text></g>}
+              </g>)}
+              {tracks && tracks.map(b => <g key={b.id} className="track"><polygon points={b.box.map(x => x.join(',')).join(' ')} /><text x={b.cx} y={b.cy + 4} textAnchor="middle">T{b.track}</text></g>)}
+              {spair && spair.measured != null && byDesign && <line className="pairline" x1={shapes[0].mx} y1={shapes[0].my} x2={shapes[1].mx} y2={shapes[1].my} />}
+              {picked.length === 2 && !byDesign && <line className="pairline" x1={picked[0].cx} y1={picked[0].cy} x2={picked[1].cx} y2={picked[1].cy} />}
+              {hl && <polygon className="hl" points={hl.map(x => x.join(',')).join(' ')} />}
+              {pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="5" fill="#7cc4ff" />)}
+              <g transform={'translate(' + (img.width - barpx - 24) + ',' + (img.height - 15) + ')'}><rect x="-7" y="-25" width={barpx + 14} height="32" fill="#111c" /><text fill="white" fontSize="16" x={barpx / 2} y="-6" textAnchor="middle">{cal ? fmt(bar, 'nm') : '100 px'}</text><rect width={barpx} height="4" fill="white" /></g>
+            </svg>}
+            <span className="canvaslabel">{img?.detector} &nbsp; / &nbsp; {img?.voltage}</span></div>
+          <div className="canvasfoot"><span className="dot" />{pan ? 'Pan' : insp === 'design' ? 'Design alignment' : t[1]}{pts.length ? ' · ' + pts.length + '/' + t[4] + ' points' : ''}{dsn && dirty ? ' · overlay moved, deviation map not yet updated' : ''}<div className="flex" />{cal ? cal + ' nm/px' : 'Pixel units'}</div></div>
+
+        <section className="results"><div className="bar"><Table2 /><h3>Results</h3><div className="flex" /><button onClick={() => M('Export report')}><Download />Export</button></div>
+          <nav>{tabs.map(([k, l]) => <button key={k} className={tab === k ? 'tabon' : ''} onClick={() => { Tab(k); if (k === 'compare' && !comp) compare(); }}>{l}</button>)}</nav>
+          <div className="scroll">
+            {tab === 'measure' && <><table><thead><tr>{['ID', 'Measurement', 'Value', 'Layer'].map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{current.map((r, i) => <tr key={r.id} onClick={() => { G(r); M('Analysis result'); }}><td><i style={{ background: palette[i % 3] }} />{i + 1}</td><td>{r.name}</td><td>{fmt(r.value, r.unit)}{r.u != null && ' ± ' + q(r.u, r.unit)}</td><td>{r.points ? 'Annotation' : 'Analysis'}</td></tr>)}</tbody></table>{!current.length && <p className="empty">No results yet. Click a feature on the specimen to measure it, or pick another tool.</p>}</>}
+
+            {tab === 'features' && byDesign && (dsn ? <><p className="empty">{dsn.rows.length} design shapes in view · identified from {cad?.name}. Click a shape on the image or a row.</p>
+              <table><thead><tr>{['Shape', 'Type', 'Layer', 'Status', `Length design → SEM (${unit})`, `Width design → SEM (${unit})`, `± (${unit})`, 'Area design → SEM (µm²)', 'Printed'].map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{dsn.rows.map(r => <tr key={r.id} className={(dsel.includes(r.id) ? 'rowon ' : '') + (r.status === 'merged' ? 'mrg' : '')} onClick={() => selectShape(r.id)}><td>{r.id}</td><td>{r.shape}</td><td>{r.layer}</td><td>{status(r)}</td><td>{q(r.design_length)} → {q(r.length ?? r.group_length)}{r.group_length != null && ' (merged outline)'}</td><td>{q(r.design_width)} → {q(r.width ?? r.group_width)}</td><td>{q(r.u)}</td><td>{area(r.design_area)} → {area(r.area ?? r.group_area, r.u_area)}</td><td>{r.coverage == null ? '–' : pct(r.coverage)}</td></tr>)}</tbody></table></> : <p className="empty">No design alignment for this image yet. {cad ? <button className="link" onClick={() => { if (!chosen.length) K(cad.default_layers); align(true, () => { }); }}>Identify features from {cad.name}</button> : 'Import a DXF drawing first.'}</p>)}
+
+            {tab === 'features' && !byDesign && (feat ? <><p className="empty">{feat.features.length} features · {feat.stats.map(s => `${s.name} ${fmt(s.value, s.unit)}`).join(' · ')}</p>
+              <table><thead><tr>{['ID', 'Type', `Length (${lu(fu)})`, `Width (${lu(fu)})`, `± (${lu(fu)})`, `Edge roughness 3σ (${lu(fu)})`, `Pitch (${lu(fu)})`].map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{feat.features.map(f => <tr key={f.id} className={sel.includes(f.id) ? 'rowon' : ''} onClick={() => selectFeature(f.id)}><td>{f.id}</td><td>{f.truncated ? 'cut by edge' : f.kind}</td><td>{q(f.length, fu)}</td><td>{q(f.width, fu)}</td><td>{q(f.u, fu)}</td><td>{q(f.ler, fu)}</td><td>{f.pitch == null ? '–' : pm(f.pitch, f.u_pitch, fu)}</td></tr>)}</tbody></table></> : <p className="empty">No features detected for this image yet. <button className="link" onClick={() => detect()}>Detect features</button></p>)}
+
+            {tab === 'profiles' && <div className="profiles">
+              <div className="ptools"><label className="chk"><input type="checkbox" checked={pnorm} onChange={e => Pnorm(e.target.checked)} />Normalise (0–1)</label>
+                {refProfiles.length > 0 && pxu === 'nm' && <span className="refpick">Reference{refProfiles.map(f => <label className="chk" key={f.name}><input type="checkbox" checked={prefs.includes(f.name)} onChange={e => Prefs(r => e.target.checked ? [...r, f.name] : r.filter(n => n !== f.name))} />{f.name}</label>)}</span>}
+                <div className="flex" />
+                {prange && <span className="chip">Fit range {q(prange[0], pxu)}–{q(prange[1], pxu)} {xlabel}<button aria-label="Clear fit range" title="Clear fit range" onClick={() => Prange(null)}><X size={12} /></button></span>}
+                {profs.length > 0 && <button className="link" onClick={exportProfiles}><Download size={13} />Export CSV</button>}</div>
+              {plotSeries.length ? <>
+                <div className="legendrow">{plotSeries.map(s => <span key={s.key}><i className={s.dash ? 'dash' : ''} style={{ background: s.dash ? undefined : s.color, borderColor: s.color }} />{s.label}</span>)}{plotSeries.some(s => s.fit) && <span><i className="dash fitkey" />fit</span>}</div>
+                <ProfilePlot series={plotSeries} k={pk} xunit={xlabel} ylabel={pnorm ? 'Normalised intensity' : 'Intensity (native)'} range={prange} setRange={Prange} />
+                <p className="empty hint">Hover to read values. Drag across the plot to set the fit range, click once to clear it. Choose a fit per profile below, or set one model for all in the Inspector.</p></>
+                : <p className="empty">No profiles yet. Choose <b>Line profile</b> (L) and click two points on the image. Every profile you draw is kept here, so you can overlay and fit several.</p>}
+              {profs.length > 0 && <table><thead><tr>{['Profile', `Length (${xlabel})`, 'Band', 'Fit model', 'Fit result (± 1σ)', 'R²', ''].map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{profs.map(e => <tr key={e.id} className={e.visible ? '' : 'dim'}>
+                <td><i style={{ background: ser[(e.pn - 1) % 8] }} />P{e.pn}</td><td>{q(e.value, e.unit)}</td><td>{e.width ?? 1} px{e.width_nm && e.width > 1 ? ` · ${q(e.width_nm)} ${unit}` : ''}</td>
+                <td><select className="mini" aria-label={'Fit model for ' + e.name} value={e.fit?.model || 'none'} disabled={busy || !e.x} onChange={ev => refit(e, ev.target.value)}>{FITS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></td>
+                <td className="params" title={e.fit?.params.map(pa => pa.name + ': ' + fp(pa, e)).join('\n')}>{e.fit ? e.fit.params.slice(0, 3).map(pa => <div key={pa.name}><span>{pa.name}</span> {fp(pa, e)}</div>) : '–'}</td>
+                <td className={poor(e.fit) ? 'poor' : ''} title={poor(e.fit) ? 'Poor fit: the model does not describe this profile well, or a width is not constrained. Try another model or set a fit range.' : undefined}>{e.fit ? e.fit.r2.toFixed(4) + (poor(e.fit) ? ' · poor fit' : '') : '–'}</td>
+                <td><div className="acts"><Icon i={e.visible ? Eye : EyeOff} text={'Toggle ' + e.name} fn={() => change(entries.map(r => r.id === e.id ? { ...r, visible: !r.visible } : r))} /><Icon i={X} text={'Delete ' + e.name} fn={() => change(entries.filter(r => r.id !== e.id))} /></div></td></tr>)}</tbody></table>}
+              {profs[0] && <p className="empty">{profs.at(-1).method}</p>}
+            </div>}
+
+            {tab === 'compare' && (comp ? comp.map((g, gi) => <div key={gi}>
+              <p className="empty"><b>{g.magnification} · {g.pixel ? g.pixel + ' nm/px' : 'uncalibrated'} · {g.images.length} image{g.images.length > 1 ? 's' : ''}</b> · reference {g.reference.replace('Group_2_', '')}<button className="link" onClick={() => csv([['Track', 'Image', 'Type', 'Reference length (nm)', 'Length (nm)', 'Difference (nm)', 'Reference width (nm)', 'Width (nm)', 'Difference (nm)', 'Uncertainty of difference (nm)', 'Roughness difference (nm)', 'Exceeds 2u'], ...g.rows.map(r => [r.track, r.image, r.kind, r.ref_length, r.length, r.d_length, r.ref_width, r.width, r.d_width, r.u, r.d_ler, r.significant]), [], ['Pitch tracks', 'Image', '', 'Reference pitch (nm)', 'Pitch (nm)', 'Difference (nm)', '', '', '', 'Uncertainty (nm)'], ...g.pitch.map(p => [p.a + '-' + p.b, p.image, '', p.ref, p.value, p.delta, '', '', '', p.u])], 'Group 2 image comparison.csv')}><Download size={13} />CSV</button></p>
+              {g.images.length < 2 ? <p className="empty">Only one image at this magnification; nothing to compare.</p> : <>
+                <table><thead><tr>{['Image', 'Features', 'Matched', `Shift x, y (${unit})`, 'Rotation (°)', `Mean line width (${unit})`, `Mean roughness 3σ (${unit})`, `Mean pitch (${unit})`, 'Site'].map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{g.images.map(i => <tr key={i.name} onClick={() => choose(i.name)}><td>{i.name.replace('Group_2_', '')}</td><td>{i.features}</td><td>{i.role === 'reference' ? 'reference' : i.matched}</td><td>{i.shift ? q(i.shift[0]) + ', ' + q(i.shift[1]) : '–'}</td><td>{i.rotation ?? '–'}</td><td>{q(i.mean_width)}</td><td>{q(i.mean_ler)}</td><td>{q(i.mean_pitch)}</td><td>{i.relation || i.note || '–'}</td></tr>)}</tbody></table>
+                <table><thead><tr>{['Difference from reference', 'Image', 'n', `Mean (${unit})`, `Std. dev. (${unit})`, `Std. error (${unit})`, `Largest (${unit})`].map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{g.stats.map((s, i) => <tr key={i}><td>{s.metric}</td><td>{s.image.replace('Group_2_', '')}</td><td>{s.n}</td><td>{q(s.mean)}</td><td>{q(s.sd)}</td><td>{q(s.sem)}</td><td>{q(s.max_abs)}</td></tr>)}</tbody></table>
+                <table><thead><tr>{['Track', 'Image', 'Type', `Length ref → image (${unit})`, `Δ length (${unit})`, `Width ref → image (${unit})`, `Δ width (${unit})`, `± (${unit})`, `Δ roughness (${unit})`].map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{g.rows.map((r, i) => <tr key={i} className={r.significant ? 'sig' : ''}><td>T{r.track}</td><td>{r.image.replace('Group_2_', '')}</td><td>{r.kind}</td><td>{q(r.ref_length)} → {q(r.length)}</td><td>{q(r.d_length)}</td><td>{q(r.ref_width)} → {q(r.width)}</td><td>{q(r.d_width)}</td><td>{q(r.u)}</td><td>{q(r.d_ler)}</td></tr>)}{g.pitch.map((p, i) => <tr key={'p' + i}><td>T{p.a}–T{p.b}</td><td>{p.image.replace('Group_2_', '')}</td><td>pitch</td><td>{q(p.ref)} → {q(p.value)}</td><td>{q(p.delta)}</td><td>–</td><td>–</td><td>{q(p.u)}</td><td>–</td></tr>)}</tbody></table>
+                {g.spread.length > 0 && <table><thead><tr>{['Track', 'Images', `Mean width (${unit})`, `Std. dev. (${unit})`, `Mean length (${unit})`, `Std. dev. (${unit})`].map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{g.spread.map(s => <tr key={s.track}><td>T{s.track}</td><td>{s.images}</td><td>{q(s.mean_width)}</td><td>{q(s.sd_width)}</td><td>{q(s.mean_length)}</td><td>{q(s.sd_length)}</td></tr>)}</tbody></table>}
+                <p className="empty">{g.location_source} Highlighted rows differ by more than twice the combined uncertainty. Track labels are drawn on the image while this tab is open.</p></>}
+            </div>) : <p className="empty">Comparing images…</p>)}
+
+            {tab === 'design' && (dsn ? <>
+              {dsn.ambiguous && <p className="empty warn"><TriangleAlert size={14} />Another site in the drawing matches almost as well (the dose sections share the same geometry, so a close-up cannot tell them apart). To assign the right section, tick only its layer in the Design panel and align again.</p>}
+              {dsn.bridges?.length > 0 && <><p className="empty mrgtitle"><b>Merged areas</b> · printed material found inside a designed gap. The original design outline stays on the image; merged areas are drawn in magenta.</p>
+                <table className="mrgtable"><thead><tr>{['Shapes', `Designed gap (${unit})`, `Bridged along (${unit})`, 'Merged area (µm²)', 'Gap filled', 'Location x, y (px)'].map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{dsn.bridges.map((b, i) => <tr key={i} className="mrg" onClick={() => Hl(b.polygon)}><td>{b.a} + {b.b}</td><td>{q(b.gap)}{b.gap_px < 3 ? ' (below 3 px: resolution-limited)' : ''}</td><td>{q(b.span)}</td><td>{area(b.area)}</td><td>{pct(b.fraction)}</td><td>{num(b.cx)}, {num(b.cy)}</td></tr>)}</tbody></table></>}
+              <table><thead><tr>{['Summary', 'Value', '±'].map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{dsn.stats.map(s => <tr key={s.name}><td>{s.name}</td><td>{s.unit === 'nm' ? fmt(s.value, 'nm') : s.value + ' ' + s.unit}{s.n ? ` (n = ${s.n})` : ''}</td><td>{s.u == null ? '–' : fmt(s.u, 'nm')}</td></tr>)}</tbody></table>
+              <table><thead><tr>{['Shape', 'Type', 'Layer', 'Status', `Length design → SEM (${unit})`, `Δ length (${unit})`, `Width design → SEM (${unit})`, `Δ width (${unit})`, `± (${unit})`, 'Area design → SEM (µm²)', `Edge error (${unit})`].map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{dsn.rows.map(r => <tr key={r.id} className={r.status === 'merged' ? 'mrg' : r.significant ? 'sig' : ''} onClick={() => Hl(r.box)}><td>{r.id}</td><td>{r.shape}</td><td>{r.layer}</td><td>{status(r)}</td><td>{q(r.design_length)} → {q(r.length)}</td><td>{q(r.d_length)}</td><td>{q(r.design_width)} → {q(r.width)}</td><td>{q(r.d_width)}</td><td>{q(r.u)}</td><td>{area(r.design_area)} → {area(r.area ?? r.group_area, r.u_area)}</td><td>{q(r.epe)}</td></tr>)}{dsn.pitch.map((p, i) => <tr key={'p' + i}><td>{p.a}–{p.b}</td><td>pitch</td><td>{p.layer}</td><td>–</td><td>{q(p.design)} → {q(p.measured)}</td><td>{q(p.delta)}</td><td>–</td><td>–</td><td>{q(p.u)}</td><td>–</td><td>–</td></tr>)}</tbody></table>
+              <p className="empty">Magenta rows are merged shapes (their SEM values are those of the merged outline). Highlighted rows differ from the design by more than twice the uncertainty. Click a row to locate the shape. {dsn.method}</p></> : <p className="empty">No design comparison for this image yet. {cad ? <button className="link" onClick={() => { Insp('design'); if (!chosen.length) K(cad.default_layers); align(true); }}>Auto align {cad.name}</button> : 'Import a DXF drawing first.'}</p>)}
+
+            {tab === 'anomalies' && (anom ? <>
+              {anom.notes.map((n, i) => <p key={i} className={'empty' + (/ambiguous|No design/.test(n) ? ' warn' : '')}>{n}</p>)}
+              {anom.flags.length ? <table><thead><tr>{['#', 'Irregularity', 'Location x, y (µm)', 'Size', 'Confidence', 'Most probable cause'].map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{anom.flags.map(f => <React.Fragment key={f.id}>
+                <tr className={open === f.id ? 'rowon' : ''} onClick={() => { Open(open === f.id ? null : f.id); Hl(f.box); }}><td>{f.id}</td><td>{f.title}</td><td>{num(f.x_nm / 1000)}, {num(f.y_nm / 1000)}</td><td>{f.size_label}</td><td><span className="conf"><i style={{ width: f.confidence * 100 + '%' }} /></span>{f.confidence.toFixed(2)}</td><td>{f.causes[0]?.cause} ({pct(f.causes[0]?.likelihood || 0)})</td></tr>
+                {open === f.id && <tr className="detail"><td colSpan="6"><p><b>{f.type}</b> · {f.evidence}{f.design_xy ? ` Design coordinates ${num(f.design_xy[0])}, ${num(f.design_xy[1])} drawing units.` : ''}</p>
+                  <ol>{f.causes.map((c, i) => <li key={i}><b>{c.cause}</b> <span className={'basis ' + (c.basis === 'guess' ? 'guess' : '')}>{pct(c.likelihood)} · {c.basis === 'guess' ? 'guess, no direct evidence' : c.basis}</span>
+                    <ul>{c.evidence.map((x, j) => <li key={j}>{x}</li>)}{c.refs.map(k => anom.refs[k] && <li key={k}>Reference: <a href={anom.refs[k].url} target="_blank" rel="noopener noreferrer">{anom.refs[k].label}</a></li>)}</ul></li>)}</ol></td></tr>}
+              </React.Fragment>)}</tbody></table> : <p className="empty">No irregularities exceeded the screening thresholds. That does not rule out defects below the image resolution.</p>}
+              <p className="empty">Click a row for the ranked causes and their evidence. {anom.method}</p></> : <p className="empty">No anomaly scan for this image yet. <button className="link" onClick={scan}>Scan for anomalies</button></p>)}
+          </div></section></section>
+
+      <aside className="right"><div className="bar"><PanelRight /><h3>Inspector</h3></div>
+        <nav>{[['tools', 'Tools'], ['design', 'Design'], ['meta', 'Metadata']].map(([k, l]) => <button key={k} className={insp === k ? 'tabon' : ''} onClick={() => { Insp(k); if (k === 'design' && cad && !chosen.length) { D(cad.name); K(cad.default_layers); } }}>{l}</button>)}</nav>
+        {insp === 'meta' && <><label>ACQUISITION METADATA</label>{img && ['width', 'height', 'dtype', 'pixel', 'source', 'detector', 'voltage', 'magnification', 'working_distance', 'date'].map(k => <p key={k}>{k === 'pixel' ? 'Pixel size (nm/px)' : k.replace('_', ' ')}: {img[k] ?? 'Unknown'}</p>)}</>}
+
+        {insp === 'tools' && <><label>ANALYSIS TOOLS</label><div className="grid">{spec.map(([s, n, Ic]) => <button key={s} className={s === tool ? 'active' : ''} onClick={() => pick(s)}><Ic />{n}</button>)}</div><hr /><label>TOOL SETTINGS</label><h3>{t[1]}{tool === 'distance' ? ' measurement' : ''}</h3><p>{help[tool]}</p>
+          {tool === 'filters' && <label>Sigma (px)<input type="number" min=".1" max="15" step=".1" value={sigma} onChange={e => Sig(e.target.value)} /></label>}
+          {tool === 'grains' && <label>Min. area (px²)<input type="number" min="1" value={minimum} onChange={e => Min(e.target.value)} /></label>}
+          {tool === 'anomalies' && <>
+            <label>PROCESS</label>
+            <label>Base dose (µC/cm²)<input type="number" min="1" value={proc.base} onChange={e => Proc({ ...proc, base: e.target.value })} /></label>
+            <label>Dose step per section (× base)<input type="number" min="0" max="1" step=".01" value={proc.step} onChange={e => Proc({ ...proc, step: e.target.value })} /></label>
+            <label>Beam energy (kV)<input type="number" min="1" max="200" value={proc.kv} onChange={e => Proc({ ...proc, kv: e.target.value })} /></label>
+            <small>{dsn ? 'The scan uses the current design alignment, so merged, missing and distorted shapes are checked too.' : cad ? 'No design is aligned for this image: only design-free checks will run. Align the DXF first for the full scan.' : 'Import a DXF drawing for design-based checks.'}</small>
+            {!dsn && cad && <button className="outline" disabled={busy || !img} onClick={() => { if (!chosen.length) K(cad.default_layers); align(true); }}><Wand2 size={14} />Align design first</button>}
+            <button className="outline" disabled={busy || !img} onClick={scan}><TriangleAlert size={14} />{anom ? 'Scan again' : 'Scan for anomalies'}</button></>}
+          {tool === 'profile' && <>
+            <label>Averaging width (px)<input type="number" min="1" max="201" step="2" value={pwid} onChange={e => Pwid(e.target.value)} /></label>
+            <small>{+pwid > 1 ? `Averages ${pwid} parallel lines${cal ? ' (' + fmt(pwid * cal, 'nm') + ')' : ''} across the profile to cut noise.` : 'Single line: no averaging.'}</small>
+            <label>Fit model<select aria-label="Fit model" value={pfit} onChange={e => Pfit(e.target.value)}>{FITS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+            <small>{{ none: 'New profiles are drawn without a fit.', gaussian: 'Peak or dip: centre and FWHM.', edge: 'One edge: 50 % position and 10–90 % width, a common resolution check.', line: 'A bar crossed by the line: width between the 50 % edges, plus edge sharpness.', linear: 'Slope and intercept, e.g. for charging or brightness drift.' }[pfit]}{prange ? ` Fits use the range ${q(prange[0], pxu)}–${q(prange[1], pxu)} ${xlabel}.` : ''}</small>
+            {profs.length > 0 && <button className="outline" disabled={busy} onClick={fitAll}>{pfit === 'none' ? 'Remove fits from' : 'Apply fit to'} all {profs.length} profile{profs.length > 1 ? 's' : ''}</button>}
+            {profs.length > 0 && <button className="outline" onClick={() => Tab('profiles')}><Activity size={14} />Show profiles</button>}</>}
+          {tool === 'features' ? <>
+            <label>Identify features<select aria-label="Identify features" value={mode} onChange={e => { Mode(e.target.value); Sel([]); Dsel([]); Tab('features'); }}><option value="auto">Auto detect</option><option value="design">From design (DXF)</option></select></label>
+            {byDesign && <>
+              {!dsn && <small>Click a feature: the drawing is aligned to the image first, then every design shape becomes clickable.</small>}
+              {shapes.length === 1 && (r => <div className="card"><b>Shape {r.id} · {r.shape} · {status(r)}</b>
+                <p>Length: {q(r.design_length)} → {r.length != null ? pm(r.length, r.u) : '–'} {unit}</p><p>Width: {q(r.design_width)} → {r.width != null ? pm(r.width, r.u) : '–'} {unit}</p>
+                <p>Area: {area(r.design_area)} → {area(r.area, r.u_area)} µm²</p>
+                {r.group_length != null && <p>Merged outline: {q(r.group_length)} × {q(r.group_width)} {unit}, {area(r.group_area)} µm²</p>}
+                {r.corner_radius != null && <p>Corner radius: {q(r.corner_radius)} {unit}</p>}{r.epe != null && <p>Mean edge error: {q(r.epe)} {unit}</p>}
+                {r.coverage != null && <p>Printed: {pct(r.coverage)} of the drawn area</p>}
+                <small>design → measured. Click a second shape for the distance between them.</small>{r.length != null && <button className="outline" onClick={pinShape}>Add to results</button>}</div>)(shapes[0])}
+              {spair && <div className="card"><b>Shapes {shapes[0].id} and {shapes[1].id}</b><p>Centre distance, design: {q(spair.design)} {unit}</p><p>Centre distance, measured: {spair.measured == null ? 'not available (merged or cut shape)' : pm(spair.measured, spair.u) + ' ' + unit}</p>{spair.measured != null && <><p>Difference: {q(spair.measured - spair.design)} {unit}</p><button className="outline" onClick={pinShape}>Add to results</button></>}</div>}
+            </>}
+            {!byDesign && <>            {picked.length === 1 && <div className="card"><b>Feature {picked[0].id} · {picked[0].truncated ? 'cut by image edge' : picked[0].kind}</b>
+              <p>Length: {pm(picked[0].length, picked[0].u, fu)} {lu(fu)}</p><p>Width: {pm(picked[0].width, picked[0].u, fu)} {lu(fu)}</p>
+              {picked[0].ler != null && <p>Edge roughness (3σ): {q(picked[0].ler, fu)} {lu(fu)}</p>}{picked[0].lwr != null && <p>Width roughness (3σ): {q(picked[0].lwr, fu)} {lu(fu)}</p>}
+              {picked[0].pitch != null && <p>Pitch to feature {picked[0].pitch_to}: {pm(picked[0].pitch, picked[0].u_pitch, fu)} {lu(fu)}</p>}
+              <p>Angle: {num(picked[0].angle)}°</p><small>Click a second feature for the distance between them.</small><button className="outline" onClick={pin}>Add to results</button></div>}
+            {pair && <div className="card"><b>Features {picked[0].id} and {picked[1].id}</b><p>Centre distance: {q(pair.centre, fu)} {lu(fu)}</p><p>Edge-to-edge gap: {pm(pair.gap, pair.u, fu)} {lu(fu)}</p><button className="outline" onClick={pin}>Add to results</button></div>}</>}
+            {settingsForm}<button className="outline" disabled={busy || !img} onClick={() => byDesign ? (!chosen.length && cad && K(cad.default_layers), align(true, () => { })) : detect()}>{byDesign ? (dsn ? 'Align and identify again' : 'Identify from design') : feat ? 'Detect again' : 'Detect features'}</button></>
+            : !t[4] && tool !== 'anomalies' && <button className="outline" disabled={busy || !img} onClick={() => analyse(tool, { sigma, minimum })}>Run {t[1].toLowerCase()}</button>}
+          <div className="row">Display unit<select value={unit} onChange={e => U(e.target.value)}><option>nm</option><option>µm</option></select></div></>}
+
+        {insp === 'design' && (cad ? <><label>DESIGN COMPARISON</label><h3>{cad.name}</h3><p>{cad.nm_per_unit ? cad.nm_per_unit + ' nm per drawing unit. Rasterised at ' + (cal ? cal + ' nm/px.' : 'the image pixel size.') : 'This drawing declares no units.'}</p>
+          {refs.filter(f => f.kind === 'design').length > 1 && <label>Drawing<select value={cad.name} onChange={e => { D(e.target.value); K(refs.find(f => f.name === e.target.value).default_layers); }}>{refs.filter(f => f.kind === 'design').map(f => <option key={f.name}>{f.name}</option>)}</select></label>}
+          <label>LAYERS</label>{cad.layers.map(l => <label className="chk" key={l}><input type="checkbox" checked={chosen.includes(l)} onChange={e => K(e.target.checked ? [...chosen, l] : chosen.filter(x => x !== l))} />{l}<em>{cad.shapes[l]}</em></label>)}
+          <button className="outline" disabled={busy || !img || !chosen.length} onClick={() => align(true)}><Wand2 size={14} />Auto align</button>
+          {dsn && <><hr /><label>MANUAL ADJUSTMENT</label>
+            <div className="pad"><span /><Icon i={ArrowUp} text="Move overlay up" fn={() => move(0, -1)} /><span /><Icon i={ArrowLeft} text="Move overlay left" fn={() => move(-1, 0)} /><select aria-label="Step size" value={step} onChange={e => Step(+e.target.value)}>{[.1, 1, 10, 100].map(s => <option key={s} value={s}>{s} px</option>)}</select><Icon i={ArrowRight} text="Move overlay right" fn={() => move(1, 0)} /><span /><Icon i={ArrowDown} text="Move overlay down" fn={() => move(0, 1)} /><span /></div>
+            <div className="pad four"><Icon i={RotateCcw} text="Rotate overlay −0.1°" fn={() => rotate(-.1)} /><Icon i={RotateCw} text="Rotate overlay +0.1°" fn={() => rotate(.1)} /><button title="Rotate overlay 90°" onClick={() => rotate(90)}>90°</button><Icon i={FlipHorizontal2} text="Mirror overlay" fn={mirror} /></div>
+            <button className="outline" disabled={busy || !dirty} onClick={() => align(false)}>Update deviation map</button>{dirty && <button className="link" onClick={() => Nudge(I6)}>Reset adjustment</button>}
+            <div className="legend"><span>inside design</span><i /><span>outside</span></div><small>Colour scale ±{fmt(dsn.clip, 'nm')} along feature edges. Rotation {dsn.rotation}°{dsn.mirrored ? ', mirrored' : ''}.</small></>}
+          <hr /><label>MEASUREMENT SETTINGS</label>{settingsForm}</> : <p>Import a DXF drawing to compare the image with its design.</p>)}
+
+        <hr /><div className="bar"><Layers /><h3>Layers</h3><em>{current.length + 1}</em></div>
+        {[...current].reverse().map(e => <div className="layer" key={e.id}><i />{e.kind === 'design' ? 'Design overlay' : e.kind === 'anomalies' ? 'Anomaly flags' : e.name}<div className="flex" /><Icon i={e.visible ? Eye : EyeOff} text={'Toggle ' + e.name} fn={() => change(entries.map(r => r.id === e.id ? { ...r, visible: !r.visible } : r))} /></div>)}
+        <div className="layer"><i />Original image<LockKeyhole size={12} /><div className="flex" /><Icon i={showOrig ? Eye : EyeOff} text="Toggle original image" fn={() => O(!showOrig)} /></div>
+        <button className="assistant" onClick={() => { T('anomalies'); Insp('tools'); if (anom) Tab('anomalies'); else scan(); }}><Sparkles /><span>Analysis assistant<small>Flags irregularities and ranks causes</small></span><ChevronRight /></button></aside>
+    </main>
+    <footer><span className="dot" />{busy ? 'Processing…' : msg}<div className="flex" />FastAPI workspace <b>·</b> SEMLab 0.5</footer>
+
+    {modal && <div className="back" onClick={() => M('')}><article onClick={e => e.stopPropagation()}><div className="bar"><label>SEMLAB WORKSPACE</label><div className="flex" /><Icon i={X} text="Close" fn={() => M('')} /></div><h2>{modal}</h2>
+      {modal === 'Import files' ? <><p>Import TIFFs, a DXF drawing, or restore a .semlab project. Originals are never overwritten. Maximum 10 MB per upload.</p><input type="file" multiple accept=".tif,.tiff,.dxf,.semlab" onChange={e => upload(e.target.files)} /></>
+        : modal === 'Export report' ? <><p>Export measurements across images, or save originals and analysis layers together. The CSV includes every detected feature, every design shape with its uncertainty, merged areas and anomaly flags.</p>{['csv', 'pdf', 'project'].map(k => <button className="outline" key={k} onClick={() => save(k)}>{k === 'project' ? 'Save whole project' : 'Download ' + k.toUpperCase()}</button>)}</>
+          : modal === 'Reference profile' ? <><p>{result.name}</p><Graph data={result.y} /><p>{result.y.length} samples · {result.x[0].toFixed(2)} to {result.x.at(-1).toFixed(2)} µm · intensity (a.u.)</p></>
+            : modal === 'Analysis result' ? <><h3>{result.name}: {fmt(result.value, result.unit)}</h3>{result.series && <><Graph data={result.series} /><p>Distance: 0 to {fmt(result.value, result.unit)} · native intensity</p></>}{result.spectrum && <img className="spectrum" src={result.spectrum} />}<p>{result.method}</p>{result.stats?.map(s => <p key={s.name}>{s.name}: {s.unit === 'nm' ? fmt(s.value, s.unit) : s.value + ' ' + s.unit}{s.u != null && s.unit === 'nm' ? ' ± ' + fmt(s.u, 'nm') : ''}</p>)}</>
+                : <p>M Features · D Distance · A Angle · L Line profile · G Grains · F FFT · T Filters · X Anomalies<br /><br />Design tab: arrow keys move the overlay by the chosen step, [ and ] rotate by 0.1°, Enter updates the deviation map.<br /><br />Ctrl / ⌘ Z: undo<br />Ctrl / ⌘ Shift Z: redo<br />Escape: cancel, clear selection or dismiss</p>}
+      {err && <p role="alert">{err}</p>}<button className="primary" onClick={() => M('')}>Back to workspace</button></article></div>}
+  </div>;
+}
+createRoot(document.getElementById('root')).render(<App />);

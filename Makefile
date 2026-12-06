@@ -1,0 +1,27 @@
+# SEMLab developer tasks. `make check` must pass before every commit.
+PY ?= python
+NPX ?= npx
+
+.PHONY: check lint test build fixtures qa run
+
+check: lint build test
+
+lint:
+	$(PY) -m ruff check backend
+	node --check qa.mjs
+
+build:
+	$(NPX) esbuild live.jsx --bundle --minify --outfile=dist/app.js --log-level=warning
+
+test:
+	cd backend && $(PY) -m pytest -q tests
+
+fixtures:
+	cd backend && $(PY) tests/fixtures/make_fixtures.py
+
+# Browser flow test (needs a running server and Playwright): make qa URL=http://127.0.0.1:8000
+qa:
+	node qa.mjs $(or $(URL),http://127.0.0.1:8000)
+
+run:
+	cd backend && $(PY) -m uvicorn server:app --port 8000
