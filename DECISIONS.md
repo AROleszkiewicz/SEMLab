@@ -68,3 +68,9 @@ Element maps are assumed to cover the same scan field as the SEM data area (the 
 - "Line" = brighter segment by default (metal on substrate in SE images); a polarity setting swaps lines and gaps.
 - Segments before the first and after the last edge are partial and are not measured (a note says so).
 - Mean line/gap width carry the standard error over segments; poor-fit warning for steps uses R² and per-segment errors, not the spread of widths.
+
+## File management (2026-12-06, requested by Aurelia)
+- Folders, tags, notes and stars are workspace metadata (`.library.json` beside the imported copies); files are never moved on disk, so folders cost nothing and cannot break paths.
+- Remove = move to `.trash/` (restorable with folder/tags/notes); "Delete permanently" needs a second click and only deletes SEMLab's copy. Built-in samples are hidden, not deleted.
+- Rename only for imported copies; the paired vendor metadata file is renamed with the image, and calibration, organisation and measurement entries follow. Extension must stay the same.
+- The project name lives in `.project.json`; saved .semlab projects include `workspace.json` (name + organisation).

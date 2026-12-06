@@ -1,0 +1,48 @@
+// File management flow: search, organise into a folder with tags and a star, import into a folder, rename,
+// multi-select to Trash and restore, rename the project.
+const { chromium } = require('playwright');
+const CHROME = process.env.CHROME || '/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell';
+const URL = process.env.URL || 'http://127.0.0.1:8010/', SHOTS = process.env.SHOTS || '/tmp/scr';
+const FIX = process.env.FIX || require('path').resolve(__dirname, '../backend/tests/fixtures/zeiss.tif');
+(async () => { const b = await chromium.launch({ executablePath: CHROME });
+ const p = await b.newPage({ viewport: { width: 1440, height: 1000 } }); const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
+ const fail = m => { throw new Error(m); };
+ await p.goto(URL); await p.waitForTimeout(1500);
+ const aside = p.locator('aside').first();
+ await p.getByLabel('Search images').fill('18-1'); await p.waitForTimeout(200);
+ if (!(await aside.locator('.row em').first().innerText()).includes('1 of')) fail('search count');
+ await p.getByLabel('Search images').fill('');
+ await p.getByRole('button', { name: 'Organise Group_2_16.tif' }).click();
+ await p.getByLabel('Folder', { exact: true }).fill('Dose series/Day 1'); await p.getByLabel('Tags').fill('good, pads');
+ await p.locator('article label.chk', { hasText: 'Starred' }).locator('input').check();
+ await p.getByRole('button', { name: 'Save', exact: true }).click(); await p.waitForTimeout(600);
+ if (!(await aside.locator('.row.sub', { hasText: 'Dose series / Day 1' }).count())) fail('folder row');
+ if (!(await aside.locator('.filerow', { hasText: '16.tif' }).locator('.starred').count())) fail('star');
+ await p.getByLabel('Search images').fill('pads'); await p.waitForTimeout(200);
+ if ((await aside.locator('.filerow .file').count()) !== 1) fail('tag search');
+ await p.getByLabel('Search images').fill('');
+ await p.getByRole('button', { name: 'Import files' }).first().click();
+ await p.getByLabel('Import into folder').fill('Imports');
+ await p.locator('article input[type=file]').first().setInputFiles(FIX); await p.waitForTimeout(1500);
+ if (!(await aside.locator('.row.sub', { hasText: 'Imports' }).count())) fail('import folder');
+ await p.getByRole('button', { name: 'Organise zeiss.tif' }).click();
+ await p.getByLabel('File name').fill('run 7.tif'); await p.getByRole('button', { name: 'Save', exact: true }).click(); await p.waitForTimeout(800);
+ if (!(await aside.locator('.filerow', { hasText: 'run 7.tif' }).count())) fail('rename');
+ await p.screenshot({ path: SHOTS + '/files-explorer.png' });
+ await aside.locator('.filerow .file', { hasText: '17.tif' }).click();
+ await aside.locator('.filerow .file', { hasText: '18.tif' }).first().click({ modifiers: ['Control'] });
+ if (!(await p.locator('.fselbar').innerText()).includes('2 selected')) fail('multi-select');
+ await p.locator('.fselbar').getByRole('button', { name: 'Trash' }).click(); await p.waitForTimeout(800);
+ if (await aside.locator('.filerow .file', { hasText: '17.tif' }).count()) fail('trash');
+ await p.locator('.sidefoot').getByRole('button', { name: 'Trash' }).click(); await p.waitForTimeout(500);
+ const n = await p.locator('table.trash tbody tr').count();
+ await p.screenshot({ path: SHOTS + '/files-trash.png' });
+ await p.getByRole('button', { name: 'Restore all' }).click(); await p.waitForTimeout(800);
+ await p.keyboard.press('Escape'); await p.locator('.back').click({ position: { x: 5, y: 5 } }).catch(() => { });
+ if (!(await aside.locator('.filerow .file', { hasText: '17.tif' }).count())) fail('restore');
+ await p.getByRole('button', { name: 'Rename project' }).click(); await p.getByLabel('Project name').fill('Dose test'); await p.keyboard.press('Enter'); await p.waitForTimeout(400);
+ if (!(await p.locator('header').innerText()).includes('Dose test')) fail('project name');
+ // tidy: undo the organisation so other flows see the default workspace
+ await p.evaluate(async () => { const post = b => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+  await fetch('/api/files/meta', post({ names: ['Group_2_16.tif'], folder: '', tags: [], note: '', starred: false })); await fetch('/api/files/delete', post({ names: ['run 7.tif'] })); await fetch('/api/trash/empty', post({})); await fetch('/api/project', post({ name: 'SEMLab project' })); });
+ console.log(errs.length ? 'FAIL' : 'PASS', 'trash rows', n, errs); await b.close(); process.exit(errs.length ? 1 : 0); })().catch(e => { console.log('FAIL', e.message); process.exit(1); });

@@ -17,6 +17,13 @@ const post=(t,b)=>fetch('/api/tool/'+t,{method:'POST',headers:{'content-type':'a
 const img16='Group_2_16.tif';
 const fx=n=>fetch('/api/files').then(r=>r.json()).then(fs=>fs.find(f=>f.name===n));
 const changes=[
+ {v:'1.0',title:'File management: folders, tags, search, rename, Trash',
+  why:'The Project explorer now has search (name, folder, tag, note, kV, magnification, detector), sorting (name, date acquired, recently imported, magnification, pixel size, starred), folders and sub-folders, tags, notes and stars. The ⋯ button on each file renames it (with its metadata file, calibration and measurements following), moves it to a folder, tags it or downloads the original. Ctrl/⌘-click selects several files to organise or remove together. Removed files go to a Trash with Restore; built-in samples are hidden rather than deleted. Import can put files into a folder or take a whole folder with its sub-folders. The project can be renamed; saved projects keep folders, tags and notes.',
+  where:'In the app: Project explorer (left): search box, Sort, ⋯ on a file, Trash at the bottom; Import files > Into folder.',
+  check:async()=>{const j=(u,b)=>fetch('/api/'+u,b?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}:undefined).then(async r=>{if(!r.ok)throw new Error(await r.text());return r.json()});
+   const n='Group_2_23.tif';await j('files/meta',{names:[n],folder:'Check/Sub',tags:['check']});let f=(await j('files')).find(x=>x.name===n);if(f.folder!=='Check/Sub'||f.tags[0]!=='check')throw new Error('meta not saved');
+   await j('files/delete',{names:[n]});const gone=!(await j('files')).some(x=>x.name===n);const t=(await j('trash')).some(x=>x.name===n);await j('trash/restore',{names:[n]});await j('files/meta',{names:[n],folder:'',tags:[]});
+   if(!gone||!t||!(await j('files')).some(x=>x.name===n))throw new Error('trash/restore failed');return 'folder + tag saved, moved to Trash and restored: '+n}},
  {v:'1.0',title:'Profile step fit: every line and gap width',
   why:'New fit model "Steps" for line profiles: one erf edge per transition (found at mid-level, noise spikes ignored), fitted together with a sloping baseline. Gives the width of every line and every gap between 50 % edges with 1σ errors from the fit covariance, the pitch, edge sharpness (10–90 %) and the level of each segment. Segments cut by the profile ends are not measured. Lines can be brighter or darker than the gaps. Tested on synthetic profiles: widths within 3 nm, and the reported 1σ matches the scatter over 40 noise realisations.',
   where:'In the app: Line profile (L), Fit model "Steps: every line and gap width", draw across the lines; Results > Profiles shows the table with its own Export CSV. Also in the CSV and PDF reports.',

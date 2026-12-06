@@ -1,5 +1,5 @@
 from core import *
-import json,re,zipfile,importlib,os,tempfile,csv
+import json,re,zipfile,time,importlib,os,tempfile,csv
 import ezdxf
 from ezdxf import units
 from ezdxf.path import make_path
@@ -7,8 +7,9 @@ from compare import compare
 import library
 import eds_maps
 import vendors
+import workspace
 from metrology import settings,data_height
-from fastapi import FastAPI,Request,UploadFile,File
+from fastapi import FastAPI,Request,UploadFile,File,Form
 from fastapi.responses import Response
 from fastapi.middleware.cors import CORSMiddleware
 import report
@@ -18,7 +19,11 @@ registry={p.stem:importlib.import_module('plugins.'+p.stem).run for p in (Path(_
 root=Path(__file__).resolve().parent
 def store(req):
  key=hashlib.sha256(req.headers.get('x-visitor-id','local').encode()).hexdigest();d=root/'storage'/key;d.mkdir(parents=True,exist_ok=True);return d
-def files(req):return {p.name:p for d in [root/'samples',store(req)] for p in d.iterdir() if p.is_file() and not p.name.startswith('.')}
+def files(req):
+ d=store(req);hidden=set(workspace.library(d)['hidden'])
+ out={p.name:p for p in (root/'samples').iterdir() if p.is_file() and not p.name.startswith('.') and p.name not in hidden}
+ out.update({p.name:p for p in d.iterdir() if p.is_file() and not p.name.startswith('.')})
+ return out
 def raw(req,n):
  f=files(req).get(n)
  if not f:fail('File not found in this workspace.')
@@ -102,8 +107,50 @@ def info(n,b):
  return dict(name=n,kind='profile',x=(ar[:,0]*1e6).tolist(),y=ar[:,1].tolist())
 @app.get('/api/files')
 def catalog(req:Request):
- fs=files(req);out=[describe(n,p,fs) for n,p in sorted(fs.items())]
- return [calibrated(req,e['name'],e) if e['kind']=='image' else e for e in out]
+ fs=files(req);d=store(req);lib=workspace.library(d);out=[]
+ for n,p in sorted(fs.items()):
+  e=describe(n,p,fs);e=calibrated(req,n,e) if e['kind']=='image' else e
+  st=p.stat();m=workspace.meta(lib,n)
+  out.append({**e,**m,'sample':p.parent!=d,'size':st.st_size,'imported':m['imported'] or time.strftime('%Y-%m-%dT%H:%M:%S',time.localtime(st.st_mtime))})
+ return out
+def companions(fs):
+ return {n:(sc.name if (sc:=sidecar(fs,n)) else None) for n in fs if n.lower().endswith(('.tif','.tiff'))}
+@app.post('/api/files/meta')
+def files_meta(p:dict,req:Request):
+ """Folder, tags, note and star for one or more files (workspace organisation only; files are not changed)."""
+ return workspace.set_meta(store(req),p.get('names'),files(req),p)
+@app.post('/api/files/rename')
+def files_rename(p:dict,req:Request):
+ fs=files(req);n=p.get('name')
+ if not isinstance(n,str) or n not in fs:fail('File not found in this workspace.')
+ sc=sidecar(fs,n) if n.lower().endswith(('.tif','.tiff')) else None
+ cal=calibrations(req);moves=workspace.rename(store(req),n,p.get('new'),fs,sc.name if sc else None,cal)
+ (store(req)/'.calibration.json').write_text(json.dumps(cal))
+ return {'renamed':moves}
+@app.post('/api/files/delete')
+def files_delete(p:dict,req:Request):
+ """Move workspace copies to the trash (samples are hidden). Restorable until the trash is emptied."""
+ fs=files(req);d=store(req)
+ workspace.trash(d,p.get('names'),fs,{n for n,q in fs.items() if q.parent!=d},companions(fs))
+ return {'ok':True}
+@app.get('/api/trash')
+def trash_list(req:Request):return workspace.trashed(store(req))
+@app.post('/api/trash/restore')
+def trash_restore(p:dict,req:Request):return {'restored':workspace.restore(store(req),p.get('names'),files(req))}
+@app.post('/api/trash/empty')
+def trash_empty(p:dict,req:Request):return {'deleted':workspace.empty(store(req),p.get('names'))}
+@app.get('/api/original')
+def original(req:Request,name:str):
+ """The stored original, byte for byte, as a download."""
+ from urllib.parse import quote
+ f=files(req).get(name)
+ if not f:fail('File not found in this workspace.')
+ safe=''.join(ch if ch.isascii() and ch.isprintable() and ch not in '"\\' else '_' for ch in name)
+ return Response(f.read_bytes(),media_type='application/octet-stream',headers={'Content-Disposition':f'attachment; filename="{safe}"; filename*=UTF-8\'\'{quote(name)}'})
+@app.get('/api/project')
+def project_get(req:Request):return workspace.project(store(req))
+@app.post('/api/project')
+def project_set(p:dict,req:Request):return workspace.set_project(store(req),p.get('name'))
 @app.get('/api/levels')
 def levels(req:Request,name:str):
  """Histogram (256 bins) and 0.5 / 99.5 % levels of the display image, instrument info bar excluded. For display only."""
@@ -131,7 +178,7 @@ def thumbnail(req:Request,name:str,size:int=160):
 @app.get('/api/image')
 def image(req:Request,name:str):
  return Response(cv2.imencode('.png',load(req,name)[1])[1].tobytes(),media_type='image/png',headers={'Cache-Control':'private, max-age=3600'})
-def put(req,n,b):
+def put(req,n,b,fold=None):
  if Path(n).name!=n or len(n)>180 or n.startswith('.') or not n:fail('Invalid filename.')
  info(n,b);old=files(req).get(n)
  if old and old.read_bytes()!=b:fail('A different original already has that name. Rename the incoming file.')
@@ -139,8 +186,9 @@ def put(req,n,b):
   p=store(req)/n
   with p.open('xb') as f:f.write(b)
   p.chmod(0o444)
+ if (store(req)/n).exists():workspace.stamp_import(store(req),n,fold)   # imported copies only (samples are read-only)
 @app.post('/api/import')
-def upload(req:Request,file:UploadFile=File(...)):
+def upload(req:Request,file:UploadFile=File(...),folder:str|None=Form(None)):
  b=file.file.read(10_000_001)
  if len(b)>10_000_000:fail('Maximum upload: 10 MB per request.')
  try:
@@ -151,13 +199,25 @@ def upload(req:Request,file:UploadFile=File(...)):
     if state.get('version')!=1 or not isinstance(state.get('entries'),list):fail('Unknown project version.')
     for obj in z.infolist():
      if obj.filename.startswith('originals/'):put(req,obj.filename[10:],z.read(obj))
+    if 'workspace.json' in z.namelist():
+     try:ws=json.loads(z.read('workspace.json'))
+     except ValueError:ws={}
+     if isinstance(ws,dict):
+      fs=files(req);fm=ws.get('files') if isinstance(ws.get('files'),dict) else {}
+      for k,m in fm.items():
+       if k in fs and isinstance(m,dict):
+        try:workspace.set_meta(store(req),[k],fs,{x:m.get(x) for x in ('folder','tags','note','starred')})
+        except HTTPException:pass
+      if isinstance(ws.get('name'),str) and ws['name'].strip():
+       try:workspace.set_project(store(req),ws['name'])
+       except HTTPException:pass
     if 'calibration.json' in z.namelist():
      try:inc=json.loads(z.read('calibration.json'))
      except ValueError:inc={}
      c=calibrations(req);c.update({k:v for k,raw_ in (inc.items() if isinstance(inc,dict) else []) if isinstance(k,str) and (v:=valid_cal(raw_))})
      (store(req)/'.calibration.json').write_text(json.dumps(c))
     return {'state':state}
-  put(req,file.filename,b);return {'ok':True}
+  put(req,file.filename,b,folder);return {'ok':True}
  except HTTPException:raise
  except Exception as e:fail('Could not read file: '+str(e)[:160])
 @app.post('/api/tool/{name}')
@@ -275,6 +335,7 @@ def export(kind:str,p:dict,req:Request):
    z.writestr('project.json',json.dumps(p))
    for n,f in files(req).items():z.writestr('originals/'+n,f.read_bytes())
    z.writestr('calibration.json',json.dumps(calibrations(req)))
+   lib=workspace.library(store(req));z.writestr('workspace.json',json.dumps(dict(name=workspace.project(store(req))['name'],files={n:workspace.meta(lib,n) for n in files(req)}),ensure_ascii=False))
   return Response(out.getvalue(),media_type='application/zip')
  if kind=='image':return image_copy(p,req)
  if kind=='csv':

@@ -77,6 +77,12 @@ Picked from the tools SEM users reach for most in ImageJ/Fiji and Gwyddion (see 
 - [x] Multi-step fit on a line profile: every step (line) width and every gap width along the profile, with 1σ fit errors, pitch; shown in a table, plotted, in CSV/PDF and batch
   - plan: `fit='steps'` in profile.py: threshold at mid-level to find edges, then fit each edge with an erf (position, width) on its own window, plateaus from medians; widths = differences of edge positions, σ from the edge covariances. Tests on synthetic multi-line profiles with known widths and noise.
 
+## M9c File management (Aurelia, 09:41)
+- [x] Search, sort, folders/sub-folders, tags, notes, stars; rename with sidecar, calibration and measurements following; multi-select; Trash with restore/empty; hide samples; download original; import into a folder or a whole folder; project name; organisation kept in saved projects
+
+## M9d Share SEMLab with others (Aurelia, 09:41)
+- [ ] One-click packages for colleagues (Windows, macOS, Linux) and a multi-user server option; documented in README and SHARING.md
+
 ## M10 Polished, keyboard-friendly UI (0.9)
 - [ ] Every tool and tab reachable by keyboard; shortcut sheet complete; visible focus rings
 - [ ] Empty, loading and error states for every panel; contrast checked in both themes
