@@ -5,6 +5,7 @@ from ezdxf import units
 from ezdxf.path import make_path
 from compare import compare
 import library
+import eds_maps
 import vendors
 from metrology import settings,data_height
 from fastapi import FastAPI,Request,UploadFile,File
@@ -80,11 +81,21 @@ def load(req,n):
  if not p:fail('File not found in this workspace.')
  a,v,m=library.load(p,sidecar(fs,n))
  return a,v,calibrated(req,n,m)
+def map_array(req,n):
+ """Element map intensities: TIFFs through the normal reader (raw data), PNG/JPEG/BMP decoded directly."""
+ if n.lower().endswith(('.tif','.tiff')):return np.asarray(load(req,n)[0],float)
+ mp=eds_maps.read(raw(req,n))
+ if mp is None:fail('Could not read the element map '+n+'.')
+ return mp
 def info(n,b):
  if n.lower().endswith(('.tif','.tiff')):return dict(name=n,kind='image',**decode(b)[2])
  if n.lower().endswith(vendors.SIDECAR_EXT):
   kind=vendors.sidecar_kind(b[:4000].decode('latin-1','replace'))
   if kind:return dict(name=n,kind='sidecar',vendor=kind,image_stem=Path(n).stem)
+ if n.lower().endswith(eds_maps.MAP_EXT):
+  mp=eds_maps.read(b)
+  if mp is None:fail('Could not read the image map.')
+  return dict(name=n,kind='map',width=int(mp.shape[1]),height=int(mp.shape[0]),element=eds_maps.element(n))
  if n.lower().endswith('.dxf'):
   l,u=drawing(b);return dict(name=n,kind='design',layers=list(l),default_layers=pattern_layers(l),shapes={k:len(v) for k,v in l.items()},nm_per_unit=u)
  ar=np.loadtxt(io.BytesIO(b),skiprows=3,ndmin=2)
@@ -158,6 +169,9 @@ def tool(name:str,p:dict,req:Request):
  if p.get('reference'):
   if not isinstance(p['reference'],str) or p['reference'] not in files(req):fail('The reference image is not in the workspace.')
   p['_ref']=load(req,p['reference'])
+ if p.get('maps') is not None:
+  sp=p['maps'] if isinstance(p['maps'],list) else []
+  p['_maps']=[(s['name'],map_array(req,s['name'])) for s in sp[:8] if isinstance(s,dict) and isinstance(s.get('name'),str) and s['name'] in files(req)]
  if p.get('design'):
   l,u=drawing(raw(req,p['design']));chosen=[n for n in (p.get('layers') or pattern_layers(l)) if n in l]
   if not chosen or not u:fail('Select at least one DXF layer with closed shapes and declared drawing units.')

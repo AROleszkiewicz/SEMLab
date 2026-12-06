@@ -173,3 +173,20 @@ def test_image_export_rejects_bad_client_layers(client):
                     headers={'content-type': 'application/json'})
     assert r.status_code == 200
     assert client.post('/api/tool/distance', json={'points': [[0, 0], [1, 1]]}).status_code == 422
+
+
+def test_eds_maps_import_and_overlay(client):
+    import cv2
+    import numpy as np
+    upload(client, 'zeiss.tif')
+    m = np.zeros((60, 80, 3), np.uint8)
+    m[:, :40, 2] = 220                                          # red-tinted Si map, left half
+    upload(client, 'Si Ka1.png', cv2.imencode('.png', m)[1].tobytes())
+    e = entry(client, 'Si Ka1.png')
+    assert e['kind'] == 'map' and e['element'] == 'Si' and (e['width'], e['height']) == (80, 60)
+    r = client.post('/api/tool/eds', json={'image': 'zeiss.tif', 'maps': [{'name': 'Si Ka1.png', 'element': 'Si'}]})
+    assert r.status_code == 200, r.text
+    assert abs(r.json()['elements'][0]['area_fraction'] - 50) < 2
+    assert client.post('/api/tool/eds', json={'image': 'zeiss.tif', 'maps': [{'name': 'nope.png'}]}).status_code == 422
+    bad = client.post('/api/import', files={'file': ('junk.png', b'not an image')})
+    assert bad.status_code == 422

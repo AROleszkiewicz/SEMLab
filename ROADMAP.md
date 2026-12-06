@@ -55,8 +55,8 @@ Picked from the tools SEM users reach for most in ImageJ/Fiji and Gwyddion (see 
 - [x] Line edge/width roughness (LER/LWR, 3σ) along lines for lithography
 
 ## M6 EDS overlays (0.8)
-- [ ] Import element maps (grayscale or RGB TIFF/PNG), assign colour, opacity and threshold, registered to the SEM field of view
-- [ ] Element fraction inside ROIs and per particle
+- [x] Import element maps (grayscale or RGB TIFF/PNG), assign colour, opacity and threshold, registered to the SEM field of view
+- [x] Element fraction inside ROIs and per particle
 
 ## M7 Batch work (0.8)
 - [ ] Batch run of one tool over selected images with a summary table and CSV

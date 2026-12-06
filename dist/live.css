@@ -98,3 +98,7 @@ b.v{color:var(--fg)}
 .sidesel{display:flex;align-items:center;gap:4px;margin:0;font:12px inherit;letter-spacing:0}.sidesel select{background:var(--raised);border:1px solid var(--border);border-radius:4px;padding:3px 6px;font-size:12px;max-width:190px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .sidesel select{font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--fg)}
+.maps{display:grid;gap:4px;margin-bottom:8px;max-height:340px;overflow:auto}.maprow{border:1px solid var(--border);border-radius:5px;padding:4px 6px}.maprow.on{border-color:var(--selb);background:var(--sel)}
+.maprow .chk span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;max-width:190px;vertical-align:middle}
+.mapset{display:grid;grid-template-columns:1fr 44px;gap:6px;align-items:center}.mapset label{grid-column:1/-1;margin:0}.mapset input[type=color]{height:30px;padding:2px;margin:0!important}.mapset input{margin:0!important}
+.scrollbox{max-height:220px;overflow:auto}

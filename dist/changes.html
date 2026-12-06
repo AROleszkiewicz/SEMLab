@@ -17,6 +17,10 @@ const post=(t,b)=>fetch('/api/tool/'+t,{method:'POST',headers:{'content-type':'a
 const img16='Group_2_16.tif';
 const fx=n=>fetch('/api/files').then(r=>r.json()).then(fs=>fs.find(f=>f.name===n));
 const changes=[
+ {v:'0.9',title:'EDS element-map overlays',
+  why:'Import element maps (TIFF, PNG, JPEG; the element is read from names like "Si Ka1.png") and overlay them in colour on the SEM image, each with its own colour, threshold and opacity. Gives the area fraction of each element, fractions inside the last area (ROI) and the dominant element of every particle. Maps are stretched to the SEM field; values are relative intensities, not concentrations.',
+  where:'In the app: Import files (element maps), then EDS maps (O): tick maps, set colours, Overlay. Click a map under Reference files to open it there.',
+  check:async()=>{const r=await post('eds',{image:img16,maps:[{name:img16,element:'pads (self as map)'}],roi:[[0,0],[1023,0],[1023,700],[0,700]]});return `self-map test on ${img16}: ${r.elements[0].area_fraction.toFixed(2)} % of the area above threshold; inside ROI ${r.roi[0].fraction.toFixed(2)} %`}},
  {v:'0.9',title:'Side-by-side view with synchronized zoom, pan and cursor',
   why:'Show any other image beside the current one: both views zoom and pan together, and a crosshair on the second image follows the cursor on the first, for before/after, dose series and drift checks. Visible layers of the second image are shown too.',
   where:'In the app: the "Single view / Beside …" menu in the image toolbar.',
