@@ -17,6 +17,11 @@ const post=(t,b)=>fetch('/api/tool/'+t,{method:'POST',headers:{'content-type':'a
 const img16='Group_2_16.tif';
 const fx=n=>fetch('/api/files').then(r=>r.json()).then(fs=>fs.find(f=>f.name===n));
 const changes=[
+ {v:'0.8',title:'Counter with named types (ImageJ Cell Counter)',
+  why:'Click objects to count them in up to four named types (keys 1–4 switch type, clicking a mark removes it). Shows counts per type, number density over the image area (info bar excluded) and mean nearest-neighbour distance.',
+  where:'In the app: Counter (C), name the types, click objects on the image.',
+  check:async()=>{const r=await post('counter',{image:img,points:[[100,100],[200,100],[300,400]],categories:[0,0,1],names:['A','B']});
+   if(r.value!==3||r.counts[0].count!==2||r.density_unit!=='µm⁻²')throw new Error(JSON.stringify(r.counts));return `3 marks: ${r.counts.map(c=>c.name+' '+c.count).join(', ')}; density ${r.density.toPrecision(3)} µm⁻²; mean nearest neighbour ${(r.nn_mean/1000).toFixed(2)} µm`}},
  {v:'0.8',title:'Line edge and line width roughness (LER / LWR)',
   why:'Click two points along the middle of a line: perpendicular profiles every pixel give both edges (50 % crossings, searched from the background inward). Reports CD (mean width), LWR and LER of each edge as 3σ after de-trending, plus noise-corrected (unbiased) values. Edges are outlined on the image and the width is plotted along the line.',
   where:'In the app: LER / LWR (E), set "Search ±" past both edges, click two points along a line away from its ends.',

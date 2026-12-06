@@ -86,3 +86,8 @@ article:has(.specwrap),article:has(.partpanel){width:min(620px,100%)}
 b.v{color:var(--fg)}
 .acfimg .spectrum{width:min(260px,100%);image-rendering:pixelated}
 .rough polyline{fill:none;stroke:#f2a600}.rough .axisline{stroke:#fff;stroke-dasharray:6 5;opacity:.7}.rough text{fill:#f2a600;paint-order:stroke;stroke:#151515}
+.marks circle{fill:none;stroke:currentColor}.marks text{fill:currentColor;paint-order:stroke;stroke:#151515;font-weight:600}
+.cats{display:grid;gap:5px;margin-bottom:8px}.cat{display:grid;grid-template-columns:44px 1fr auto;gap:6px;align-items:center}
+.cat button{border:1px solid var(--border);font:12px monospace;padding:5px}.cat.on button{border-color:var(--selb);background:var(--sel);color:var(--lime)}
+.cat button i{width:9px;height:9px}.cat input{margin:0!important}.cat em{min-width:30px;text-align:center}
+.marks .dotc{fill:currentColor;stroke:none}
