@@ -85,3 +85,4 @@ article:has(.specwrap),article:has(.partpanel){width:min(620px,100%)}
 .xyplot .hover circle{fill:var(--lime)}.xyplot .hover text{font:11px monospace;fill:var(--fg)}
 b.v{color:var(--fg)}
 .acfimg .spectrum{width:min(260px,100%);image-rendering:pixelated}
+.rough polyline{fill:none;stroke:#f2a600}.rough .axisline{stroke:#fff;stroke-dasharray:6 5;opacity:.7}.rough text{fill:#f2a600;paint-order:stroke;stroke:#151515}

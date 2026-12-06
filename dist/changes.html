@@ -17,6 +17,11 @@ const post=(t,b)=>fetch('/api/tool/'+t,{method:'POST',headers:{'content-type':'a
 const img16='Group_2_16.tif';
 const fx=n=>fetch('/api/files').then(r=>r.json()).then(fs=>fs.find(f=>f.name===n));
 const changes=[
+ {v:'0.8',title:'Line edge and line width roughness (LER / LWR)',
+  why:'Click two points along the middle of a line: perpendicular profiles every pixel give both edges (50 % crossings, searched from the background inward). Reports CD (mean width), LWR and LER of each edge as 3σ after de-trending, plus noise-corrected (unbiased) values. Edges are outlined on the image and the width is plotted along the line.',
+  where:'In the app: LER / LWR (E), set "Search ±" past both edges, click two points along a line away from its ends.',
+  check:async()=>{const r=await post('roughness',{image:img16,points:[[480,110],[480,260]],span_px:150});const p=await post('profile',{image:img16,points:[[100,300],[900,300]],width:5,fit:'line'});const w=p.fit.params.find(q=>q.name.startsWith('Line width')).value;
+   if(Math.abs(r.cd-w)/w>.03)throw new Error(`CD ${r.cd} vs profile-fit width ${w}`);return `CD ${(r.cd).toFixed(0)} nm (profile fit ${w.toFixed(0)} nm); LWR ${r.value.toFixed(1)} nm, LER ${r.ler_left.toFixed(1)} / ${r.ler_right.toFixed(1)} nm (3σ, ${r.n} positions)`}},
  {v:'0.8',title:'Texture: radial PSD, 2D autocorrelation, orientation (Gwyddion / OrientationJ style)',
   why:'Radial power spectrum with dominant spacing (flags images without one), autocorrelation with correlation length (1/e) and lattice repeat vector, and structure-tensor orientation with coherency, a direction histogram and a colour-coded direction layer. All exclude the info bar and use physical units.',
   where:'In the app: Texture (Y), pick PSD, ACF or Orientation, Run. Try it on a grating such as the jeol.tif fixture.',
