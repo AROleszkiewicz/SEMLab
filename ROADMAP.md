@@ -44,7 +44,7 @@ Picked from the tools SEM users reach for most in ImageJ/Fiji and Gwyddion (see 
 - [x] Threshold tool with live preview (Otsu, Li, triangle, manual), morphology (open/close/fill holes), binary mask as a layer; mask reused by particles and ROI stats
 - [x] Histogram and intensity statistics for the image or ROI (ImageJ Analyze > Histogram/Measure)
 - [x] Radial-averaged PSD (Gwyddion)
-- [ ] Plot profile along polylines; radial (azimuthal-average) profile around a point
+- [x] Plot profile along polylines; radial (azimuthal-average) profile around a point
 - [x] 2D autocorrelation with correlation length and lattice period (Gwyddion ACF)
 - [x] Angle distribution / orientation (OrientationJ-style structure tensor) for fibres and lines
 - [x] Multi-point counting tool with categories (ImageJ Cell Counter)

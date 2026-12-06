@@ -117,20 +117,34 @@ def sample(a, q, width):
     return s, vals.mean(0), vals.std(0) if width > 1 else np.zeros(n), L
 
 
+def polyline(a, q, width):
+    """Profile along consecutive segments; distance is the path length (joints are not repeated)."""
+    S, Y, SD, off = [], [], [], 0.0
+    for i in range(len(q) - 1):
+        s, y, sd, L = sample(a, q[i:i + 2], width)
+        k = 0 if i == 0 else 1
+        S.append(s[k:] + off), Y.append(y[k:]), SD.append(sd[k:])
+        off += L
+    return np.concatenate(S), np.concatenate(Y), np.concatenate(SD), off
+
+
 def run(a, v, m, p):
-    q = points(p, 2, a)
+    n = len(p.get('points') or [])
+    if not 2 <= n <= 200:
+        fail('A profile needs 2 points (or up to 200 for a polyline).')
+    q = points(p, n, a)
     width = int(p.get('width') or 1)
     if not 1 <= width <= 201:
         fail('Averaging width must be 1–201 px.')
-    s, y, sd, L = sample(a, q, width)
+    s, y, sd, L = sample(a, q, width) if n == 2 else polyline(a, q, width)
     scale = m['pixel'] or 1
     unit = 'nm' if m['pixel'] else 'px'
     x = s * scale
     H = data_height(v)
     note = ' The line enters the instrument info bar; those samples are not image data.' if q[:, 1].max() + width / 2 >= H and H < a.shape[0] else ''
-    out = result('Line profile', L * scale, unit, kind='profile', points=q.tolist(), width=width, width_nm=width * scale if m['pixel'] else None,
+    out = result('Line profile' if n == 2 else 'Polyline profile', L * scale, unit, kind='profile', profile_type='line' if n == 2 else 'polyline', vertices=n, points=q.tolist(), width=width, width_nm=width * scale if m['pixel'] else None,
                  x=x.round(3).tolist(), series=y.round(3).tolist(), sd=sd.round(3).tolist(), x_unit=unit,
-                 method=f'Native intensity, bilinear interpolation, 1 px steps; averaged over {width} px across the line'
+                 method=f'Native intensity, bilinear interpolation, 1 px steps{" along the path through " + str(n) + " points" if n > 2 else ""}; averaged over {width} px across the line'
                         f"{f' ({width * scale:.0f} nm)' if m['pixel'] and width > 1 else ''}.{note}")
     model = p.get('fit')
     if model and model != 'none':

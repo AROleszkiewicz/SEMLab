@@ -84,3 +84,32 @@ def test_fit_endpoint():
     y = (20 + 100 * np.exp(-(x - 430) ** 2 / (2 * 40 ** 2))).tolist()
     r = TestClient(server.app).post('/api/fit', json=dict(x=x.tolist(), y=y, model='gaussian'))
     assert r.status_code == 200 and r.json()['r2'] > .999
+
+
+def test_polyline_profile_follows_every_segment():
+    import numpy as np
+    from plugins import profile as Pf
+    a = np.zeros((100, 100))
+    a[:, 50:] = 100                                         # step at x = 50
+    a.setflags(write=False)
+    v = a.astype(np.uint8)
+    r = Pf.run(a, v, {'pixel': 2.0}, {'points': [[10, 10], [40, 10], [40, 40], [70, 40]], 'width': 1})
+    assert r['value'] == pytest.approx((30 + 30 + 30) * 2)   # total path length in nm
+    x, y = np.array(r['x']), np.array(r['series'])
+    assert np.all(np.diff(x) > 0) and x[-1] == pytest.approx(180)
+    assert y[x < 138].max() == 0 and y[x > 142].min() == 100   # step crossed at path length 60 + 10 = 70 px = 140 nm
+    assert r['vertices'] == 4
+
+
+def test_radial_profile_of_a_ring():
+    import numpy as np
+    from plugins import radial as Rd
+    yy, xx = np.mgrid[:200, :200]
+    rr = np.hypot(xx - 100, yy - 90)
+    a = 10 + 90 * np.exp(-(rr - 30) ** 2 / (2 * 3 ** 2))
+    a.setflags(write=False)
+    r = Rd.run(a, a.astype(np.uint8), {'pixel': 5.0}, {'points': [[100, 90], [160, 90]]})
+    x, y = np.array(r['x']), np.array(r['series'])
+    assert r['unit'] == 'nm' and r['value'] == pytest.approx(300)   # radius 60 px
+    assert x[np.argmax(y)] == pytest.approx(150, abs=5)              # ring at 30 px = 150 nm
+    assert r['kind'] == 'profile' and r['profile_type'] == 'radial'

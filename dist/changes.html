@@ -17,6 +17,11 @@ const post=(t,b)=>fetch('/api/tool/'+t,{method:'POST',headers:{'content-type':'a
 const img16='Group_2_16.tif';
 const fx=n=>fetch('/api/files').then(r=>r.json()).then(fs=>fs.find(f=>f.name===n));
 const changes=[
+ {v:'0.8',title:'Polyline and radial profiles',
+  why:'Line profile (L) now has three paths: straight line, polyline (distance along the path; finish with Enter) and radial average around a centre (rings, holes, particles). All are kept in the Profiles tab and can be fitted, overlaid and exported like straight profiles.',
+  where:'In the app: Line profile (L) > Profile path.',
+  check:async()=>{const a=await post('profile',{image:img16,points:[[100,300],[500,300],[500,500]],width:3});const b=await post('radial',{image:img16,points:[[480,200],[580,200]]});
+   if(a.profile_type!=='polyline'||Math.abs(a.value-600*6.237)>10||b.profile_type!=='radial')throw new Error(a.value+' '+b.profile_type);return `polyline path ${(a.value/1000).toFixed(3)} µm (600 px), ${a.x.length} samples; radial profile ${b.x.length} rings to ${(b.value/1000).toFixed(3)} µm`}},
  {v:'0.8',title:'Image copies with a burned-in scale bar and annotations',
   why:'Export > Image with scale bar: a PNG or TIFF copy of the selected image with a calibrated 1-2-5 scale bar (about a fifth of the width), the visible layers and measurement lines with their values. The info bar can be cropped. The original file is never changed.',
   where:'In the app: Results > Export > Download image.',
