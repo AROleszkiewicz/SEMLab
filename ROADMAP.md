@@ -38,6 +38,20 @@ Status: `[x]` done · `[~]` in progress · `[ ]` open.
 - [x] Cross-section and thin-film thickness: tilt correction (cross-section face ÷ sin θ, surface ÷ cos θ), multi-point thickness along an interface
 - [x] FFT periodicity readout: dominant spatial period and orientation with uncertainty
 
+## M5b ImageJ / Gwyddion essentials (0.8)
+Picked from the tools SEM users reach for most in ImageJ/Fiji and Gwyddion (see DECISIONS.md, 2026-12-06).
+- [ ] Filters as non-destructive layers: Gaussian, median, unsharp mask, CLAHE, rolling-ball / plane background subtraction, FFT band-pass and periodic-noise (notch) removal
+- [ ] Threshold tool with live preview (Otsu, Li, triangle, manual), morphology (open/close/fill holes), binary mask as a layer; mask reused by particles and ROI stats
+- [ ] Histogram and intensity statistics for the image or ROI (ImageJ Analyze > Histogram/Measure)
+- [ ] Plot profile along polylines and arcs; radial profile and radial-averaged PSD (Gwyddion)
+- [ ] 2D autocorrelation with correlation length and lattice period (Gwyddion ACF)
+- [ ] Angle distribution / orientation (OrientationJ-style structure tensor) for fibres and lines
+- [ ] Multi-point counting tool with categories (ImageJ Cell Counter)
+- [ ] Scale bar and annotation burn-in on exported PNG/TIFF copies (never the original); crop and rotate as views
+- [ ] Stack and montage view for image series: synchronized zoom/pan, side-by-side, difference image, drift registration
+- [ ] Line edge/width roughness (LER/LWR, 3σ) along lines for lithography
+- [ ] Macro-style recorder: replay the analysis steps of one image on others (feeds M7 batch)
+
 ## M6 EDS overlays (0.8)
 - [ ] Import element maps (grayscale or RGB TIFF/PNG), assign colour, opacity and threshold, registered to the SEM field of view
 - [ ] Element fraction inside ROIs and per particle
