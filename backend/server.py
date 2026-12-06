@@ -6,7 +6,7 @@ from ezdxf.path import make_path
 from compare import compare
 import library
 import vendors
-from metrology import settings
+from metrology import settings,data_height
 from fastapi import FastAPI,Request,UploadFile,File
 from fastapi.responses import Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -173,6 +173,44 @@ def comparison(p:dict,req:Request):
  fs=files(req);imgs=[(n,*load(req,n)) for n,f in sorted(fs.items()) if n.lower().endswith(('.tif','.tiff'))]
  if len(imgs)<2:fail('Import at least two images to compare.')
  return compare(imgs,settings(p),p.get('reference'))
+def image_copy(p,req):
+ """Display copy of one image with its visible layers and a burned-in scale bar (originals untouched)."""
+ import burnin
+ n=p.get('image')
+ if not isinstance(n,str) or n not in files(req):fail('Choose an image to export.')
+ a,v,m=load(req,n);H=data_height(v);crop=p.get('crop_bar',True) is not False
+ img=burnin.render(v,m.get('pixel'),H,crop_bar=crop,bar=False)
+ if p.get('layers',True) is not False:
+  for e in p.get('entries') or []:
+   if not isinstance(e,dict) or e.get('image')!=n:continue
+   o=e.get('overlay')
+   if isinstance(o,str) and o.startswith('data:image/png;base64,'):
+    try:ov=cv2.imdecode(np.frombuffer(base64.b64decode(o.split(',',1)[1]),np.uint8),cv2.IMREAD_UNCHANGED)
+    except Exception:continue
+    if ov is None or ov.shape[1]!=v.shape[1] or ov.shape[0]!=v.shape[0]:continue
+    ov=ov[:img.shape[0]]
+    if ov.ndim==2:ov=cv2.cvtColor(ov,cv2.COLOR_GRAY2BGRA)
+    elif ov.shape[2]==3:ov=cv2.cvtColor(ov,cv2.COLOR_BGR2BGRA)
+    try:op=min(max(float(e.get('opacity',1)),0),1)
+    except (TypeError,ValueError):op=1
+    al=ov[...,3:4].astype(float)/255*op;img[:]=(img*(1-al)+ov[...,:3]*al).astype(np.uint8)
+   pts=e.get('points')
+   if isinstance(pts,list) and 2<=len(pts)<=2000 and not e.get('overlay'):
+    try:q=np.asarray(pts,float).reshape(-1,2)
+    except Exception:continue
+    th=max(1,round(max(img.shape[:2])/512))
+    cv2.polylines(img,[np.rint(q).astype(np.int32)],e.get('kind')=='roi',(48,166,255),th,cv2.LINE_AA)
+    val,un=e.get('value'),e.get('unit')
+    if isinstance(val,(int,float)) and isinstance(un,str):
+     if un=='nm' and abs(val)>=1000:val,un=val/1000,'µm'
+     t=f'{val:.4g} {un}';o=(int(q[0][0])+6*th,max(14*th,int(q[0][1])-6*th));sc=.5*th
+     burnin._text(img,t,o,sc,3*th,(0,0,0));burnin._text(img,t,o,sc,th,(48,166,255))
+ img=burnin.render(img,m.get('pixel'),img.shape[0] if crop else H,crop_bar=False) if p.get('scale_bar',True) is not False else img
+ fmt=p.get('format','png')
+ if fmt not in('png','tif'):fail('Format must be png or tif.')
+ if fmt=='tif':
+  b=io.BytesIO();tifffile.imwrite(b,cv2.cvtColor(img,cv2.COLOR_BGR2RGB),photometric='rgb',resolution=(1e7/m['pixel'],1e7/m['pixel']) if m.get('pixel') else None,resolutionunit='CENTIMETER' if m.get('pixel') else None);return Response(b.getvalue(),media_type='image/tiff')
+ return Response(cv2.imencode('.png',img)[1].tobytes(),media_type='image/png')
 @app.post('/api/export/{kind}')
 def export(kind:str,p:dict,req:Request):
  entries=p.get('entries',[]);out=io.BytesIO()
@@ -182,6 +220,7 @@ def export(kind:str,p:dict,req:Request):
    for n,f in files(req).items():z.writestr('originals/'+n,f.read_bytes())
    z.writestr('calibration.json',json.dumps(calibrations(req)))
   return Response(out.getvalue(),media_type='application/zip')
+ if kind=='image':return image_copy(p,req)
  rows=[['Image','Measurement','Value','Uncertainty','Unit','Detail']];detail=[]
  for e in entries:
   for row in [e,*e.get('stats',[])]:rows.append([e['image'],row['name'],row['value'],row.get('u') or '',row['unit'],e.get('method','') if row is e else ''])

@@ -17,6 +17,11 @@ const post=(t,b)=>fetch('/api/tool/'+t,{method:'POST',headers:{'content-type':'a
 const img16='Group_2_16.tif';
 const fx=n=>fetch('/api/files').then(r=>r.json()).then(fs=>fs.find(f=>f.name===n));
 const changes=[
+ {v:'0.8',title:'Image copies with a burned-in scale bar and annotations',
+  why:'Export > Image with scale bar: a PNG or TIFF copy of the selected image with a calibrated 1-2-5 scale bar (about a fifth of the width), the visible layers and measurement lines with their values. The info bar can be cropped. The original file is never changed.',
+  where:'In the app: Results > Export > Download image.',
+  check:async()=>{const r=await fetch('/api/export/image',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({image:img,entries:[{image:img,points:[[200,300],[600,300]],value:29268,unit:'nm'}]})});
+   if(r.headers.get('content-type')!=='image/png')throw new Error('HTTP '+r.status);const b=await createImageBitmap(await r.blob());return `${b.width} × ${b.height} px PNG (info bar cropped), 10 µm bar = ${(10000/73.31).toFixed(0)} px`}},
  {v:'0.8',title:'Counter with named types (ImageJ Cell Counter)',
   why:'Click objects to count them in up to four named types (keys 1–4 switch type, clicking a mark removes it). Shows counts per type, number density over the image area (info bar excluded) and mean nearest-neighbour distance.',
   where:'In the app: Counter (C), name the types, click objects on the image.',

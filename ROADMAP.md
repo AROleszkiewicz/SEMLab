@@ -48,7 +48,8 @@ Picked from the tools SEM users reach for most in ImageJ/Fiji and Gwyddion (see 
 - [x] 2D autocorrelation with correlation length and lattice period (Gwyddion ACF)
 - [x] Angle distribution / orientation (OrientationJ-style structure tensor) for fibres and lines
 - [x] Multi-point counting tool with categories (ImageJ Cell Counter)
-- [ ] Scale bar and annotation burn-in on exported PNG/TIFF copies (never the original); crop and rotate as views
+- [x] Scale bar and annotation burn-in on exported PNG/TIFF copies (never the original)
+- [ ] Crop and rotate as views
 - [ ] Stack and montage view for image series: synchronized zoom/pan, side-by-side, difference image, drift registration
 - [x] Line edge/width roughness (LER/LWR, 3σ) along lines for lithography
 - [ ] Macro-style recorder: replay the analysis steps of one image on others (feeds M7 batch)

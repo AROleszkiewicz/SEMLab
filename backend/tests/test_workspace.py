@@ -122,3 +122,24 @@ def test_display_levels_exclude_info_bar(client):
     assert r['data_height'] == 224 and len(r['hist']) == 256
     assert sum(r['hist']) == 224 * 320
     assert 20 < r['lo'] < 60 and 180 < r['hi'] < 230          # grating levels 40 / 200, bar (0 / 255) excluded
+
+
+def test_image_export_burns_in_scale_bar_and_layers(client):
+    import cv2
+    import numpy as np
+    upload(client, 'zeiss.tif')
+    before = hashlib.sha256(fixture('zeiss.tif')).hexdigest()
+    over = np.zeros((240, 320, 4), np.uint8)
+    over[10:20, 10:20] = (0, 0, 255, 255)                       # opaque red square layer
+    url = 'data:image/png;base64,' + __import__('base64').b64encode(cv2.imencode('.png', over)[1]).decode()
+    ents = [{'image': 'zeiss.tif', 'overlay': url, 'name': 'L'}, {'image': 'zeiss.tif', 'points': [[50, 50], [150, 50]], 'name': 'D'},
+            {'image': 'other.tif', 'overlay': url}]
+    r = client.post('/api/export/image', json={'image': 'zeiss.tif', 'entries': ents})
+    assert r.status_code == 200 and r.headers['content-type'] == 'image/png'
+    img = cv2.imdecode(np.frombuffer(r.content, np.uint8), cv2.IMREAD_COLOR)
+    assert img.shape[:2] == (224, 320)                          # 16-row info bar cropped
+    assert tuple(img[15, 15]) == (0, 0, 255)                    # layer composited
+    assert hashlib.sha256(server.store(type('R', (), {'headers': client.headers})()).joinpath('zeiss.tif').read_bytes()).hexdigest() == before
+    r = client.post('/api/export/image', json={'image': 'zeiss.tif', 'entries': [], 'layers': False, 'crop_bar': False, 'format': 'tif'})
+    assert r.headers['content-type'] == 'image/tiff'
+    assert client.post('/api/export/image', json={'image': 'missing.tif'}).status_code in (404, 422)
