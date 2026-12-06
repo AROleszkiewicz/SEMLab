@@ -16,3 +16,7 @@ Each entry: date, decision, reason. Newest last.
 - 2026-12-06 · **Hitachi stage position not converted.** Units differ between Hitachi models; the values stay in the raw metadata list instead of being shown in mm.
 - 2026-12-06 · **Manual calibration lives beside the originals** (`.calibration.json` in the workspace, `calibration.json` in saved projects). It overrides vendor metadata until cleared, and the inspector shows both values. Results computed before a change keep their old values; the status bar asks to re-run tools.
 - 2026-12-06 · **Caches.** Metadata and decoded images are cached in memory per file version (path, size, mtime, plus the sidecar's version); thumbnails also on disk in `backend/cache/`. Decoded arrays are marked read-only so a tool cannot alter cached pixels.
+- 2026-12-06 · **Square-pixel tolerance 0.1 %** (was 0.001 % for FEI). Scan pixel sizes written as decimal strings differ in the last digits; within 0.1 % the mean is used.
+- 2026-12-06 · **Bare-number pixel sizes are nm**: JEOL `$$SM_PIXEL_SIZE` / `$CM_PIXEL_SIZE` and Hitachi `PixelSize` without a unit. A unit, when present, is honoured.
+- 2026-12-06 · **Lines cut along their side are not lines.** After the review of 0.6: a feature truncated by the frame counts as a line only when the frame touches it at its ends (outside the central 80 % of its length). Otherwise its width would be half the real width and its pitch wrong.
+- 2026-12-06 · **Thumbnail disk cache capped at 200 MB**, oldest removed first; files are written atomically.

@@ -47,7 +47,9 @@ def sidecar(fs,n):
  for ext in vendors.SIDECAR_EXT:
   for cand in (stem+ext,stem+ext.upper()):
    p=fs.get(cand)
-   if p and vendors.sidecar_kind(p.read_bytes()[:4000].decode('latin-1','replace')):return p
+   if p:
+    with p.open('rb') as fh:head=fh.read(4000)
+    if vendors.sidecar_kind(head.decode('latin-1','replace')):return p
  return None
 _described={}
 def describe(n,p,fs):
@@ -56,9 +58,18 @@ def describe(n,p,fs):
  k=library.key(p)
  if k not in _described:_described[k]=info(n,p.read_bytes())
  return _described[k]
+def valid_cal(v):
+ """A calibration record {pixel, how} with a finite pixel size in range, or None."""
+ if not isinstance(v,dict) or isinstance(v.get('pixel'),bool):return None
+ try:px=float(v.get('pixel'))
+ except (TypeError,ValueError):return None
+ if not (np.isfinite(px) and 1e-4<=px<=1e7):return None
+ return dict(pixel=px,how=str(v.get('how') or 'set by user')[:120])
 def calibrations(req):
  f=store(req)/'.calibration.json'
- return json.loads(f.read_text()) if f.exists() else {}
+ try:d=json.loads(f.read_text()) if f.exists() else {}
+ except (ValueError,OSError):return {}
+ return {k:c for k,v in (d.items() if isinstance(d,dict) else []) if (c:=valid_cal(v))}
 def calibrated(req,n,m):
  """Apply a manual pixel size set by the user (stored per workspace, never written into the original)."""
  c=calibrations(req).get(n)
@@ -87,14 +98,13 @@ def catalog(req:Request):
 def calibrate(p:dict,req:Request):
  """Set (pixel > 0, nm per pixel) or clear (pixel null) a manual calibration for one image."""
  n=p.get('image');fs=files(req)
- if n not in fs:fail('File not found in this workspace.')
+ if not isinstance(n,str) or n not in fs or not n.lower().endswith(('.tif','.tiff')):fail('Image not found in this workspace.')
  c=calibrations(req)
  if p.get('pixel') is None:c.pop(n,None)
  else:
-  try:px=float(p['pixel'])
-  except (TypeError,ValueError):fail('Pixel size must be a number in nm.')
-  if not 1e-4<=px<=1e7:fail('Pixel size must be between 0.0001 nm and 10 mm.')
-  c[n]=dict(pixel=px,how=str(p.get('how','set by user'))[:120])
+  v=valid_cal(dict(pixel=p.get('pixel'),how=p.get('how')))
+  if not v:fail('Pixel size must be a number between 0.0001 nm and 10 mm (in nm per pixel).')
+  c[n]=v
  (store(req)/'.calibration.json').write_text(json.dumps(c))
  return {'ok':True}
 @app.get('/api/thumb')
@@ -126,7 +136,9 @@ def upload(req:Request,file:UploadFile=File(...)):
     for obj in z.infolist():
      if obj.filename.startswith('originals/'):put(req,obj.filename[10:],z.read(obj))
     if 'calibration.json' in z.namelist():
-     c=calibrations(req);c.update({k:v for k,v in json.loads(z.read('calibration.json')).items() if isinstance(v,dict) and isinstance(v.get('pixel'),(int,float))})
+     try:inc=json.loads(z.read('calibration.json'))
+     except ValueError:inc={}
+     c=calibrations(req);c.update({k:v for k,raw_ in (inc.items() if isinstance(inc,dict) else []) if isinstance(k,str) and (v:=valid_cal(raw_))})
      (store(req)/'.calibration.json').write_text(json.dumps(c))
     return {'state':state}
   put(req,file.filename,b);return {'ok':True}
@@ -152,7 +164,7 @@ def fit_series(p:dict):
  return fit(p.get('model','gaussian'),x,y,*(p.get('range') or [None,None]))
 @app.post('/api/compare')
 def comparison(p:dict,req:Request):
- fs=files(req);imgs=[(n,*library.load(f,sidecar(fs,n))) for n,f in sorted(fs.items()) if n.lower().endswith(('.tif','.tiff'))]
+ fs=files(req);imgs=[(n,*load(req,n)) for n,f in sorted(fs.items()) if n.lower().endswith(('.tif','.tiff'))]
  if len(imgs)<2:fail('Import at least two images to compare.')
  return compare(imgs,settings(p),p.get('reference'))
 @app.post('/api/export/{kind}')
@@ -186,7 +198,7 @@ def export(kind:str,p:dict,req:Request):
  c=Canvas(out);c.setTitle('SEMLab analysis report')
  for n,f in files(req).items():
   if not n.lower().endswith(('.tif','.tiff')):continue
-  a,v,m=library.load(f,sidecar(files(req),n));c.setFont('Helvetica-Bold',18);c.drawString(40,795,'SEMLab | Analysis report');c.setFont('Helvetica',11);c.drawString(40,766,n);c.drawString(40,745,f"{m['width']} x {m['height']} px   |   {m['pixel'] or 'uncalibrated'} nm/px   |   {m['source']}")
+  a,v,m=load(req,n);c.setFont('Helvetica-Bold',18);c.drawString(40,795,'SEMLab | Analysis report');c.setFont('Helvetica',11);c.drawString(40,766,n);c.drawString(40,745,f"{m['width']} x {m['height']} px   |   {m['pixel'] or 'uncalibrated'} nm/px   |   {m['source']}")
   h=min(360,510*a.shape[0]/a.shape[1]);w=h*a.shape[1]/a.shape[0];c.drawImage(ImageReader(io.BytesIO(cv2.imencode('.png',v)[1].tobytes())),40,720-h,w,h);y=690-h
   for e in entries:
    if e['image']!=n:continue

@@ -89,3 +89,28 @@ def test_manual_calibration(client):
     assert entry(client, 'plain.tif')['pixel'] == 2.0
     for bad in (0, -1, 'abc'):
         assert client.post('/api/calibrate', json=dict(image='plain.tif', pixel=bad)).status_code == 422
+
+
+def test_bad_calibration_in_project_is_ignored(client):
+    import io, json, zipfile
+    upload(client, 'plain.tif')
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, 'w') as z:
+        z.writestr('project.json', json.dumps(dict(version=1, entries=[])))
+        z.writestr('calibration.json', '{"plain.tif": {"pixel": NaN, "how": 5}, "x.tif": {"pixel": true}, "zeiss.tif": {"pixel": 3, "how": ["x"]}}')
+    upload(client, 'p.semlab', b.getvalue())
+    files = client.get('/api/files')
+    assert files.status_code == 200
+    assert next(f for f in files.json() if f['name'] == 'plain.tif')['pixel'] is None
+    assert client.post('/api/calibrate', json=dict(image=['plain.tif'], pixel=1)).status_code == 422
+    assert client.post('/api/calibrate', json=dict(image='Group_2_EBL-1.dxf', pixel=1)).status_code == 422
+
+
+def test_manual_calibration_reaches_compare_and_pdf(client):
+    upload(client, 'plain.tif')
+    client.post('/api/calibrate', json=dict(image='plain.tif', pixel=2.0))
+    pdf = client.post('/api/export/pdf', json=dict(entries=[])).content
+    assert pdf.startswith(b'%PDF')
+    import server as S
+    req = type('R', (), {'headers': client.headers})()
+    assert S.load(req, 'plain.tif')[2]['pixel'] == 2.0

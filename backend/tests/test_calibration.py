@@ -47,3 +47,17 @@ def test_distance_in_nm(stem):
     a, v, m = load(stem)
     r = distance.run(a, v, m, dict(points=[[10, 50], [210, 50]]))
     assert r['unit'] == 'nm' and r['value'] == pytest.approx(200 * EXP['pixel_nm'][stem])
+
+
+def test_line_cut_along_its_side_is_not_a_line():
+    """A grating shifted so the first line is half outside the frame: that line must not enter width or pitch statistics."""
+    a, v, m = load('zeiss')
+    a2 = np.ascontiguousarray(np.roll(a, -10, axis=1)[:, :300])      # first line now spans x = -4..4: cut along its side
+    v2 = np.ascontiguousarray(np.roll(v, -10, axis=1)[:, :300])
+    r = features.run(a2, v2, m, {})
+    lines = [f for f in r['features'] if f['kind'] == 'line']
+    widths = [f['width'] for f in lines]
+    assert min(widths) > .8 * EXP['width_px'] * 5.0              # no half-width line
+    edge = [f for f in r['features'] if min(p[0] for p in f['box']) < 1]
+    assert edge and all(f['kind'] != 'line' for f in edge)
+    assert all(f['length_is_lower_bound'] for f in lines if f['truncated'])

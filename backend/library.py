@@ -8,6 +8,8 @@ Originals are only ever opened for reading.
 """
 import hashlib
 import io
+import os
+import threading
 from collections import OrderedDict
 from pathlib import Path
 
@@ -87,9 +89,20 @@ def thumb(path, side=None, size=160):
     small = cv2.resize(v, (max(1, round(v.shape[1] * s)), max(1, round(v.shape[0] * s))), interpolation=cv2.INTER_AREA)
     data = cv2.imencode('.jpg', small, [cv2.IMWRITE_JPEG_QUALITY, 82])[1].tobytes()
     CACHE_DIR.mkdir(exist_ok=True)
-    f.write_bytes(data)
+    tmp = f.with_suffix(f'.{os.getpid()}.{threading.get_ident()}.tmp')
+    tmp.write_bytes(data)
+    os.replace(tmp, f)                       # atomic: a concurrent reader never sees a partial JPEG
+    prune()
     _thumbs[k] = data
     return data
+
+
+def prune(limit_mb=200):
+    """Keep the on-disk thumbnail cache under `limit_mb`, removing the oldest files first."""
+    files = sorted(CACHE_DIR.glob('*.jpg'), key=lambda p: p.stat().st_mtime)
+    total = sum(p.stat().st_size for p in files)
+    while files and total > limit_mb * 1e6:
+        p = files.pop(0); total -= p.stat().st_size; p.unlink(missing_ok=True)
 
 
 def clear():

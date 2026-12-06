@@ -11,7 +11,11 @@ def read(tif, sidecar):
 
     def f(k):
         return ' '.join(map(str, d[k][1:])) if k in d and isinstance(d[k], tuple) else NR
-    stage = [float(d[k][1]) for k in ('ap_stage_at_x', 'ap_stage_at_y')] if 'ap_stage_at_x' in d and 'ap_stage_at_y' in d else None
+    def mm(k):
+        v = d.get(k)
+        return to_nm(v[1], v[2]) / 1e6 if isinstance(v, tuple) and len(v) == 3 and to_nm(v[1], v[2]) is not None else None
+    stage = [mm('ap_stage_at_x'), mm('ap_stage_at_y')]
+    stage = stage if None not in stage else None
     raw = {v[0] if isinstance(v, tuple) and v and isinstance(v[0], str) else k: ' '.join(map(str, v[1:])) if isinstance(v, tuple) else str(v) for k, v in d.items() if k}
     m = record('ZEISS', 'ZEISS CZ_SEM', px, px, voltage=f('ap_actualkv'), magnification=f('ap_mag'), working_distance=f('ap_wd'),
                detector=f('dp_detector_type'), date=f('ap_date'), stage=stage, raw=raw)
