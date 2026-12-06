@@ -27,3 +27,6 @@ Each entry: date, decision, reason. Newest last.
 
 ## 2026-12-06 ImageJ / Gwyddion feature set (M5b)
 Aurelia asked to add the commonly used ImageJ and Gwyddion features. Chosen for SEM work (not AFM height-specific tools such as tip deconvolution or 3D height rendering, since SEM grey levels are not heights): filters and background subtraction, threshold + morphology masks, histogram/measure, profiles (polyline, radial), radial PSD, 2D ACF, orientation analysis, cell counter, scale-bar burn-in on exports, stack/montage with drift registration, LER/LWR, and an analysis recorder for batch. Placed before EDS (M6) because batch (M7) and reports (M8) build on them.
+
+## 2026-12-06 Filters
+Filters are display layers only (8-bit PNG scaled 0.5–99.5 %); measurements always use the original data, as in Gwyddion's "presentation" concept. They are computed on raw intensities above the info bar. Rolling ball radius > 10 px runs on a min-pooled image shrunk by radius/10 (ImageJ also shrinks) to keep 1024×768 under 0.2 s; the full-resolution ball took 12 s. FFT band-pass mirror-pads to avoid wrap-around edges; the notch filter does not (periodic interference must stay a sharp peak) and removes a peak only if it is ≥10× the median of its frequency ring, so real image structure is not notched.

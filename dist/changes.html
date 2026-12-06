@@ -17,6 +17,10 @@ const post=(t,b)=>fetch('/api/tool/'+t,{method:'POST',headers:{'content-type':'a
 const img16='Group_2_16.tif';
 const fx=n=>fetch('/api/files').then(r=>r.json()).then(fs=>fs.find(f=>f.name===n));
 const changes=[
+ {v:'0.7',title:'Filters as removable layers (ImageJ / Gwyddion style)',
+  why:'Gaussian, median, unsharp mask, CLAHE, rolling-ball or plane background subtraction, FFT band-pass and periodic-noise (notch) removal. Each run adds its own display layer that can be hidden, faded or deleted; the original file and every measurement stay on the original data, and the info bar is left as is.',
+  where:'In the app: Filters (T), pick a filter, Run filters. The layer appears under Layers.',
+  check:async()=>{const out=[];for(const m of ['median','unsharp','clahe','background','bandpass','notch']){const t0=performance.now();const r=await post('filters',{image:img16,method:m});if(!r.overlay.startsWith('data:image/png'))throw new Error(m+': no layer image');out.push(`${m} ${(performance.now()-t0).toFixed(0)} ms`)}return out.join(', ')}},
  {v:'0.7',title:'Particle and grain size analysis',
   why:'Counts particles (bright or dark), with area, equivalent circle diameter, Feret max/min, aspect ratio, circularity and solidity per particle, summary statistics and a size histogram. Particles touching the frame are left out of the statistics; touching particles can be split (watershed). Results are in physical units from the calibration.',
   where:'In the app: open Group_2_23.tif, Particles (P), Analyse particles. The Particles tab shows the histogram and table; click a row to highlight the particle; Export CSV.',
