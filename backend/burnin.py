@@ -29,11 +29,12 @@ def label(nm):
 def _text(img, s, org, scale, th, color=(255, 255, 255)):
     """cv2 cannot draw 'µ': draw it as a Greek mu built from 'u' with a descender."""
     x, y = org
-    for part in s.split('µ'):
+    parts = s.split('µ')
+    for i, part in enumerate(parts):
         if part:
             cv2.putText(img, part, (x, y), cv2.FONT_HERSHEY_SIMPLEX, scale, color, th, cv2.LINE_AA)
             x += cv2.getTextSize(part, cv2.FONT_HERSHEY_SIMPLEX, scale, th)[0][0]
-        if part is not s.split('µ')[-1]:
+        if i < len(parts) - 1:
             w = cv2.getTextSize('u', cv2.FONT_HERSHEY_SIMPLEX, scale, th)[0][0]
             cv2.putText(img, 'u', (x, y), cv2.FONT_HERSHEY_SIMPLEX, scale, color, th, cv2.LINE_AA)
             cv2.line(img, (x + max(1, th // 2), y - int(10 * scale)), (x + max(1, th // 2), y + int(8 * scale)), color, th, cv2.LINE_AA)
@@ -66,6 +67,8 @@ def render(v, pixel, data_height, crop_bar=True, bar=True):
     over = img.copy()
     cv2.rectangle(over, (x1, y1), (x1 + bw, y1 + boxh), (0, 0, 0), -1)
     img[:] = cv2.addWeighted(over, 0.55, img, 0.45, 0)
+    if x1 < 0 or y1 < 0:
+        return img                       # image too small for a legible bar: export without it
     bx = x1 + (bw - n) // 2
     by = y1 + pad * 2 + tt
     img[by:by + bh, bx:bx + n] = 255

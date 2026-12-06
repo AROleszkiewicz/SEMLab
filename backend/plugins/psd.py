@@ -31,7 +31,7 @@ def run(a, v, m, p):
     P, k = spectrum(img, s)
     dk = 1 / (max(img.shape) * s)
     idx = np.rint(k / dk).astype(int)
-    nb = int(min(img.shape) // 2)                       # up to the Nyquist ring of the short side
+    nb = int(max(img.shape) // 2) + 1                   # up to Nyquist of the long side (outer rings are partial arcs)
     sel = (idx > 0) & (idx < nb)
     sums = np.bincount(idx[sel], P[sel], nb)
     cnt = np.bincount(idx[sel], minlength=nb)

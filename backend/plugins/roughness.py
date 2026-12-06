@@ -89,7 +89,7 @@ def run(a, v, m, p):
     if len(S) < 10:
         fail('Too few rows with a clear line along the drawn line; draw it within the line.')
     noise_px = 1.4826 * np.median(np.abs(np.diff(img, axis=1))) / np.sqrt(2)
-    if np.median(ER - EL) < 1 or (hi - lo) < 3 * max(noise_px, 1e-9) / max(np.sqrt(avg), 1):
+    if np.median(ER - EL) < 1 or np.median(C[keep]) < 3 * max(noise_px, 1e-9) / max(np.sqrt(avg), 1):
         fail('The line contrast is too low to locate its edges.')
     W = ER - EL
     rl = EL - np.polyval(np.polyfit(S, EL, 1), S)
@@ -99,7 +99,7 @@ def run(a, v, m, p):
     sc = px or 1.0
     unit = 'nm' if px else 'px'
     k = 3 * sc
-    ub = lambda r: k * float(np.sqrt(max(np.var(r) - _sigma2_noise(r), 0)))   # noqa: E731
+    ub = lambda r: k * float(np.sqrt(max(np.var(r) - _sigma2_noise(r[::avg]), 0)))   # noqa: E731  (every avg-th profile: independent noise)
     ler_l, ler_r, lwr = k * float(rl.std()), k * float(rr.std()), k * float(rw.std())
     pts_l = (q[0] + S[:, None] * t + EL[:, None] * n).round(2).tolist()
     pts_r = (q[0] + S[:, None] * t + ER[:, None] * n).round(2).tolist()

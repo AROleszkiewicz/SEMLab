@@ -153,6 +153,7 @@ def upload(req:Request,file:UploadFile=File(...)):
 @app.post('/api/tool/{name}')
 def tool(name:str,p:dict,req:Request):
  if name not in registry:fail('Unknown analysis tool.')
+ if not isinstance(p.get('image'),str):fail('Choose an image.')
  a,v,m=load(req,p['image']);p.pop('_ref',None)
  if p.get('reference'):
   if not isinstance(p['reference'],str) or p['reference'] not in files(req):fail('The reference image is not in the workspace.')
@@ -184,13 +185,18 @@ def image_copy(p,req):
  a,v,m=load(req,n);H=data_height(v);crop=p.get('crop_bar',True) is not False
  img=burnin.render(v,m.get('pixel'),H,crop_bar=crop,bar=False)
  if p.get('layers',True) is not False:
-  for e in p.get('entries') or []:
+  ents=p.get('entries') or []
+  if not isinstance(ents,list) or len(ents)>500:fail('Too many layers to export (max 500).')
+  for e in ents:
    if not isinstance(e,dict) or e.get('image')!=n:continue
    o=e.get('overlay')
-   if isinstance(o,str) and o.startswith('data:image/png;base64,'):
-    try:ov=cv2.imdecode(np.frombuffer(base64.b64decode(o.split(',',1)[1]),np.uint8),cv2.IMREAD_UNCHANGED)
+   if isinstance(o,str) and o.startswith('data:image/png;base64,') and len(o)<64_000_000:
+    try:raw_png=base64.b64decode(o.split(',',1)[1]);pw,ph=int.from_bytes(raw_png[16:20],'big'),int.from_bytes(raw_png[20:24],'big')
     except Exception:continue
+    if raw_png[:8]!=b'\x89PNG\r\n\x1a\n' or (pw,ph)!=(v.shape[1],v.shape[0]):continue   # check the header before decoding
+    ov=cv2.imdecode(np.frombuffer(raw_png,np.uint8),cv2.IMREAD_UNCHANGED)
     if ov is None or ov.shape[1]!=v.shape[1] or ov.shape[0]!=v.shape[0]:continue
+    if ov.dtype!=np.uint8:ov=(ov>>8).astype(np.uint8)
     ov=ov[:img.shape[0]]
     if ov.ndim==2:ov=cv2.cvtColor(ov,cv2.COLOR_GRAY2BGRA)
     elif ov.shape[2]==3:ov=cv2.cvtColor(ov,cv2.COLOR_BGR2BGRA)
@@ -201,6 +207,8 @@ def image_copy(p,req):
    if isinstance(pts,list) and 2<=len(pts)<=2000 and not e.get('overlay'):
     try:q=np.asarray(pts,float).reshape(-1,2)
     except Exception:continue
+    if not np.isfinite(q).all():continue
+    q=np.clip(q,0,[v.shape[1]-1,v.shape[0]-1])
     th=max(1,round(max(img.shape[:2])/512))
     cv2.polylines(img,[np.rint(q).astype(np.int32)],e.get('kind')=='roi',(48,166,255),th,cv2.LINE_AA)
     val,un=e.get('value'),e.get('unit')

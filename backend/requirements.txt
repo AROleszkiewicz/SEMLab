@@ -4,7 +4,7 @@ python-multipart
 tifffile
 imagecodecs
 opencv-python-headless
-scikit-image
+scikit-image>=0.26
 ezdxf
 reportlab
 numpy

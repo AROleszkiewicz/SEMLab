@@ -90,3 +90,15 @@ def test_acf_lattice_of_a_square_dot_array():
     r = run(acf, a, pixel=1.0)
     assert r['lattice']['length'] == pytest.approx(16, abs=1)
     assert min(r['lattice']['angle'] % 90, 90 - r['lattice']['angle'] % 90) < 5
+
+
+def test_psd_reaches_nyquist_on_wide_images():
+    """Review fix: rings were cut at the short side's Nyquist; a 2.5 px grating on a wide image was missed."""
+    r = run(psd, lines(2.5, angle=90, shape=(300, 1024)), pixel=1.0)
+    assert r['value'] == pytest.approx(2.5, rel=0.03)
+
+
+def test_acf_does_not_report_window_edge_as_lattice():
+    a = gaussian_filter(RNG.normal(0, 1, (256, 256)), 15)
+    r = run(acf, a, pixel=1.0)
+    assert r['lattice'] is None or r['lattice']['length'] < 0.9 * 64

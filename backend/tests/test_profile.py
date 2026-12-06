@@ -113,3 +113,12 @@ def test_radial_profile_of_a_ring():
     assert r['unit'] == 'nm' and r['value'] == pytest.approx(300)   # radius 60 px
     assert x[np.argmax(y)] == pytest.approx(150, abs=5)              # ring at 30 px = 150 nm
     assert r['kind'] == 'profile' and r['profile_type'] == 'radial'
+
+
+def test_polyline_with_repeated_vertex():
+    import numpy as np
+    from plugins import profile as Pf
+    a = np.zeros((50, 50))
+    a.setflags(write=False)
+    r = Pf.run(a, a.astype(np.uint8), {'pixel': None}, {'points': [[5, 5], [20, 5], [20, 5], [20, 30]]})
+    assert r['value'] == pytest.approx(40)

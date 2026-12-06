@@ -78,3 +78,18 @@ def test_errors():
         run(a, points=[[50, 20], [50, 25]])                # too short
     with pytest.raises(HTTPException):
         run(np.full((100, 100), 80.0), points=[[50, 10], [50, 90]])   # no edges
+
+
+def test_overshooting_the_line_end_still_measures():
+    """Review fix: the contrast check used the last profile, which lay past the end of the line."""
+    a, xl, xr = rough_line(h=300)
+    a[200:] = 50 + RNG.normal(0, 2, (100, a.shape[1]))     # the line ends at row 200
+    r = run(a, points=[[50, 20], [50, 260]])
+    assert r['skipped'] > 40 and r['cd'] == pytest.approx(40, rel=0.03)
+
+
+def test_unbiased_with_averaging_is_not_inflated():
+    """Review fix: with avg_px > 1 neighbouring profiles share noise; the noise estimate must use independent ones."""
+    a, _, _ = rough_line(sd=0.0001, noise=6.0, h=400)
+    r = run(a, points=[[50, 20], [50, 380]], avg_px=5)
+    assert r['unbiased']['ler_left'] < 0.6 * r['ler_left'] + 0.2

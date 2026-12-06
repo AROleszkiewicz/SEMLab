@@ -50,7 +50,7 @@ def run(a, v, m, p):
         L, note = float(R), ' The ACF stays above 1/e within a quarter of the image: the correlation length is a lower bound.'
     lab, _ = label(win > 0.5)
     lobe = lab == lab[R, R]                              # central lobe: ACF > 0.5 connected to zero shift
-    pk = (win >= 0.995 * maximum_filter(win, size=5)) & (win > 0.2) & ~lobe     # near-max: ridges (gratings) are flat
+    pk = (win >= 0.995 * maximum_filter(win, size=5, mode='constant', cval=np.inf)) & (win > 0.2) & ~lobe     # near-max: ridges (gratings) are flat
     lattice = None
     if pk.any():
         d = np.where(pk, r, np.inf)

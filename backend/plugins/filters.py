@@ -34,18 +34,25 @@ def _num(p, k, d, lo, hi, msg, cast=float):
 def _plane(a):
     y, x = np.mgrid[:a.shape[0], :a.shape[1]]
     A = np.c_[x.ravel(), y.ravel(), np.ones(a.size)]
-    w = np.ones(a.size, bool)
+    z = a.ravel()
+    m0 = 1.4826 * np.median(np.abs(z - np.median(z)))
+    w = np.abs(z - np.median(z)) <= 3 * m0 + 1e-9          # start from the majority level, not all pixels
+    if w.sum() < max(3, 0.01 * a.size):
+        w = np.ones(a.size, bool)
     for _ in range(4):        # refit without outliers so features do not tilt the plane
         c = np.linalg.lstsq(A[w], a.ravel()[w], rcond=None)[0]
         r = a.ravel() - A @ c
         s = 1.4826 * np.median(np.abs(r[w] - np.median(r[w]))) + 1e-9
-        w = np.abs(r) < 3 * s + 1e-6
+        w2 = np.abs(r - np.median(r[w])) < 3 * s + 1e-6
+        if w2.sum() < max(3, 0.01 * a.size):
+            break
+        w = w2
     return (A @ c).reshape(a.shape)
 
 
 def _ball(a, r):
     """Rolling-ball background. Large balls run on a shrunken image (min-pooled, like ImageJ) and are scaled back up."""
-    f = max(1, int(r // 10))
+    f = max(1, int(np.ceil(r / 10)))
     if f == 1:
         return rolling_ball(a, radius=r)
     h, w = a.shape
@@ -67,9 +74,9 @@ def apply(method, a, p, pixel=None):
     if method == 'gaussian':
         return cv2.GaussianBlur(a, (0, 0), _num(p, 'sigma', 1.5, .1, 50, 'Sigma must be 0.1–50 px.'))
     if method == 'median':
-        k = _num(p, 'size', 3, 3, 31, 'Median size must be an odd number of pixels, 3–31.', int)
+        k = _num(p, 'size', 3, 3, 15, 'Median size must be an odd number of pixels, 3–15.', int)
         if k % 2 == 0:
-            fail('Median size must be an odd number of pixels, 3–31.')
+            fail('Median size must be an odd number of pixels, 3–15.')
         return median_filter(a, k, mode='nearest')
     if method == 'unsharp':
         s = _num(p, 'sigma', 2, .1, 50, 'Sigma must be 0.1–50 px.')

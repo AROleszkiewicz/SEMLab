@@ -160,3 +160,16 @@ def test_drift_tool_against_a_reference(client):
     assert bad.status_code == 422 and 'Pixel sizes differ' in bad.json()['detail']
     assert client.post('/api/tool/drift', json={'image': 'zeiss.tif', 'reference': 'nope.tif'}).status_code == 422
     assert client.post('/api/tool/drift', json={'image': 'zeiss.tif', '_ref': [1, 2, 3]}).status_code == 422
+
+
+def test_image_export_rejects_bad_client_layers(client):
+    import base64 as b64
+    upload(client, 'zeiss.tif')
+    huge = b'\x89PNG\r\n\x1a\n' + b'\x00\x00\x00\rIHDR' + (40000).to_bytes(4, 'big') + (40000).to_bytes(4, 'big') + b'\x08\x06\x00\x00\x00'
+    ents = [{'image': 'zeiss.tif', 'overlay': 'data:image/png;base64,' + b64.b64encode(huge).decode()},
+            {'image': 'zeiss.tif', 'points': [[float('nan'), 1], [5, 5]], 'value': 1, 'unit': 'nm'},
+            {'image': 'zeiss.tif', 'points': [[1e30, 1], [5, 5]], 'value': 1, 'unit': 'nm'}]
+    r = client.post('/api/export/image', content=__import__('json').dumps({'image': 'zeiss.tif', 'entries': ents}).replace('NaN', '1e999'),
+                    headers={'content-type': 'application/json'})
+    assert r.status_code == 200
+    assert client.post('/api/tool/distance', json={'points': [[0, 0], [1, 1]]}).status_code == 422

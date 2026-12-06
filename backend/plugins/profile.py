@@ -119,6 +119,9 @@ def sample(a, q, width):
 
 def polyline(a, q, width):
     """Profile along consecutive segments; distance is the path length (joints are not repeated)."""
+    q = np.array([q[0], *[b for a_, b in zip(q, q[1:]) if np.linalg.norm(b - a_) > 1e-6]])
+    if len(q) < 2:
+        fail('The polyline needs two distinct points.')
     S, Y, SD, off = [], [], [], 0.0
     for i in range(len(q) - 1):
         s, y, sd, L = sample(a, q[i:i + 2], width)

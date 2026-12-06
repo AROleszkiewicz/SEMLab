@@ -21,8 +21,11 @@ def run(a, v, m, p):
     if cats.shape != (len(pts),) or not np.issubdtype(cats.dtype, np.integer) or cats.min() < 0 or cats.max() >= MAX_CATS:
         fail(f'Give one category (0–{MAX_CATS - 1}) per mark.')
     names = list(p.get('names') or [])
+    names = [str(x)[:40] for x in names[:MAX_CATS]]
     names += [f'Type {i + 1}' for i in range(len(names), MAX_CATS)]
     H = data_height(v)
+    if np.any(pts[:, 1] >= H):
+        fail('Some marks are in the instrument info bar; place marks on the image area only.')
     px = m.get('pixel')
     s = px or 1.0
     area = H * a.shape[1] * s * s

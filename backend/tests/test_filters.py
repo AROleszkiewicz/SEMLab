@@ -112,3 +112,16 @@ def test_bad_parameters(p):
     with pytest.raises(HTTPException) as e:
         run(RNG.normal(100, 10, (64, 64)), **p)
     assert e.value.status_code == 422
+
+
+def test_plane_fit_does_not_tilt_a_two_level_image():
+    """Review fix: inliers were taken around zero residual, not the median, so steps added a false tilt."""
+    a = np.zeros((100, 120))
+    a[:40] = 100
+    out = Fl.apply('background', a, {'mode': 'plane'})
+    assert np.ptp(out[60:]) < 1 and np.ptp(out[:40]) < 1
+
+
+def test_large_median_is_refused():
+    with pytest.raises(HTTPException):
+        Fl.apply('median', np.zeros((20, 20)), {'size': 31})
