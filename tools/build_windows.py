@@ -112,7 +112,7 @@ def main():
         app = dst / 'app'
         for part in ('backend', 'dist'):
             shutil.copytree(ROOT / part, app / part, ignore=lambda d, names: [n for n in names if n in APP_SKIP or n.endswith('.pyc')])
-        for f in ('README.md', 'SHARING.md', 'LICENSE'):
+        for f in ('README.md', 'USER_GUIDE.md', 'SHARING.md', 'CHANGELOG.md', 'PLUGINS.md', 'LICENSE'):
             if (ROOT / f).exists():
                 shutil.copy(ROOT / f, app / f)
         (dst / 'SEMLab.bat').write_bytes(BAT.replace('\n', '\r\n').encode())
