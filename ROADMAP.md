@@ -89,8 +89,8 @@ Picked from the tools SEM users reach for most in ImageJ/Fiji and Gwyddion (see 
 - [x] Screenshot critique of each panel at 1366×768 and 1920×1080
 
 ## M11 Review pass (1.0)
-- [ ] Security: upload limits, path handling, zip import, DXF parsing, CORS
-- [ ] Performance profile of every tool on large images
-- [ ] Accessibility audit
+- [x] Security: upload limits, path handling, zip import, DXF parsing, CORS
+- [x] Performance profile of every tool on large images
+- [x] Accessibility audit
 - [ ] Documentation: README, user guide, plugin guide
 - [ ] New roadmap items from the review

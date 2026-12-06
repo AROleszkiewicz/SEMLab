@@ -68,6 +68,25 @@ def _gauss(shape, cy, cx, s):
     return np.exp(-((y - cy) ** 2 + (x - cx) ** 2) / (2 * s * s))
 
 
+def _median(a, k):
+    """Exact k×k median with edge replication: OpenCV for 3/5 px when float32 is lossless, else SciPy in parallel row bands."""
+    if k <= 5 and np.abs(a).max() < 2 ** 24 and np.array_equal(a, np.round(a)):
+        return cv2.medianBlur(a.astype(np.float32), k).astype(float)
+    from concurrent.futures import ThreadPoolExecutor
+    import os
+    H, h = a.shape[0], k // 2
+    n = max(1, min(os.cpu_count() or 1, 16, H // (4 * k)))
+    edges = np.linspace(0, H, n + 1).astype(int)
+    out = np.empty_like(a)
+    def band(i):
+        y0, y1 = edges[i], edges[i + 1]
+        lo, hi = max(0, y0 - h), min(H, y1 + h)
+        out[y0:y1] = median_filter(a[lo:hi], k, mode='nearest')[y0 - lo:y1 - lo]
+    with ThreadPoolExecutor(n) as ex:
+        list(ex.map(band, range(n)))
+    return out
+
+
 def apply(method, a, p, pixel=None):
     """Return the filtered float image (same shape as a)."""
     a = np.asarray(a, float)
@@ -77,7 +96,7 @@ def apply(method, a, p, pixel=None):
         k = _num(p, 'size', 3, 3, 15, 'Median size must be an odd number of pixels, 3–15.', int)
         if k % 2 == 0:
             fail('Median size must be an odd number of pixels, 3–15.')
-        return median_filter(a, k, mode='nearest')
+        return _median(a, k)
     if method == 'unsharp':
         s = _num(p, 'sigma', 2, .1, 50, 'Sigma must be 0.1–50 px.')
         return a + _num(p, 'amount', 1, 0, 10, 'Amount must be 0–10.') * (a - cv2.GaussianBlur(a, (0, 0), s))
@@ -102,16 +121,17 @@ def apply(method, a, p, pixel=None):
     crop = (slice(h0 // 2, h0 // 2 + h0), slice(w0 // 2, w0 // 2 + w0)) if pad else (slice(None), slice(None))
     H, W = a.shape
     cy, cx = H // 2, W // 2
-    F = np.fft.fftshift(np.fft.fft2(a - a.mean()))
     if method == 'bandpass':
         sm = _num(p, 'small_px', 3, .5, 1e4, 'Small structure size must be 0.5 px or more.')
         lg = _num(p, 'large_px', 40, 1, 1e5, 'Large structure size must be larger than the small one.')
         if lg <= sm:
             fail('Large structure size must be larger than the small one.')
-        y, x = np.ogrid[:H, :W]
-        f = np.hypot((y - cy) / H, (x - cx) / W)            # cycles per px
+        from scipy import fft as sfft                         # real FFT, all cores: same filter, ~4× faster
+        m = a.mean()
+        f = np.hypot(sfft.fftfreq(H)[:, None], sfft.rfftfreq(W)[None, :])   # cycles per px
         keep = np.exp(-2 * (f * sm) ** 2) * (1 - np.exp(-2 * (f * lg) ** 2))
-        return (np.real(np.fft.ifft2(np.fft.ifftshift(F * keep))) + a.mean())[crop]
+        return (sfft.irfft2(sfft.rfft2(a - m, workers=-1) * keep, s=(H, W), workers=-1) + m)[crop]
+    F = np.fft.fftshift(np.fft.fft2(a - a.mean()))
     n = _num(p, 'n', 2, 1, 20, 'Number of peaks must be 1–20.', int)
     dc = _num(p, 'dc_px', 4, 1, 100, 'Protected centre must be 1–100 px.')
     y, x = np.ogrid[:H, :W]

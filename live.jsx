@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState as S } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Microscope, FolderOpen, Folder, ChevronRight, ChevronDown, Sun, Moon, Upload, Keyboard, LockKeyhole, Activity, File, MousePointer2, Hand, Undo2, Redo2, Minus, Plus, Maximize, Table2, Download, PanelRight, Ruler, Waypoints, Scan, Grid2X2, SlidersHorizontal, Layers, Eye, EyeOff, Sparkles, Crosshair, Trash2, Contrast, CircleDot, Pentagon, MoveVertical, X, Save, ScanSearch, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw, RotateCw, FlipHorizontal2, TriangleAlert, Wand2, SplitSquareVertical, Compass, AlignVerticalSpaceAround, MousePointerClick, GitCompareArrows, Columns2, Atom, Star, MoreHorizontal, Search, Pencil, ArchiveRestore } from 'lucide-react';
 
-const api = window.__API_BASE__.startsWith('__PORT_') && ['localhost', '127.0.0.1'].includes(location.hostname) ? '' : window.__API_BASE__;
+const api = !window.__API_BASE__ || window.__API_BASE__.startsWith('__PORT_') ? '' : window.__API_BASE__;   // same origin unless a deployment sets an API base
 const url = s => api + '/api/' + s;
 const post = p => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) });
 // key, label, icon, shortcut, points needed

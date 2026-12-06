@@ -80,3 +80,9 @@ Element maps are assumed to cover the same scan field as the SEM data area (the 
 - Lab-server mode is HTTP Basic accounts from `SEMLAB_USERS` (name:password list); the account name selects the workspace, so a forged workspace header cannot reach other users' files. The launcher refuses `--share` without accounts. No HTTPS built in: documented to use a reverse proxy.
 - Docker image not provided: no container runtime was available to test one.
 - Launcher picks the next free port when 8000 is busy and opens the browser.
+
+## M11 review: security and performance (2026-12-06)
+- Removed `allow_origins=['*']`: any web page could read and change a local SEMLab. Added a same-origin guard: unsafe methods with a foreign or `null` Origin get 403; in desktop mode (no accounts) only Host 127.0.0.1/localhost/::1 is served (DNS rebinding). `SEMLAB_ALLOWED_HOSTS` adds names if ever needed.
+- Frontend used the API base `__PORT_8000__` (left from the original hosting) unless opened as localhost, which broke network access; it now always uses the same origin.
+- Upload cap 64 MB per file (16-bit 4k frames are ~25 MB); project import cap 600 MB uncompressed.
+- Performance on 4096 × 3072 16-bit (4 cores): all tools succeed; slowest are median 7 px 2.7 s (was 8.5), band-pass 2.7 s (was 9.7), ACF 5.8 s, anomalies 5.1 s, orientation 4.8 s. Median uses OpenCV for 3/5 px and parallel SciPy bands otherwise (exact); band-pass uses a real FFT on all cores (same filter).

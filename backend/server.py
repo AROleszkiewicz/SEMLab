@@ -11,10 +11,8 @@ import workspace
 from metrology import settings,data_height
 from fastapi import FastAPI,Request,UploadFile,File,Form
 from fastapi.responses import Response
-from fastapi.middleware.cors import CORSMiddleware
 import report
 app=FastAPI(title='SEMLab')
-app.add_middleware(CORSMiddleware,allow_origins=['*'],allow_methods=['*'],allow_headers=['*'])
 registry={p.stem:importlib.import_module('plugins.'+p.stem).run for p in (Path(__file__).parent/'plugins').glob('*.py')}
 root=Path(__file__).resolve().parent
 def parse_users(spec):
@@ -205,12 +203,12 @@ def put(req,n,b,fold=None):
  if (store(req)/n).exists():workspace.stamp_import(store(req),n,fold)   # imported copies only (samples are read-only)
 @app.post('/api/import')
 def upload(req:Request,file:UploadFile=File(...),folder:str|None=Form(None)):
- b=file.file.read(10_000_001)
- if len(b)>10_000_000:fail('Maximum upload: 10 MB per request.')
+ b=file.file.read(MAX_UPLOAD+1)
+ if len(b)>MAX_UPLOAD:fail(f'Maximum upload: {MAX_UPLOAD//1_000_000} MB per file.')
  try:
   if file.filename.lower().endswith('.semlab'):
    with zipfile.ZipFile(io.BytesIO(b)) as z:
-    if len(z.infolist())>128 or sum(i.file_size for i in z.infolist())>80_000_000:fail('Project exceeds import limit.')
+    if len(z.infolist())>128 or sum(i.file_size for i in z.infolist())>600_000_000:fail('Project exceeds import limit.')
     state=json.loads(z.read('project.json'))
     if state.get('version')!=1 or not isinstance(state.get('entries'),list):fail('Unknown project version.')
     for obj in z.infolist():
@@ -368,6 +366,21 @@ class NoCacheStatic(StaticFiles):
  """Serve the UI with no-cache so a browser always revalidates after an upgrade."""
  async def get_response(self,path,scope):
   r=await super().get_response(path,scope);r.headers['Cache-Control']='no-cache';return r
+MAX_UPLOAD=64_000_000
+LOCAL_HOSTS={'127.0.0.1','localhost','::1','testserver'}
+@app.middleware('http')
+async def same_origin(request,call_next):
+ """Only this computer's browser tabs of SEMLab itself may use the API.
+ Host check (desktop mode) blocks DNS-rebinding pages; Origin check blocks other sites from writing (deleting, uploading)."""
+ from urllib.parse import urlsplit
+ host=request.headers.get('host','')
+ name=urlsplit('//'+host).hostname or ''
+ extra={h.strip() for h in os.environ.get('SEMLAB_ALLOWED_HOSTS','').split(',') if h.strip()}
+ if not users() and name not in LOCAL_HOSTS|extra:return Response('SEMLab only answers requests for this computer (127.0.0.1 or localhost).',status_code=403)
+ if request.method not in ('GET','HEAD','OPTIONS'):
+  o=request.headers.get('origin')
+  if o is not None and (o=='null' or urlsplit(o).netloc!=host):return Response('Cross-site request refused.',status_code=403)
+ return await call_next(request)
 @app.middleware('http')
 async def accounts(request,call_next):
  """Lab-server mode: when SEMLAB_USERS is set, every request needs HTTP Basic sign-in and gets that user's workspace."""

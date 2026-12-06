@@ -17,6 +17,10 @@ const post=(t,b)=>fetch('/api/tool/'+t,{method:'POST',headers:{'content-type':'a
 const img16='Group_2_16.tif';
 const fx=n=>fetch('/api/files').then(r=>r.json()).then(fs=>fs.find(f=>f.name===n));
 const changes=[
+ {v:'1.0',title:'Security and speed review',
+  why:'Other websites open in your browser can no longer use SEMLab in the background: the API refuses cross-site writes and, on this computer, any request not addressed to 127.0.0.1/localhost (blocks DNS-rebinding pages); the open CORS setting was removed. The app now also works when opened by network address (it used to need localhost). Uploads up to 64 MB per file (was 10 MB) for large 16-bit frames. On a 4096 × 3072 16-bit image every tool finishes; median filtering and FFT band-pass are about 3–4× faster (2.7 s each).',
+  where:'Nothing to do: it applies everywhere.',
+  check:async()=>{const r=await fetch('/api/project');const cors=r.headers.get('access-control-allow-origin');if(cors)throw new Error('CORS still open: '+cors);return 'no CORS header; same-origin requests work'}},
  {v:'1.0',title:'Keyboard and accessibility',
   why:'An automated WCAG 2 AA audit (axe-core) of the workspace, Profiles, Export and Organise screens now passes in both themes: contrast of selected items, primary and warning buttons fixed, page language set, every select labelled. The shortcut sheet (press ?) is generated from the tool list so it is always complete, and adds / (search images) and , / . (previous / next image). Every results tab and inspector tab was checked at 1366×768 and 1920×1080, including empty states.',
   where:'In the app: press ? for the shortcut sheet; / to search; , and . to step through images; Tab shows a focus ring.',
