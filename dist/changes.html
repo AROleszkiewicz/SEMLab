@@ -17,6 +17,11 @@ const post=(t,b)=>fetch('/api/tool/'+t,{method:'POST',headers:{'content-type':'a
 const img16='Group_2_16.tif';
 const fx=n=>fetch('/api/files').then(r=>r.json()).then(fs=>fs.find(f=>f.name===n));
 const changes=[
+ {v:'0.8',title:'Drift / align against a reference image',
+  why:'Registers this image to another of the same size and magnification by phase correlation: drift in x and y (physical units, sub-pixel) with a confidence, and a difference layer (red brighter, blue darker) or the aligned reference to blend with the opacity slider. Translation only.',
+  where:'In the app: Drift / align (J), pick the reference, Register to reference.',
+  check:async()=>{const a=await post('drift',{image:'Group_2_18-1.tif',reference:'Group_2_18.tif'}).catch(()=>null);const b=await post('drift',{image:'Group_2_11_120_2.tif',reference:img});
+   return (a?`18-1 vs 18 (same scene saved twice): ${a.dx_px} / ${a.dy_px} px; `:'')+`11_120_2 vs 10_120_1: x ${(b.dx/1000).toFixed(3)} µm, y ${(b.dy/1000).toFixed(3)} µm (response ${b.response}, ${b.confidence})`}},
  {v:'0.8',title:'Polyline and radial profiles',
   why:'Line profile (L) now has three paths: straight line, polyline (distance along the path; finish with Enter) and radial average around a centre (rings, holes, particles). All are kept in the Profiles tab and can be fitted, overlaid and exported like straight profiles.',
   where:'In the app: Line profile (L) > Profile path.',

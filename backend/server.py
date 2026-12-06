@@ -153,7 +153,10 @@ def upload(req:Request,file:UploadFile=File(...)):
 @app.post('/api/tool/{name}')
 def tool(name:str,p:dict,req:Request):
  if name not in registry:fail('Unknown analysis tool.')
- a,v,m=load(req,p['image'])
+ a,v,m=load(req,p['image']);p.pop('_ref',None)
+ if p.get('reference'):
+  if not isinstance(p['reference'],str) or p['reference'] not in files(req):fail('The reference image is not in the workspace.')
+  p['_ref']=load(req,p['reference'])
  if p.get('design'):
   l,u=drawing(raw(req,p['design']));chosen=[n for n in (p.get('layers') or pattern_layers(l)) if n in l]
   if not chosen or not u:fail('Select at least one DXF layer with closed shapes and declared drawing units.')

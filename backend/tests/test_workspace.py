@@ -143,3 +143,20 @@ def test_image_export_burns_in_scale_bar_and_layers(client):
     r = client.post('/api/export/image', json={'image': 'zeiss.tif', 'entries': [], 'layers': False, 'crop_bar': False, 'format': 'tif'})
     assert r.headers['content-type'] == 'image/tiff'
     assert client.post('/api/export/image', json={'image': 'missing.tif'}).status_code in (404, 422)
+
+
+def test_drift_tool_against_a_reference(client):
+    upload(client, 'zeiss.tif')
+    upload(client, 'tescan.tif')
+    from conftest import SAMPLES
+    upload(client, 'Group_2_18.tif', (SAMPLES / 'Group_2_18.tif').read_bytes())
+    upload(client, 'Group_2_18-1.tif', (SAMPLES / 'Group_2_18-1.tif').read_bytes())      # same scene, saved twice
+    r = client.post('/api/tool/drift', json={'image': 'Group_2_18-1.tif', 'reference': 'Group_2_18.tif'})
+    assert r.status_code == 200, r.text
+    j = r.json()
+    assert abs(j['dx_px']) < 0.1 and abs(j['dy_px']) < 0.1 and j['kind'] == 'drift' and j['overlay'].startswith('data:image/png')
+    assert j['confidence'] == 'high'
+    bad = client.post('/api/tool/drift', json={'image': 'zeiss.tif', 'reference': 'tescan.tif'})
+    assert bad.status_code == 422 and 'Pixel sizes differ' in bad.json()['detail']
+    assert client.post('/api/tool/drift', json={'image': 'zeiss.tif', 'reference': 'nope.tif'}).status_code == 422
+    assert client.post('/api/tool/drift', json={'image': 'zeiss.tif', '_ref': [1, 2, 3]}).status_code == 422

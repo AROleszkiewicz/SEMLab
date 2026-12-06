@@ -50,9 +50,9 @@ Picked from the tools SEM users reach for most in ImageJ/Fiji and Gwyddion (see 
 - [x] Multi-point counting tool with categories (ImageJ Cell Counter)
 - [x] Scale bar and annotation burn-in on exported PNG/TIFF copies (never the original)
 - [ ] Crop and rotate as views
-- [ ] Stack and montage view for image series: synchronized zoom/pan, side-by-side, difference image, drift registration
+- [x] Drift registration against a reference with difference / aligned-reference layers
+- [ ] Side-by-side montage view with synchronized zoom/pan
 - [x] Line edge/width roughness (LER/LWR, 3σ) along lines for lithography
-- [ ] Macro-style recorder: replay the analysis steps of one image on others (feeds M7 batch)
 
 ## M6 EDS overlays (0.8)
 - [ ] Import element maps (grayscale or RGB TIFF/PNG), assign colour, opacity and threshold, registered to the SEM field of view
@@ -60,6 +60,7 @@ Picked from the tools SEM users reach for most in ImageJ/Fiji and Gwyddion (see 
 
 ## M7 Batch work (0.8)
 - [ ] Batch run of one tool over selected images with a summary table and CSV
+- [ ] Recorder: replay the analysis steps of one image on other images (moved from M5b)
 - [ ] Batch comparison grouped by magnification (exists) checked against fixtures
 
 ## M8 Reports (0.8)
