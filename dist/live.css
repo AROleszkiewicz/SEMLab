@@ -79,3 +79,9 @@ article:has(.specwrap),article:has(.partpanel){width:min(620px,100%)}
 .greyhist text{font:9px monospace;fill:var(--muted)}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .mini.stats td{padding:3px 6px;font-size:11px}.mini.stats td:nth-child(odd){color:var(--muted)}
+.xyplot{width:100%;height:auto;margin:8px 0;background:var(--raised);border-radius:6px}
+.xyplot .grid{stroke:var(--border);stroke-width:1}.xyplot .tick,.xyplot .axis{font:10px monospace;fill:var(--muted)}
+.xyplot .line{fill:none;stroke:var(--lime);stroke-width:2}.xyplot .bar{fill:var(--lime);opacity:.85}.xyplot .mark{stroke:#f47230;stroke-width:1.5;stroke-dasharray:4 3}
+.xyplot .hover circle{fill:var(--lime)}.xyplot .hover text{font:11px monospace;fill:var(--fg)}
+b.v{color:var(--fg)}
+.acfimg .spectrum{width:min(260px,100%);image-rendering:pixelated}

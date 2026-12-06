@@ -43,9 +43,10 @@ Picked from the tools SEM users reach for most in ImageJ/Fiji and Gwyddion (see 
 - [x] Filters as non-destructive layers: Gaussian, median, unsharp mask, CLAHE, rolling-ball / plane background subtraction, FFT band-pass and periodic-noise (notch) removal
 - [x] Threshold tool with live preview (Otsu, Li, triangle, manual), morphology (open/close/fill holes), binary mask as a layer; mask reused by particles and ROI stats
 - [x] Histogram and intensity statistics for the image or ROI (ImageJ Analyze > Histogram/Measure)
-- [ ] Plot profile along polylines and arcs; radial profile and radial-averaged PSD (Gwyddion)
-- [ ] 2D autocorrelation with correlation length and lattice period (Gwyddion ACF)
-- [ ] Angle distribution / orientation (OrientationJ-style structure tensor) for fibres and lines
+- [x] Radial-averaged PSD (Gwyddion)
+- [ ] Plot profile along polylines; radial (azimuthal-average) profile around a point
+- [x] 2D autocorrelation with correlation length and lattice period (Gwyddion ACF)
+- [x] Angle distribution / orientation (OrientationJ-style structure tensor) for fibres and lines
 - [ ] Multi-point counting tool with categories (ImageJ Cell Counter)
 - [ ] Scale bar and annotation burn-in on exported PNG/TIFF copies (never the original); crop and rotate as views
 - [ ] Stack and montage view for image series: synchronized zoom/pan, side-by-side, difference image, drift registration

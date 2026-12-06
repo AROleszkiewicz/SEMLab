@@ -33,3 +33,6 @@ Filters are display layers only (8-bit PNG scaled 0.5–99.5 %); measurements al
 
 ## 2026-12-06 Threshold tool
 Thresholds act on display grey levels (0–255), the same scale as Particles, so "Use for particles" passes the value unchanged; Particles still applies its own smoothing (σ, default 1 px), so counts can differ slightly from the raw mask. The "mask reused by ROI stats" part of the roadmap item is covered by ROI intensity statistics plus mask area fraction for now; a mask-restricted ROI is left for the review pass. Live preview re-runs the tool 250 ms after a setting changes, once a first threshold exists for the image.
+
+## 2026-12-06 Texture tools
+PSD normalised so its mean over bins equals the variance (Hann window power corrected); density = that × pixel area. The PSD "dominant period" is flagged when the strongest ring is one of the two lowest (red-noise images such as sparse features on a flat background). ACF is unbiased (divided by overlap count), shown to ±¼ of the image; the lattice vector is the nearest near-maximum (≥99.5 % of the 5×5 local max, > 0.2) outside the ACF > 0.5 lobe around zero, so flat ridges of gratings give the perpendicular repeat. Orientation uses scikit-image structure_tensor with display y up; line direction = gradient + 90°, 0–180° CCW.

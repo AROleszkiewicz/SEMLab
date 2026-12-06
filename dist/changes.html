@@ -17,6 +17,12 @@ const post=(t,b)=>fetch('/api/tool/'+t,{method:'POST',headers:{'content-type':'a
 const img16='Group_2_16.tif';
 const fx=n=>fetch('/api/files').then(r=>r.json()).then(fs=>fs.find(f=>f.name===n));
 const changes=[
+ {v:'0.8',title:'Texture: radial PSD, 2D autocorrelation, orientation (Gwyddion / OrientationJ style)',
+  why:'Radial power spectrum with dominant spacing (flags images without one), autocorrelation with correlation length (1/e) and lattice repeat vector, and structure-tensor orientation with coherency, a direction histogram and a colour-coded direction layer. All exclude the info bar and use physical units.',
+  where:'In the app: Texture (Y), pick PSD, ACF or Orientation, Run. Try it on a grating such as the jeol.tif fixture.',
+  check:async()=>{const a=await post('psd',{image:img16}),b=await post('acf',{image:img}),c=await post('orientation',{image:img});
+   if(!(a.k.length===a.psd.length&&b.acf_radial[0]>.999&&c.histogram.counts.length===180))throw new Error('unexpected shapes');
+   return `${img16}: PSD rms ${a.rms}; ${img}: correlation length ${(b.value/1000).toFixed(3)} µm${b.lattice?`, repeat ${(b.lattice.length/1000).toFixed(3)} µm at ${b.lattice.angle}°`:''}; orientation ${c.value}° (coherency ${c.coherency})`}},
  {v:'0.7',title:'Threshold, mask clean-up and grey-level histogram',
   why:'Automatic (Otsu, Li, triangle, Yen, mean) or manual threshold with live preview, opening/closing, fill holes and a minimum region size. Shows the mask as a layer, the histogram with the threshold, area fraction and image statistics (info bar excluded). The threshold can be sent to Particles.',
   where:'In the app: Threshold (H), Show threshold; change the method or click the histogram and the mask updates.',
