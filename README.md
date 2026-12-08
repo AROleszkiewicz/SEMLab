@@ -39,5 +39,8 @@ Single grayscale TIFF planes (8/16-bit, float); multi-frame stacks are not opene
 ## Get it
 Source and releases: https://github.com/AROleszkiewicz/SEMLab. The Windows package (`SEMLab-<version>-windows.zip`) is attached to each [release](https://github.com/AROleszkiewicz/SEMLab/releases).
 
+## Example data
+[examples/](examples/) holds an EBL design (DXF, layers 11 and 12) to try the design comparison with.
+
 ## License
 MIT, see [LICENSE](LICENSE). The bundled DejaVu fonts in `backend/fonts/` keep their own free license ([DejaVu-LICENSE.txt](backend/fonts/DejaVu-LICENSE.txt)).

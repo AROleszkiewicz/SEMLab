@@ -3,6 +3,7 @@
 Each entry: date, decision, reason. Newest last.
 
 - 2026-12-06 · **No GitHub repository.** History is a local git repository inside the source tree and ships in every release zip (`SEMLab-source-<version>.zip`). Sample images in `backend/samples/` are the user's data: they ship in the zip but are not committed.
+- 2026-12-08 · **Public GitHub repository, MIT.** Code lives at https://github.com/AROleszkiewicz/SEMLab. Only the EBL design is published, trimmed to layers 11 and 12 (`examples/`); the SEM images in `backend/samples/` stay out of the repository.
 - 2026-12-06 · **Lint scope.** Ruff runs correctness rules only (F, E9, B006). The existing code uses a compact several-statements-per-line style; reformatting it would bury real changes in the history.
 - 2026-12-06 · **`make check`** = ruff + esbuild bundle + pytest. The Playwright flow test (`make qa`) needs a browser and a running server, so it runs before each release, not on every commit.
 - 2026-12-06 · **sem-meta not used.** Version 0.1.1 depends on Tesseract OCR and pymysql and does not document which vendors it reads. Vendor readers are written on top of tifffile (which already parses Zeiss CZ_SEM and FEI/Thermo tags) and small INI / key-value parsers, one module per vendor.
