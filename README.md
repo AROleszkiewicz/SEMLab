@@ -35,3 +35,9 @@ Uncertainties are 1σ fit or measurement errors; pixel-size calibration and SEM 
 
 ## Scope and limits
 Single grayscale TIFF planes (8/16-bit, float); multi-frame stacks are not opened. DXF closed shapes (polylines, circles); block references are not expanded. Anomaly causes are a rule-based assistant with cited priors, not a trained diagnostic model. Lab-server mode has no HTTPS of its own (use a reverse proxy).
+
+## Get it
+Source and releases: https://github.com/AROleszkiewicz/SEMLab. The Windows package (`SEMLab-<version>-windows.zip`) is attached to each [release](https://github.com/AROleszkiewicz/SEMLab/releases).
+
+## License
+MIT, see [LICENSE](LICENSE). The bundled DejaVu fonts in `backend/fonts/` keep their own free license ([DejaVu-LICENSE.txt](backend/fonts/DejaVu-LICENSE.txt)).

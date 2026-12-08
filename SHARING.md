@@ -6,7 +6,7 @@ Four ways to share, from simplest to most central.
 Results > Export > **Save whole project** writes one `.semlab` file. It holds the original images (byte for byte), every measurement layer, calibrations, folders, tags and notes. A colleague imports it with **Import files** and sees exactly what you saw. PDF and CSV exports are for people who do not run SEMLab.
 
 ## 2. Give a colleague their own copy (Windows, no installation)
-Send `SEMLab-<version>-windows.zip` (about 170 MB). It contains its own Python, so nothing needs installing and no admin rights are needed.
+Send `SEMLab-<version>-windows.zip` (about 170 MB), or a link to it on the [GitHub releases page](https://github.com/AROleszkiewicz/SEMLab/releases). It contains its own Python, so nothing needs installing and no admin rights are needed.
 1. Unzip it anywhere (not inside the zip viewer).
 2. Double-click **SEMLab.bat**. The browser opens SEMLab at `http://127.0.0.1:8000`.
 3. The first time, Windows SmartScreen may say "Windows protected your PC": More info > Run anyway.
@@ -14,7 +14,7 @@ Send `SEMLab-<version>-windows.zip` (about 170 MB). It contains its own Python, 
 Build it with `python tools/build_windows.py --version 1.0` (needs internet access to nuget.org and PyPI; runs on any OS).
 
 ## 3. macOS, Linux, or Windows with Python installed
-Unzip the source and run `./start-semlab.sh` (macOS/Linux) or `start-semlab.bat` (Windows). The first start creates `.venv` and installs the requirements (Python 3.10 or newer); later starts take a few seconds.
+Clone or download the source from https://github.com/AROleszkiewicz/SEMLab (or unzip a source zip) and run `./start-semlab.sh` (macOS/Linux) or `start-semlab.bat` (Windows). The first start creates `.venv` and installs the requirements (Python 3.10 or newer); later starts take a few seconds.
 
 ## 4. One lab server for everyone
 Run SEMLab on one computer and let colleagues open it in their browser.

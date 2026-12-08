@@ -3,3 +3,6 @@ __pycache__/
 backend/storage/
 backend/samples/
 backend/cache/
+.venv/
+*.zip
+.DS_Store
