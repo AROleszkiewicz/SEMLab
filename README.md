@@ -1,11 +1,20 @@
 # Nanoveris Studio (SEMLab)
 
-See [Mac preview, TEM colloids and scientific roadmap](NANOVERIS.md). An open-source analysis workspace for SEM, TEM and AFM images: a Gwyddion/ImageJ-style toolset with
-physical units from the instrument calibration, design (DXF) comparison, anomaly screening and reports. It runs on your
-computer in the browser (FastAPI backend, React front end). **Original files are never modified**: SEMLab works on copies.
-A fresh copy opens with synthetic demo images whose true sizes are known (`backend/demo/truth.json`).
+An open-source measurement workspace for SEM, TEM and AFM images. It runs on your own computer, reads the instrument calibration, keeps physical units next to every value and records how each number was produced. **Original files are never modified.**
 
-## 2.0 research beta
+| For | Start here |
+|---|---|
+| A first measurement | [Laboratory manual](docs/MANUAL.md) |
+| What has been tested, on which data | [Validation and limits](VALIDATION.md) |
+| Modes for colloidal nanocrystals, oxide films, 2D materials and devices | [Microscopy modes](MICROSCOPY_MODES.md) |
+| How it compares with ImageJ, Gwyddion and commercial packages | [Positioning](docs/POSITIONING.md) |
+| Brand, Mac preview and roadmap | [Nanoveris overview](NANOVERIS.md) |
+
+**Status: research preview.** On held-out public micrographs the default particle detector reaches an object F1 of 0.72 (gold nanoparticles in TEM) and 0.52 (mixed literature panels); outlines must be reviewed, and the review desk is built for that. Nothing has been validated on your instrument until you do it.
+
+The app is a FastAPI backend with a React front end, and opens with synthetic demo images whose true sizes are known (`backend/demo/truth.json`).
+
+## Install the research beta
 For Windows x64, use **SEMLab-Setup.exe** from a passing [Windows build](https://github.com/AROleszkiewicz/SEMLab/actions/workflows/check.yml). Sign in to GitHub, choose the run, download SEMLab-Setup from Artifacts and extract it. This is an unsigned test build, not a public release. Start it from the desktop or Start menu. Open a TIFF with Ctrl+O or Windows **Open with → SEMLab**. No Python, command window or external browser is needed.
 
 Press **W** and select **SEM**, **TEM** or **AFM**. See the [three worked examples](MICROSCOPY_MODES.md), [workbench instructions](USER_GUIDE.md#10-sem-workbench-w), [validation limits](VALIDATION.md) and [remaining work](ROADMAP.md). Always check calibration, reference standards and masks before interpreting a measurement. This build does not certify materials or implement all vendor formats.
@@ -65,6 +74,9 @@ Source and releases: https://github.com/AROleszkiewicz/SEMLab. The Windows packa
 
 ## Example data
 [examples/](examples/) holds an EBL design (DXF, layers 11 and 12) to try the design comparison with.
+
+## Cite
+See [CITATION.cff](CITATION.cff). A draft software paper is in [paper/](paper/paper.md).
 
 ## License
 MIT, see [LICENSE](LICENSE). The bundled DejaVu fonts in `backend/fonts/` keep their own free license ([DejaVu-LICENSE.txt](backend/fonts/DejaVu-LICENSE.txt)).

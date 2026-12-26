@@ -50,7 +50,7 @@ function Plot({rows,keys,x,title}){
   return <figure className="wgraph"><figcaption>{title}</figcaption>
     <svg viewBox="0 0 500 160" role="img" aria-label={title}>
       <path d="M54 12V132H488" stroke="currentColor" opacity=".5" fill="none"/>
-      {[min,max].map((n,i)=><text key={i} x="49" y={i?16:132} textAnchor="end">{+n.toPrecision(3)}</text>)}
+      {[min,max].map((n,i)=><text key={i} x="49" y={i?16:132} textAnchor="end">{n&&(Math.abs(n)>=1e5||Math.abs(n)<1e-3)?n.toExponential(1).replace('e+','e'):+n.toPrecision(3)}</text>)}
       <text x="54" y="149">{+lo.toPrecision(4)}</text><text x="488" y="149" textAnchor="end">{+hi.toPrecision(4)}</text>
       {keys.map((k,i)=><polyline key={k} stroke={colors[i]} fill="none" strokeWidth="1.6" points={data.map(r=>[54+434*(r[x]-lo)/(hi-lo||1),132-120*(r[k]-min)/(max-min||1)].join(',')).join(' ')}/>)}
     </svg>{keys.map((k,i)=><small key={k}><b style={{color:colors[i]}}>● </b>{k.replaceAll('_',' ')} </small>)}</figure>;

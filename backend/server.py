@@ -15,7 +15,7 @@ from metrology import settings,data_height
 from fastapi import FastAPI,Request,UploadFile,File,Form
 from fastapi.responses import Response
 import report
-app=FastAPI(title='SEMLab',version='2.0.0-beta.1')
+app=FastAPI(title='SEMLab',version='2.1.0-beta.1')
 registry={p.stem:importlib.import_module('plugins.'+p.stem).run for p in (Path(__file__).parent/'plugins').glob('*.py')}
 root=Path(__file__).resolve().parent
 def parse_users(spec):
@@ -524,7 +524,7 @@ def run_tool(name,p,req):
   if processing:
    r['method']=(r.get('method') or '')+' Derived image: '+processing
   if 'spectrum' in original:original['spectrum']=hashlib.sha256(str(original['spectrum']).encode()).hexdigest()
-  r['provenance']=dict(software='SEMLab '+app.version,plugin=name,inputs=inputs,params=original,
+  r['provenance']=dict(software='Nanoveris Studio '+app.version,plugin=name,inputs=inputs,params=original,
    pixel_nm=m.get('pixel'),calibration=m.get('source'),utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),
    user=getattr(getattr(req,'state',None),'user',None) or 'local')
   body=json.dumps(original,sort_keys=True,default=str)

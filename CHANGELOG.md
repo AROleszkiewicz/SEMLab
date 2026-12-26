@@ -1,4 +1,16 @@
-# SEMLab changelog
+# Nanoveris Studio (SEMLab) changelog
+
+## 2.1.0 research preview
+- **Public validation.** `tools/validate_public.py` scores the particle detectors on two held-out public sets. The 2.0 detectors scored F1 0.19 to 0.44 on real micrographs; see [VALIDATION.md](VALIDATION.md).
+- **Detection rebuilt.** Threshold detector with background flattening, scale-bar removal and a speck filter. Touching particles are divided by a relative-depth watershed. Forest v2 is trained on public micrographs with separate core and rim classes. New interface default: flattened threshold with splitting and a 20% speck filter. Saved 2.0 recipes replay with their original detector.
+- **Statistics.** Shape classes (cube, sphere, faceted, rod), field-bootstrap 95% intervals for D50 and CV.
+- **Review desk.** Reject, cut and join outlines; edits are stored with the measurement and replayed.
+- **Group workflows.** TEM assembly order and phase matching; AFM step terraces, miscut and flake layers; domain patterns for MFM, PFM and Lorentz TEM; device geometry for transport with propagated uncertainty.
+- **Native files.** Gatan DM3/DM4 and Gwyddion `.gwy` open directly with calibration, cross-checked against independent readers.
+- **Audit trail.** Hash-chained log of every analysis and import, with verification and export.
+- **Campaigns.** `tools/tem_series.py` takes a synthesis manifest, resumes stopped runs and plots D50 against a reaction condition.
+- **Fixed.** Assembly order no longer reports a dilute random field as ordered. Large axis values no longer clip in plots.
+- Documentation: [laboratory manual](docs/MANUAL.md), [positioning and comparison](docs/POSITIONING.md), draft software paper, citation file and a project page in `docs/`.
 
 ## 2.0.0 beta 1
 - Windows installer with desktop window, per-user data, TIFF opening, optional release checks and an installed-app test.

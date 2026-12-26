@@ -4,6 +4,8 @@ from core import *
 from scipy.spatial import Delaunay, cKDTree
 from plugins import colloids
 
+ORDERED = 0.5  # mean |psi| above which a field is named square or hexagonal; dilute random fields score 0.2 to 0.4
+
 
 def run(a, v, m, p):
     found = colloids.run(a, v, m, {**{k: x for k, x in p.items() if k != "_fields"}, "exclude_edge": False})
@@ -38,7 +40,7 @@ def run(a, v, m, p):
         z = np.zeros(n, complex)
         np.add.at(z, pairs[:, 0], np.exp(1j * fold * theta))
         np.add.at(z, pairs[:, 1], np.exp(1j * fold * (theta + np.pi)))
-        psi[fold] = np.abs(z) / np.maximum(coord, 1)
+        psi[fold] = np.abs(z) / np.maximum(coord, fold)  # a site with missing neighbours cannot score as ordered
     for r, c, p4, p6, d, g, keep in zip(rows, coord, psi[4], psi[6], nn, gap, inner):
         r.update(neighbours=int(c), psi4=float(p4), psi6=float(p6), nearest_centre=float(d), nearest_gap=float(g), interior=bool(keep))
     # Pair correlation with the translation edge correction for a rectangular window.
@@ -53,7 +55,7 @@ def run(a, v, m, p):
     g_r = 2 * sums / (density**2 * ring)
     curve = [dict(r=float((bins[i] + bins[i + 1]) / 2), g=float(g_r[i])) for i in range(len(g_r))]
     p4, p6 = float(psi[4][inner].mean()), float(psi[6][inner].mean())
-    kind = "square" if p4 > max(p6, 0.5) else "hexagonal" if p6 > max(p4, 0.5) else "no dominant order"
+    kind = "square" if p4 > max(p6, ORDERED) else "hexagonal" if p6 > max(p4, ORDERED) else "no dominant order"
     stats = [
         result("Median nearest-centre distance", spacing, unit),
         result("Nearest-centre CV", 100 * float(nn[inner].std() / nn[inner].mean()), "%"),
@@ -78,8 +80,8 @@ def run(a, v, m, p):
         stats=stats,
         overlay=found["overlay"],
         model=found["model"],
-        method="Delaunay neighbours closer than 1.4 median nearest-centre distances. |ψn| is the modulus of the mean of exp(i·n·θ) over a particle's bonds: 1 for a perfect n-fold site, "
-        "about 0.3 to 0.4 for random packing with few neighbours. Particles within 1.5 spacings of the frame act as neighbours only. "
+        method="Delaunay neighbours closer than 1.4 median nearest-centre distances. |ψn| is the modulus of the sum of exp(i·n·θ) over a particle's bonds divided by the larger of its bond count and n: 1 for a perfect n-fold site, "
+        "below 1 where neighbours are missing, about 0.2 to 0.4 for dilute or random fields. A field is named square or hexagonal only above a mean of 0.5. Particles within 1.5 spacings of the frame act as neighbours only. "
         "The surface gap subtracts equivalent-circle radii, so it underestimates the face-to-face gap of aligned cubes by up to 13% of the edge: for cubes use centre distance minus the short box side. "
         "g(r) uses the translation edge correction. Detection errors (merged or missed particles) lower every order metric: check the outlines first.",
     )

@@ -1,4 +1,4 @@
-# SEMLab roadmap
+# Nanoveris Studio (SEMLab) roadmap
 
 SEMLab is an open-source, Gwyddion-style workspace for scanning electron microscopy: imaging, lithography, materials, particles, thin films, cross-sections and EDS overlays.
 
@@ -133,7 +133,28 @@ Implemented parts of the following gates, not completion of the gates:
 - TEM/AFM: [implemented subset and proposed extensions](MICROSCOPY_MODES.md).
 - Separate [Python extras](PYTHON_TOOLS.md): installable wheel, optional ONNX contract, prealigned stage mosaics, OME-Zarr export, local replay and review logging. Real model evaluation, global position refinement, in-app pyramid viewing and secure institutional integrations remain outstanding.
 
-## Remaining milestones before 2.0
+## 2.1 research preview coverage
+
+Done in this build ([details](CHANGELOG.md), [evidence](VALIDATION.md)):
+
+- Public held-out validation of particle detection with a repeatable tool. Detection rebuilt after the 2.0 detectors failed on real micrographs.
+- Review desk with recorded, replayed edits. Hash-chained audit trail. Native DM3, DM4 and `.gwy` import.
+- Group workflows: assembly order, phase match, step terraces and flake layers, domain pattern, device geometry for transport.
+- Campaign runner with manifest, resume and trend plot. Laboratory manual, citation file, draft software paper, project page.
+
+## Required before routine laboratory use
+
+| Gate | Why it cannot be closed from here | Who closes it |
+|---|---|---|
+| Validation on each lab's own instrument | Needs annotated images from that microscope and sample type. Public sets are other materials and microscopes. | The lab, with `tools/validate_public.py` as the template |
+| Pixel-size check per instrument | Needs a certified standard on the real microscope | Instrument responsible |
+| Signed Windows and notarized macOS installers | Needs paid certificates issued to a named publisher | Project owner |
+| Remaining vendor formats (EMD, SER, Bruker, Asylum, Park) | Each needs sample files and a comparison with vendor software | Project, with files from users |
+| Deep-learning detector option | A network such as Cellpose or StarDist through the existing ONNX path needs weights with a licence that allows redistribution and its own held-out test | Project |
+| Independent user test | A colleague installs, completes a reference task and exports without help | First pilot lab |
+| First tagged release with DOI | Publishing is the owner's decision | Project owner |
+
+## Remaining milestones
 | Milestone | Workflow and acceptance gate |
 |---|---|
 | M15 Metrology | Measure two-axis grating standards, persistent instrument profiles, CD threshold sensitivity and scan distortion. Verify known pitch and injected uncertainty terms across settings; benchmark line PSD across noise and pixel scales. |

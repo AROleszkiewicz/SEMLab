@@ -1,8 +1,11 @@
 """Group-specific modes on synthetic references with known answers."""
 
+from pathlib import Path
+
 import cv2
 import numpy as np
 import pytest
+import tifffile
 from fastapi import HTTPException
 from plugins import assembly, colloids, domains, phases, terraces, transport
 
@@ -115,6 +118,13 @@ def test_assembly_order(kind, high, low):
     assert stat(r, "Median nearest-centre distance") == pytest.approx(15, rel=0.02)
     assert ("square" if kind == "square" else "hexagonal") in r["name"]
     assert stat(r, "Median surface gap, ECD based") == pytest.approx(15 - (21 * 0.5 * (2 / np.sqrt(np.pi)) if kind == "square" else 10.5), abs=0.6)
+
+
+def test_dilute_random_field_is_not_called_ordered():
+    """Few random bonds once scored as square order; a dispersed drop-cast field has none."""
+    a = tifffile.imread(Path(__file__).resolve().parents[1] / "demo" / "TEM_colloids_01.tif")
+    r = assembly.run(a, a.astype(float), dict(M, pixel=0.4), dict(detector="otsu", split=True, speck_pct=20))
+    assert "no dominant order" in r["name"] and r["value"] < 0.5
 
 
 def shapes():

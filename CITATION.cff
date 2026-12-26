@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use Nanoveris Studio in your work, please cite it as below and state the version or commit."
+title: "Nanoveris Studio: a measurement workspace for SEM, TEM and AFM images"
+type: software
+authors:
+  - family-names: Oleszkiewicz
+    given-names: Aurelia
+version: 2.1.0-beta.1
+date-released: "2026-12-26"
+license: MIT
+repository-code: "https://github.com/AROleszkiewicz/SEMLab"
+abstract: >-
+  Nanoveris Studio measures calibrated quantities on scanning electron, transmission electron and atomic force
+  microscope images: critical dimensions against a design, nanocrystal size and shape distributions with reviewer
+  corrections, superlattice order, phase candidates from lattice spacings, step terraces, flake layers and domain
+  patterns. Every result carries its settings, input hash and an audit entry.
+keywords:
+  - electron microscopy
+  - atomic force microscopy
+  - image analysis
+  - nanocrystals
+  - metrology
+  - research software

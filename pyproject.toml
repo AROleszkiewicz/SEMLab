@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "semlab-microscopy"
-version = "2.0.0b1"
+version = "2.1.0b1"
 description = "Local SEM, TEM and AFM measurement tools"
 readme = "README.md"
 license = "MIT"

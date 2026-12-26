@@ -1,4 +1,81 @@
-# SEMLab 1.2 validation and limits
+# Nanoveris Studio validation and limits
+
+Nanoveris Studio is a research preview. This page states what has been measured, on which data, and what has not. Read it before reporting a number.
+
+## Public micrographs: particle detection
+
+Two public, hand-annotated sets were held out. Neither was used to choose a threshold or train a model. Settings were tuned only on the EMPS development split and on simulated fields. Repeat with `python tools/validate_public.py --data <folder> --out validation/public.json` (the tool downloads the data to the folder you choose; nothing is bundled).
+
+| Set | What it is | Licence |
+|---|---|---|
+| Gold TEM | 24 experimental bright-field TEM fields of gold nanoparticles with manual instance outlines, 1,109 objects. [PSDI record](https://data-collections.psdi.ac.uk/records/sgvf0-j3g53) by Stewart and Da Silva De Sa; images credited to the Cronin group ([Nature Communications 2020](https://doi.org/10.1038/s41467-020-16501-4)). | CC BY 4.0 |
+| EMPS test | 99 panels from published electron micrographs of many materials, magnifications and microscopes, 2,534 objects. [EMPS](https://github.com/by256/emps), Yildirim and Cole, [J. Chem. Inf. Model. 2021](https://doi.org/10.1021/acs.jcim.0c01455). | MIT |
+
+An object counts as found when its outline overlaps one annotated object with intersection over union above 0.5. Mask IoU compares all foreground pixels. ECD bias is the median signed error of the equivalent-circle diameter of matched objects. Field D50 error is the median absolute error of the per-field median diameter, which is what a synthesis table reports.
+
+| Set | Detector | F1 | Recall | Precision | Mask IoU | Matched ECD bias | Field D50 error |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Gold TEM | Threshold, 2.0 beta | 0.435 | 0.369 | 0.530 | 0.908 | -1.4% | 15.6% |
+| | Forest v1, 2.0 beta (trained on simulations) | 0.192 | 0.289 | 0.143 | 0.899 | -0.1% | 96.5% |
+| | Threshold, flattened background | 0.486 | 0.365 | 0.727 | 0.906 | -1.5% | 4.0% |
+| | **Threshold, flattened background, split (default)** | **0.722** | 0.658 | 0.799 | 0.909 | -1.3% | 4.4% |
+| | Forest v2 (trained on EMPS training split) | 0.765 | 0.713 | 0.824 | 0.836 | +5.3% | 7.8% |
+| | Forest v2, split | 0.808 | 0.856 | 0.766 | 0.834 | +5.2% | 5.8% |
+| EMPS test | Threshold, 2.0 beta | 0.438 | 0.442 | 0.434 | 0.618 | -9.2% | 48.2% |
+| | Forest v1, 2.0 beta | 0.333 | 0.455 | 0.263 | 0.570 | -6.9% | 66.7% |
+| | Threshold, flattened background | 0.475 | 0.391 | 0.606 | 0.617 | -10.1% | 21.2% |
+| | **Threshold, flattened background, split (default)** | **0.524** | 0.512 | 0.536 | 0.617 | -8.5% | 13.6% |
+| | Forest v2 | 0.402 | 0.514 | 0.331 | 0.680 | +0.0% | 20.7% |
+| | Forest v2, split | 0.333 | 0.567 | 0.236 | 0.688 | +0.4% | 20.2% |
+
+How to read this:
+
+- The detectors shipped in the 2.0 beta were not good enough on real images. The simulation-trained forest matched every particle on simulated fields and failed on experimental ones (F1 0.19, field D50 wrong by 97%). That gap is the reason this benchmark exists.
+- The new default finds about two thirds of gold nanoparticles as individual objects with 80% precision, and its per-field median diameter is within about 4% of the manual annotation. On mixed literature panels it finds about half. **Outlines must be reviewed before a distribution is reported.** The review desk exists for that.
+- Forest v2 is the better choice on clean bright-field TEM of dark particles on a light support (F1 0.81) but over-detects on mixed panels and oversizes by about 5%. It is offered as an option, not the default.
+- The default was chosen after seeing these held-out numbers. They are therefore an optimistic estimate for a new data source. A lab should repeat the measurement on its own annotated fields.
+- Known failure: on one EMPS panel (test index 94, 87 annotated objects) the default and Forest v2 match no object where the 2.0 threshold matched 41. A whole field can fail, so look at the outlines of every field. Dense aggregates, strong diffraction contrast, overlapping platelets and textured support films should be expected to be hard.
+- None of these images come from the instruments of the groups this build targets. No accuracy has been measured on halide-perovskite nanocrystals, which are beam sensitive and low in contrast compared with gold.
+
+Aggregate results are stored in [validation/public.json](validation/public.json). The simulated benchmark (`tools/benchmark_colloids.py`: 347 of 347 objects, mask IoU 0.982 to 0.989) is kept as a regression check only.
+
+## Native file readers
+
+`tools/validate_readers.py` compares the built-in DigitalMicrograph reader with [ncempy](https://github.com/ercius/openNCEM) on the 12 DM3/DM4 sample files in the [RosettaSciIO](https://github.com/hyperspy/rosettasciio) test suite: 10 give identical pixels, pixel size and units; 2 are refused with an explanation (a spectrum and a stack); none differ. The Gwyddion `.gwy` reader is compared with [gwyfile](https://github.com/tuxu/gwyfile) on its sample file in the test suite. These samples are small test images. Check the pixel size of the first file from your own camera or scanner against the acquisition software.
+
+Not read: EMD, SER, MRC, Bruker, Asylum `.ibw`, Park, NT-MDT and other vendor AFM formats (open them in Gwyddion and save as `.gwy`), DM spectra, stacks and colour images.
+
+## Group workflows
+
+Each mode has tests on generated references with a known answer (`backend/tests/test_groups.py`):
+
+| Mode | Reference | Check |
+|---|---|---|
+| Step terraces | 0.3905 nm steps on a tilted plane with noise | Step height, terrace width and miscut within tolerance; residual tilt removed |
+| Flake layers | Plateaus at integer multiples of a layer height | Layer numbers and areas |
+| Domain pattern | Stripes of known period and duty cycle | Period, bright fraction, widths, wall density |
+| Device geometry | Hand calculation | Squares, sheet resistance, resistivity, current density and propagated uncertainty |
+| Assembly order | Square and hexagonal lattices, and a dispersed random field | ψ4 or ψ6 above 0.95 for the right lattice; the random field is reported as having no dominant order |
+| Phase match | d-spacings computed from a known cell | Correct phase ranked first; ambiguous sets reported as ambiguous |
+| Review desk | Two touching discs and a speck | Cut, join and reject change the table and replay identically |
+
+Generated references show that the arithmetic is right. They do not show how a mode behaves with tip convolution, scanner bow, piezo creep, MFM lift-height changes or beam damage.
+
+## Audit trail
+
+Every analysis and native import appends a line to `.audit.jsonl` in the workspace. Each line carries the SHA-256 of the previous one, so a deleted or edited line is detected by **Verify** in the result window or `GET /api/audit`. This is tamper-evident on a local file. It is not access control, an electronic signature or a 21 CFR Part 11 system, and anyone with write access to the folder can rebuild the chain.
+
+## What is still required before routine laboratory use
+
+1. A validation set from each lab's own instrument: at least 20 fields with two annotators, covering the range of syntheses or samples. Report F1, size bias and D50 error with the tool above.
+2. A pixel-size check against a certified standard on each microscope and magnification range (Calibration check in the SEM tools, or a lattice image of gold or silicon in TEM).
+3. Signed Windows and notarized macOS installers. These need paid developer certificates in the name of the publisher.
+4. Readers for the remaining vendor formats the lab uses, each compared with the vendor software.
+5. An independent user test: a colleague installs, measures a reference task and exports without help.
+
+---
+
+# SEMLab 1.2 validation and limits (earlier checks)
 
 This is a research build for review, not a declaration of fitness for every SEM task. Reference checks below use generated numerical images or synthetic data. They exercise individual algorithms under stated conditions. They do not establish accuracy for another instrument, specimen, operator, detector or sample preparation.
 

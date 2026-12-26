@@ -9,8 +9,8 @@
 | Nanoveris | Umbrella brand for quantitative microscopy | A consistent measurement language |
 | Nanoveris Studio | One local workspace, not a fourth microscope | Projects, source images, recipes, results and exports |
 | Nanoveris SEM | Fabrication and surface metrology | Critical dimensions, gaps, DXF comparison, particle distributions |
-| Nanoveris TEM | Colloidal nanocrystals and diffraction | Projected size and morphology, lattice spacing, SAED rings |
-| Nanoveris AFM | Calibrated topography | Step heights, roughness, islands, trace and retrace comparison |
+| Nanoveris TEM | Colloidal nanocrystals and diffraction | Projected size and morphology, assembly order, lattice spacing, SAED rings, phase candidates |
+| Nanoveris AFM | Calibrated topography and probe maps | Step heights, unit-cell terraces, flake layers, roughness, islands, domain patterns |
 
 Use Studio as the application name and SEM, TEM and AFM as modes, not separate installations. Keep the instrument visible next to the analysis and the units next to every value. Use teal outlines for retained TEM objects, amber for review and explicit text for status. Preserve legacy SEMLab project extensions, API names and storage. This is a naming decision, not legal clearance.
 
@@ -26,9 +26,9 @@ Use Studio as the application name and SEM, TEM and AFM as modes, not separate i
 
 1. Select non-overlapping fields by a predeclared sampling plan. Record synthesis ID, independent replicate, grid ID, field, acquisition conditions, beam exposure and calibration. Do not pick only attractive fields. Avoid scale bars, blank borders and annotations by working on clean planes.
 2. Confirm square pixels and nm/px independently. Uncalibrated single fields are reported in px. Pooling requires calibration on every field. A common minimum in pixel area represents different physical cutoffs at different magnifications. Use matched sampling or separate runs with adjusted cutoffs.
-3. Choose the detector. Forest v1 is an experimental 24-tree model trained only on 12 simulated dark-on-light fields with rotated rectangles and ellipses. The 21 intensity and texture features use four pixel scales. It is not a published perovskite checkpoint. Otsu provides bright/dark baselines. Compare results on a held-out set before deciding which detector to use.
+3. Choose the detector. The default is a threshold on a flattened background with splitting of touching particles; it was the most consistent on held-out public micrographs. Forest v2 (trained on published micrographs, with separate core and rim classes) is better on clean bright-field TEM of dark particles on a light film and worse on mixed images. Forest v1 (simulations only) and the 2.0 threshold remain for replaying old results. Set whether particles are darker or brighter than the background (HAADF-STEM is brighter). See [VALIDATION.md](VALIDATION.md) for the numbers behind this advice.
 4. For a lab-specific forest, open the reference image and choose All measurement tools → Segment. Paint examples of every class or load previously exported JSON on the original image. Preserve the original, not just its filename. Select TEM → Forest · my training labels and choose the particle class. The app refits one 80-tree forest per run and reuses it across the selected fields at native resolution. The Segment panel's optional smoothing and vote display are not applied here.
-5. Check exclusion counts and outlines. Small components are removed first, then border objects by default. Optional watershed can divide touching particles but can also split rods. Amber means solidity below 0.90 or a retained border particle, not model confidence. Flagged objects remain in statistics. A zero flag count is not validation. The pooled overlay shows the first field only. Run each field separately for review or use the folder tool.
+5. Check exclusion counts and outlines, then open **Review desk**: reject false objects, cut merged particles with a line, join fragments, and apply. Edits are stored with the measurement and replayed. Small components are removed first, then specks below a set percentage of the typical diameter, then border objects. Splitting can also divide rods and dumbbells: switch it off for elongated particles. Amber means solidity below 0.90 or a retained border particle.
 6. Export particle, field and synthesis CSVs plus the measurement record. Report field and synthesis counts separately. A thousand particles from one preparation still represent one synthesis. Compare independent preparations, not pooled particles as independent synthesis replicates.
 
 ### Measurement definitions
@@ -40,27 +40,37 @@ Use Studio as the application name and SEM, TEM and AFM as modes, not separate i
 
 ### Larger studies
 
-Use one folder of single-plane TIFFs per synthesis. After first launch, from the unpacked folder:
+Put the images of a campaign in one folder (TIFF, DM3 or DM4) and describe them in a manifest:
 
 ```sh
-.venv/bin/python tools/tem_series.py /path/to/fields /path/to/new-results --batch A01
+.venv/bin/python tools/tem_series.py images/ results/ --manifest manifest.csv --trend temperature_C
 ```
 
-The output directory must not exist. The command fits once, processes one image at a time and writes particles.csv, fields.csv, run.json and transparent per-field PNG outlines. A failed field is logged, processing continues and the command returns a nonzero status. Review failures before pooling. Use --labels labels.json --reference reference.tif --target 0 for the first painted class. Keep the reference outside the study folder. The folder reader uses embedded calibration, not sidecar files or Studio overrides. Use --nm-per-px only when the same verified square-pixel scale applies to every image. It overrides all embedded scales.
+`manifest.csv` needs the columns `file` (a name or a pattern such as `A01_*.dm3`) and `synthesis`; every other column, such as temperature or ligand ratio, is copied into `syntheses.csv`. The run writes particles.csv, fields.csv, syntheses.csv, trend.svg, per-field outline PNGs and run.json with settings and file hashes. A stopped run continues with `--resume`; a changed setting is refused so one table never mixes two methods. Intervals on D50 and CV need three or more fields per synthesis and describe field-to-field variation only.
 
-Preview limits: 16 megapixels per plane, 25 fields and 48 megapixels combined in interactive pooling, 25,000 retained objects per interactive run or per field in the folder tool. Folder processing does not provide resumable jobs or pooled inference. Its three-field smoke test is not a throughput benchmark.
+Interactive limits: 16 megapixels per plane, 25 fields and 48 megapixels combined in pooling, 25,000 retained objects per run.
 
-## What the benchmark proves
+## Workflows by research group
 
-Run `.venv/bin/python tools/benchmark_colloids.py`. Training seeds 0 to 11 and test seeds 101 to 103 share the same simulator. After the default size and border filters, a match requires intersection over union above 0.5 for an individual object. Mask IoU compares the foreground unions. ECD error is relative to the matched mask, not to the intended continuous geometric shape.
+Written with three kinds of groups at the Zernike Institute in mind. "Device group" is read here as the nanodevice and 2D-material device groups. Nothing below has been tested on their instruments or data.
 
-| Synthetic field | Matched / truth | Retained | Mask IoU | Median absolute relative ECD error |
-| --- | ---: | ---: | ---: | ---: |
-| 01 | 118 / 118 | 118 | 0.98746 | 0.369% |
-| 02 | 111 / 111 | 111 | 0.98167 | 0.566% |
-| 03 | 118 / 118 | 118 | 0.98871 | 0.313% |
+| Group | Typical question | Mode | Output |
+|---|---|---|---|
+| Colloidal synthesis ([Protesescu group](https://www.rug.nl/research/zernike/materials-chemistry/protesescu-group/?lang=en): nanocrystals, halide perovskites, quantum dots) | How large and how uniform is this batch, and how does it change with temperature or ligand ratio? | Nanocrystal size & shape, review desk, campaign runner, DM3 and DM4 import | D50 with interval, CV, shape fractions per synthesis, trend plot |
+| | Is the film an ordered superlattice? | Nanocrystal assembly order | Spacing, surface gap, ψ4, ψ6, g(r) |
+| | Which phase is this, CsPbBr3 or a Cs4PbBr6 or CsPb2Br5 by-product? | HRTEM lattice or SAED rings, then Phase match | Ranked candidates with indexed reflections; ambiguity stated |
+| Spintronics and oxide films ([Banerjee group](https://www.rug.nl/research/zernike/physics-of-nanodevices/banerjee-group/?lang=en): complex-oxide thin films, SrTiO3 devices, magnetotransport) | Is the substrate single-terminated with unit-cell steps? What is the miscut? | Step terraces | Step height in unit cells, terrace width, miscut angle |
+| | What is the domain period of this film? | Domain pattern | Period, fractions, widths, wall density |
+| | What resistivity or current density follows from the real device dimensions? | SEM or AFM width and length, then Device geometry | Sheet resistance, resistivity, current density with propagated uncertainty |
+| Nanodevices and 2D materials | How many layers is this flake? Did the lithography match the design? | Flake layers; DXF comparison, line and gap widths | Layer number and area per plateau; per-shape deviation from the design |
 
-The pooled demo D50 is 11.037 nm at 0.4 nm/px. Digits are for regression checks, not a claim of experimental precision. The simulations exclude significant overlap and do not reproduce real support films, contamination, diffraction contrast, beam damage or instrument drift. There is no measured accuracy on perovskite TEM data yet.
+## What the benchmarks prove
+
+**Public micrographs.** On 24 held-out bright-field TEM fields of gold nanoparticles the default detector reaches object F1 0.72 with a per-field median-diameter error of 4.4%; the Forest v2 option reaches 0.81. On 99 held-out panels from published micrographs of many materials the default reaches 0.52 and 13.6%. The detectors of the 2.0 beta reached 0.19 to 0.44. Full table, data sources, licences and failures: [VALIDATION.md](VALIDATION.md).
+
+**Simulated fields.** `tools/benchmark_colloids.py` still matches 347 of 347 simulated particles (mask IoU 0.982 to 0.989). The gap between that and the public result is the lesson: simulated agreement says the arithmetic is right, not that detection works on a real grid.
+
+**Not shown.** Accuracy on perovskite nanocrystals, on any instrument of the groups above, or on dense, overlapping or beam-damaged fields.
 
 ## Product strategy | Earn the first lab's trust
 
@@ -73,7 +83,12 @@ Aim to shorten the time from an acquisition folder to a reviewed, repeatable res
 - [Thermo Fisher Avizo](https://www.thermofisher.com/us/en/home/electron-microscopy/products/software-em-3d-vis/avizo-software.html) is a reference for automated QA/QC. Compare repeat runs, review time and recovery from partial failures. Proposed advantage: inspectable local recipes and portable data without requiring a specialist to rerun a study.
 - [Published colloidal synthesis work](https://arxiv.org/html/2412.10838) points to [Sophon](https://github.com/Sharpiless/Nanocrystals-TEM-segmentation). Evaluate it separately only after confirming weight availability, use and redistribution rights, normalization and training overlap. No third-party weights are included here.
 
+For a sourced comparison with ImageJ, Gwyddion, DigitalMicrograph and commercial packages, and for findability, credit and funding routes, see [docs/POSITIONING.md](docs/POSITIONING.md).
+
 ### Proposed development order
+
+Status at 2.1 beta: the review desk (reject, cut, join, undo, replay), DM3, DM4 and `.gwy` intake, the resumable campaign runner and a first public validation are implemented. Redrawing outlines by hand, blinded two-annotator validation on lab data, EMD and vendor AFM formats, a model registry and signed installers are not.
+
 
 | Priority | Deliverable | What must be demonstrated |
 | --- | --- | --- |
