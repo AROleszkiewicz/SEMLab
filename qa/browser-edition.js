@@ -9,6 +9,8 @@
 // Use a disposable desktop workspace: the run imports files and saves results.
 // NV_BROWSER chooses the browser: chromium (the default), firefox or webkit. NV_ANY_CERTIFICATE=1 is for a test machine
 // whose outgoing connections pass a proxy that the chosen browser does not trust.
+// NV_FIREFOX_PREFS gives Firefox preferences as JSON, for instance {"network.http.http2.enabled":false} where that proxy
+// cuts a large transfer short.
 const playwright = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
@@ -152,7 +154,10 @@ async function slowStart(browser) {
   fs.mkdirSync(path.join(OUT, 'stored'), { recursive: true });
   const report = { url: URL_, files: [], console: [] };
   assert.ok(playwright[ENGINE], 'NV_BROWSER must be chromium, firefox or webkit');
-  const browser = await playwright[ENGINE].launch({ executablePath: (ENGINE === 'chromium' && process.env.CHROME) || undefined });
+  const browser = await playwright[ENGINE].launch({
+    executablePath: (ENGINE === 'chromium' && process.env.CHROME) || undefined,
+    firefoxUserPrefs: (ENGINE === 'firefox' && process.env.NV_FIREFOX_PREFS) ? JSON.parse(process.env.NV_FIREFOX_PREFS) : undefined
+  });
   let shown = null;
   try {
     let { context, p, seconds } = await open(browser, { width: 1440, height: 980 }, report);
@@ -311,6 +316,9 @@ async function slowStart(browser) {
     // A server's refusal is also logged by the browser as a failed request. That is the refusal itself, not a fault.
     if (report.edition === 'desktop') report.console = report.console.filter(m => !/^Failed to load resource: the server responded with a status of 422/.test(m));
     fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 1));
+    // A host may try to set a cookie of its own that the browser turns down (Firefox logs this as an error). The page sets none.
+    report.host_cookies_refused = report.console.filter(m => /Cookie .* has been rejected/.test(m)).length;
+    report.console = report.console.filter(m => !/Cookie .* has been rejected/.test(m));
     // The probes of the policy are refused on purpose, and the browser logs each refusal as an error.
     const probes = report.console.filter(m => /upload\.invalid|picture\.invalid/.test(m));
     report.console = report.console.filter(m => !probes.includes(m));

@@ -85,8 +85,8 @@ between visits: the workspace lives in memory and is gone when the tab is closed
 
 ## Limits compared with the desktop version
 
-- One processor thread. The 553 tests that run in both engines took about twice as long in the browser engine as on
-  the desktop (161 s against 73 s in one pair of runs, 181 s against 113 s in another). In a real browser, particle
+- One processor thread. The 554 tests that run in both engines took about twice as long in the browser engine as on
+  the desktop (158 s against 72 s in one pair of runs, 181 s against 113 s in another). In a real browser, particle
   analysis of a 4096 × 4096 image took 3.7 s against 1.8 s and a 7 × 7 median 13.3 s against 5.9 s (see
   `VALIDATION.md`).
 - The first start downloads about 60 MB of libraries from the Pyodide content delivery network, so the page needs a
