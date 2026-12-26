@@ -131,7 +131,8 @@ const KEEP = e => { const { size, imported, sample, sha256, ...rest } = e; retur
       await p.waitForFunction(e => !e.disabled, await input.elementHandle());
       await input.setInputFiles(file);
     };
-    const back = async () => { const b = p.locator('article').last().getByRole('button', { name: 'Back to workspace' }); if (await b.count()) await b.click(); };
+    // Some dialogs close themselves when their step is done, so a dialog that has already gone is not a failure.
+    const back = async () => { const b = p.locator('article').last().getByRole('button', { name: 'Back to workspace' }); if (await b.count()) await b.click({ timeout: 3000 }).catch(() => { }); await idle(); };
     if (example) {
       const fresh = 'through_button_' + example, copy = path.join(OUT, fresh);
       fs.copyFileSync(path.join(folder, example), copy);

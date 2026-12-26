@@ -403,6 +403,8 @@ The built page was then opened in a real browser (Chromium 159, without a visibl
 
 In total 25 files were put to both engines: 28 images were created in both and agree in every respect compared, 2 files were refused by both in the same words, 2 were refused by the browser edition alone as a stated limit, and nothing else differed.
 
+The script was also run once against a copy of the page on a web host that serves it inside a sandboxed frame (the response carries `Content-Security-Policy: sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-downloads`, so the page has no origin of its own). There the engine started in the second of the four ways the page tries, after 18.7 s, and reported the same 47 tools on Python 3.14.2. An LZW TIFF opened, a JPEG-compressed TIFF was refused in the words above, all five exports arrived in the right form, and the theme switch, the About dialog and the 390 pixel width behaved as on the build machine, with no errors in the console. Only two files were put to that copy, so it shows that the page works under such a host and nothing about the file comparison.
+
 What this does not show. The instrument files are small files from the public test collections of other readers and from two published data sets; none comes from an instrument of the groups this software is written for. Not tested: Firefox, Safari, a real phone or tablet, a slow connection, a file larger than 13 MB in the browser, and long sessions. See [web/README.md](web/README.md) for the limits (one thread, no JPEG-compressed TIFF, no helper process for EMD files).
 
 ## Audit trail
