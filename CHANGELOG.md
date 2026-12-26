@@ -1,5 +1,12 @@
 # SEMLab changelog
 
+## 1.2 (review build)
+- W opens a specialist workbench: contacts, powders, phase fractions, spectra, EDS decomposition and particle rules, correlative overlays, displacement and strain, four-quadrant topography and two-tile stitching.
+- Welch spectra for edge, width and placement traces. Grain density, largest interior diameter and fibre network statistics. Up to eight painted classes, optional vote layer and majority cleanup. Blind-spot denoising with residual output.
+- Stack volume, connectivity, optional diffusion and frame history. Fixed an off-by-one error in the projection range sent by the browser.
+- Quality card after image import. Optional length uncertainty terms. Measurement records, RO-Crate-style research archive, Python facade, versioned tool route and local folder watcher.
+- Experimental measurements require independent checks. See VALIDATION.md for scope and remaining gaps.
+
 ## 1.1 (2026-12-26)
 - Process: chains of steps (geometry, background, denoising, sharpening, contrast, arithmetic) with live preview, saved as new images that record their parent and every step; one or many images at once.
 - TIFF stacks (projections with sub-pixel drift correction), colour TIFFs and PNG/JPEG pictures as measurable images.

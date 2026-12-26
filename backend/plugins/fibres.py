@@ -100,6 +100,13 @@ def run(a, v, m, p):
     q10, q50, q90 = np.percentile(d, [10, 50, 90]) * px
     stats = [result('Mean diameter', mean * px, unit, u=round(u * px, 4)), result('SD of diameter', d.std(ddof=1) * px, unit), result('Median diameter', q50, unit), result('D10', q10, unit), result('D90', q90, unit),
              result('Fibre pieces', len(ids), ''), result('Places measured', len(d), ''), result('Area covered', 100 * float(fg.mean()), '%')]
+    # D is normal to the centre line. Average doubled angles to ignore direction.
+    theta=np.arctan2(D[:,1],D[:,0])+np.pi/2
+    order=np.mean(np.exp(2j*theta))
+    stats += [result('Junction clusters',label(sk & (nb>2),connectivity=2).max()),
+              result('Skeleton endpoints',len(ex)),result('Axial alignment (0–1)',abs(order))]
+    if abs(order)>.05:
+        stats.append(result('Mean axis clockwise from X',np.degrees(np.angle(order)/2)%180,'°'))
     counts, edges = np.histogram(d * px, 'auto')
     if len(counts) > 40:
         counts, edges = np.histogram(d * px, 40)

@@ -110,6 +110,26 @@ Picked from the tools SEM users reach for most in ImageJ/Fiji and Gwyddion (see 
 - [x] Grain size, fibre diameter, image quality, calibration check, uncertainty budget
 - [x] Recipes: save, load, command line
 - [ ] Check grain size and fibres on real micrographs measured by hand
-- [ ] Stitching of overlapping fields
+- [x] Two-tile overlap stitching in 1.2; global mosaics remain open
 - [ ] Touching or crossing fibres followed one by one
 - [ ] Tilt and scan-distortion correction from a 2D grid standard
+
+## M14 Specialist workbench (1.2 review build)
+The [validation matrix](VALIDATION.md) tracks tested features and boundaries. The [modality proposal](MICROSCOPY_MODES.md) covers a separate future TEM/AFM effort.
+
+- [x] Contacts, edge spectra, pooled powder distributions, phase fractions and chemistry screening.
+- [x] Affine/projective registration, exploratory strain and calibrated quadrant integration.
+- [x] Serial-section and time summaries, connected volume, small-volume diffusion, two-tile stitching.
+- [x] Versioned analysis endpoint, source-tree Python API, folder watcher and research ZIP.
+
+## Remaining milestones before 2.0
+| Milestone | Workflow and acceptance gate |
+|---|---|
+| M15 Metrology | Measure two-axis grating standards, persistent instrument profiles, CD threshold sensitivity and scan distortion. Verify known pitch and injected uncertainty terms across settings; benchmark line PSD across noise and pixel scales. |
+| M16 Labels and optional models | Polygon labels, EDS features, tiled inference, mask correction, ONNX prompts and external training exchange. Test untouched fields and devices, dummy models and overlap seams. No model weights in default installs. |
+| M17 Domain validation | Hand-count reference fields for inclusions, dimples, fibres and cracks. Validate pooled sampling, agglomerates, shape similarity, area fractions and standards-specific reporting with licensed procedures. |
+| M18 Spectroscopy | Calibrated spectrum cubes, vendor readers, line deconvolution, standards and phase associations. Check against certified compositions and held-out minerals. Evaluate optional RosettaSciIO, HyperSpy and EBSD readers. |
+| M19 Scale | Global stage mosaics, pyramid viewing, out-of-core volume processing and OME-Zarr. Benchmark 100 fields, 2,000 slices and a 20k mosaic with peak memory, seams and full-resolution measurement checks. |
+| M20 Dynamic and 3D | Stereo, sample-validated detector response, calibrated DIC corrections, tracking, dose, interactive surfaces and elastic correlation. Compare against reference heights, rigid runs and independent landmarks. |
+| M21 Interoperability | Installable package, NeXus/HDF5, authenticated ELN and OMERO exchange, audit logs and signed reports. Require round trips and an independent deployment review. |
+| M22 Assistance and release | Optional evidence-linked assistant, consent for changes, end-to-end accessibility, real Windows smoke tests and release review. Keep scientific claims linked to data, never present screening as certified analysis. |

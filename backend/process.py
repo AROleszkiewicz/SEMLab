@@ -21,7 +21,7 @@ KEEP = {'crop', 'rotate', 'flip', 'bin', 'gaussian', 'median', 'nlm', 'tv', 'des
 NAMES = {**filters.NAMES, 'crop': 'Crop', 'rotate': 'Rotate', 'flip': 'Flip', 'bin': 'Bin pixels', 'invert': 'Invert',
          'nlm': 'Non-local means denoising', 'tv': 'Total-variation denoising', 'destripe': 'Scan-line correction', 'flatten': 'Flatten background',
          'levels': 'Contrast and gamma', 'deconvolve': 'Richardson-Lucy deconvolution', 'math': 'Image arithmetic', 'mask': 'Threshold to mask',
-         'classes': 'Trained classes'}
+         'classes': 'Trained classes','blindspot':'Self-supervised blind-spot denoising'}
 
 
 def num(p, k, d, lo, hi, what, cast=float):
@@ -192,12 +192,45 @@ def view8(a):
     return a if a.dtype == np.uint8 else cv2.normalize(a, None, 0, 255, cv2.NORM_MINMAX, dtype=cv2.CV_8U)
 
 
+def blindspot(a):
+    """Predict from neighbours. On a 4×4 lattice, train on rows or columns two
+    pixels from the held-out sites, so neither inputs nor labels see them.
+    """
+    from sklearn.ensemble import ExtraTreesRegressor
+    if min(a.shape)<16 or a.size>4000000:
+        fail('Blind-spot denoising: use a crop at least 16 × 16, up to four megapixels.')
+    x=np.pad(a.astype(np.float32),1,mode='reflect')
+    out=np.empty_like(a,dtype=np.float32)
+    def features(y,z):
+        neighbours=np.column_stack([x[y+i,z+j] for i in range(3) for j in range(3) if (i,j)!=(1,1)])
+        return np.column_stack([neighbours,np.median(neighbours,axis=1)])
+    rng=np.random.default_rng(7)
+    h,w=a.shape
+    for dy in range(4):
+        for dx in range(4):
+            y,z=np.mgrid[dy:h:4,dx:w:4]
+            idx=rng.choice(a.size,min(16000,a.size),replace=False)
+            ty,tz=np.divmod(idx,w)
+            keep=((ty-dy)%4==2)|((tz-dx)%4==2)
+            ty,tz=ty[keep][:5000],tz[keep][:5000]
+            model=ExtraTreesRegressor(n_estimators=12,max_depth=12,min_samples_leaf=5,random_state=7,n_jobs=1)
+            model.fit(features(ty,tz),a[ty,tz])
+            out[y,z]=model.predict(features(y.ravel(),z.ravel())).reshape(y.shape)
+    return out
+
+
 def one(a, pixel, p, other):
     op = p.get('do')
     if op not in NAMES:
         fail('Unknown processing step: ' + str(op)[:40])
     log = {}
-    if op == 'crop':
+    if op=='blindspot':
+        r=blindspot(a)
+        residual=p.get('residual') is True
+        if residual:
+            r=a.astype(np.float32)-r
+        log=dict(residual=residual,model='ExtraTrees 12 trees, 4x4 holdout')
+    elif op == 'crop':
         r, log = crop(a, p)
     elif op == 'rotate':
         r, log = rotate(a, p)

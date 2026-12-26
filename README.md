@@ -5,6 +5,9 @@ physical units from the instrument calibration, design (DXF) comparison, anomaly
 computer in the browser (FastAPI backend, React front end). **Original files are never modified**: SEMLab works on copies.
 A fresh copy opens with synthetic demo images whose true sizes are known (`backend/demo/truth.json`).
 
+## New in 1.2
+Press **W** for the [SEM Workbench](USER_GUIDE.md#10-sem-workbench-w): contacts and holes, powder distributions, phase fractions, EDS spectra, channel decomposition, particle chemistry, correlative registration, displacement/strain, four-quadrant BSE and stitching. Open a stack separately to inspect volume connectivity, diffusion or time trends. See [validation and limits](VALIDATION.md) before interpreting the results. [TEM and AFM modes](MICROSCOPY_MODES.md) are proposals, not implemented modalities.
+
 ## Start
 - **Windows, nothing installed**: unzip `SEMLab-<version>-windows.zip`, double-click `SEMLab.bat`.
 - **With Python 3.10+**: `start-semlab.bat` (Windows) or `./start-semlab.sh` (macOS/Linux). The first start installs the requirements into `.venv`.
@@ -43,7 +46,7 @@ Save the recipe in the Batch tab. `--files` adds a folder with a DXF, reference 
     make qa URL=http://127.0.0.1:8000   # browser flows (Playwright)
 
 - Tools are plugins: [PLUGINS.md](PLUGINS.md). Plans in [ROADMAP.md](ROADMAP.md), assumptions in [DECISIONS.md](DECISIONS.md).
-- Windows package: `python tools/build_windows.py --version 1.1`.
+- Windows package: `python tools/build_windows.py --version 1.2`. Packaging excludes local samples and workspace storage.
 - `tools/make_demo.py` regenerates the demo images. Your own starter images can go in `backend/samples/` (git-ignored); tests that need private samples skip when they are missing.
 - `backend/bench.py` times the catalogue with many large TIFFs.
 

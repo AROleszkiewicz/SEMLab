@@ -73,6 +73,9 @@ def base_rows(e):
         rows += [[im, f'{nm}: {k}', _r(v), '', 'grey level' if k not in ('n',) else '', ''] for k, v in st.items() if _num(v)]
     b = e.get('budget')
     if isinstance(b, dict) and _num(b.get('combined')):
+        for k,val in {'measurement':b.get('measurement'),'calibration':b.get('calibration'),**(b.get('extra') or {})}.items():
+            if _num(val):
+                rows.append([im,f'{nm}: uncertainty ({k})',val,'',b.get('unit',''),'1σ'])
         rows.append([im, f'{nm}: combined with pixel-size uncertainty', _r(e.get('value')), _r(b['combined']), e.get('unit', ''), f"measurement {_r(b.get('measurement')) or 'not given'}, calibration {_r(b.get('calibration'))}, expanded (k = 2) {_r(b.get('expanded'))}"])
     for k, v in e.items():
         if k in SKIP or k == 'stats':
@@ -93,6 +96,10 @@ def base_rows(e):
 def detail_rows(e):
     """Per-item tables of one result (features, particles, peaks, design rows, anomalies, fits, ...)."""
     im, nm, out = e.get('image', ''), e.get('name', 'Result'), []
+    for i, row in enumerate(e.get('records') or [],1):
+        if isinstance(row,dict):
+            for key,value in row.items():
+                out.append([im,f'{nm} #{i}: {key}',value if _num(value) else '', '', '', '' if _num(value) else str(value)])
     for f in e.get('features') or []:
         for k, label in (('length', 'Length'), ('width', 'Width'), ('ler', 'Edge roughness 3σ'), ('pitch', 'Pitch to next line')):
             if f.get(k) is not None:
@@ -413,6 +420,9 @@ def pdf(entries, images, picture, meta):
                     block += [_p(n, 'small') for n in fit.get('notes') or []]
             if e.get('method'):
                 block.append(Paragraph('<b>Method.</b> ' + escape(str(e['method'])), ST['small']))
+            if isinstance(e.get('budget'),dict):
+                b=e['budget']
+                block.append(_p(f"Combined uncertainty {b.get('combined')} {b.get('unit')}; expanded (k=2) {b.get('expanded')} {b.get('unit')}. {b.get('note','')}",'small'))
             story.append(KeepTogether(block))
     if rest:
         if used:

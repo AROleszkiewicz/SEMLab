@@ -14,7 +14,7 @@ from metrology import settings,data_height
 from fastapi import FastAPI,Request,UploadFile,File,Form
 from fastapi.responses import Response
 import report
-app=FastAPI(title='SEMLab')
+app=FastAPI(title='SEMLab',version='1.2.0')
 registry={p.stem:importlib.import_module('plugins.'+p.stem).run for p in (Path(__file__).parent/'plugins').glob('*.py')}
 root=Path(__file__).resolve().parent
 def parse_users(spec):
@@ -238,12 +238,38 @@ def new_name(req,stem,want=None):
  return next(n for k in range(1,10000) if (n:=stem+(f'-{k}' if k>1 else '')+'.tif') not in fs)
 def data_region(req,n):
  """Native pixels above the info bar, white = high, with the image's metadata."""
- a,v,m=load(req,n);H=data_height(v);a=a[:H]
+ a,v,m=load(req,n);H=len(v) if m.get('vendor')=='SEMLab (derived)' else data_height(v);a=a[:H]
  if a.dtype.kind=='b':a=a.astype(np.uint8)*255
  with tifffile.TiffFile(files(req)[n]) as t:white0=t.pages[0].photometric.name=='MINISWHITE'
  if white0:a=np.iinfo(a.dtype).max-a if a.dtype.kind=='u' else a.max()+a.min()-a
  return a,m
 def folder_of(req,n):return workspace.meta(workspace.library(store(req)),n)['folder']
+@app.post('/api/volume')
+def volume(p:dict,req:Request):
+ """Measure either a time sequence or a serial section stack, never infer the axis."""
+ import volumes
+ n=p.get('name')
+ if not isinstance(n,str) or not n.lower().endswith(('.tif','.tiff')):fail('Choose a TIFF stack.')
+ b=raw(req,n)
+ try:
+  with tifffile.TiffFile(io.BytesIO(b)) as t:
+   if sum(int(np.prod(q.shape)) for q in imports.pages(t))>16000000:fail('Maximum 16 million samples for stack measurements.')
+  return volumes.analyse(imports.frames(b,n,p.get('channel','luma')),float(p['threshold']),p.get('time') is True,p.get('aligned') is True,p.get('z_ratio'))
+ except (TypeError,KeyError,ValueError,cv2.error) as e:fail(str(e))
+@app.post('/api/mosaic')
+def mosaic(p:dict,req:Request):
+ """Stitch two measured planes to a new floating-point TIFF."""
+ import volumes
+ names=[p.get('image'),p.get('reference')]
+ if not all(isinstance(n,str) for n in names) or names[0]==names[1]:fail('Select two different images.')
+ a,m=data_region(req,names[0]);b,t=data_region(req,names[1])
+ if not np.isclose(m.get('pixel') or 0,t.get('pixel') or 0):fail('Match pixel sizes first.')
+ try:x,d=volumes.mosaic(a,b,float(p.get('overlap',25)),p.get('vertical') is True)
+ except (ValueError,TypeError) as e:fail(str(e))
+ out=new_name(req,Path(names[0]).stem+'_mosaic')
+ parents=[dict(name=n,sha256=q['sha256']) for n,q in zip(names,[m,t])]
+ put(req,out,process.tiff(x,m.get('pixel'),m,parents,[dict(do='mosaic',name='Tile blend',**d)]),folder_of(req,names[0]))
+ return dict(name=out,**d)
 @app.post('/api/convert')
 def convert(p:dict,req:Request):
  """Make a grayscale image from a stack (projection or one frame) or a colour picture. The original stays as it is."""
@@ -330,6 +356,7 @@ def upload(req:Request,file:UploadFile=File(...),folder:str|None=Form(None)):
   put(req,file.filename,b,folder);return {'ok':True}
  except HTTPException:raise
  except Exception as e:fail('Could not read file: '+str(e)[:160])
+@app.post('/api/v1/tool/{name}')
 @app.post('/api/tool/{name}')
 def tool(name:str,p:dict,req:Request):return run_tool(name,p,req)
 SUMMARY=('cd','ler_left','ler_right','area_fraction','coherency','response','dx','dy','rms','regions','density','nn_mean','sd','threshold','angle','confidence','period','n','skipped','mean','perimeter','verdict','G_intercept','G_planimetric','scale','pixel_new','u_rel')
@@ -361,33 +388,69 @@ def batch(p:dict,req:Request):
    except HTTPException as e:rows.append({'image':n,'step':i,'tool':s_['tool'],'error':str(e.detail)})
    except Exception as e:rows.append({'image':n,'step':i,'tool':s_['tool'],'error':'Failed: '+str(e)[:160]})
  return {'rows':rows}
-def budget(r,m):
+def budget(r,m,terms=None):
  """Combine a length result's own uncertainty with the relative uncertainty of the pixel size, when that is known."""
  ur=m.get('pixel_u_rel')
- if ur is None or not isinstance(r,dict) or r.get('unit') not in ('nm','µm'):return r
+ if not isinstance(r,dict) or r.get('unit') not in ('nm','µm'):return r
+ terms=terms if isinstance(terms,dict) else {}
+ if ur is None and not terms:return r
  x,u=r.get('value'),r.get('u')
  if not isinstance(x,(int,float)) or r.get('kind')=='calcheck':return r
- cal=abs(x)*ur;meas=u if isinstance(u,(int,float)) else None;c=float(np.hypot(meas or 0,cal))
+ known=ur is not None
+ if not known:ur=float(terms.get('cal_pct',0))/100
+ if not 0<=ur<=.5:fail('Calibration uncertainty must be 0 to 50%.')
+ cal=abs(x)*ur;meas=u if isinstance(u,(int,float)) else None
+ extra={k:float(terms[k])/(1000 if r['unit']=='µm' else 1) for k in ('edge','quality','other') if k in terms}
+ if any(not 0<=v<=1e9 for v in extra.values()):fail('Use nonnegative finite uncertainty terms.')
+ parts={'measurement':meas or 0,'calibration':cal,**extra}
+ c=float(np.linalg.norm(list(parts.values())))
  r['budget']=dict(measurement=meas,calibration=round(cal,5),combined=round(c,5),expanded=round(2*c,5),unit=r['unit'],
-  note=('' if meas is not None else 'This tool gives no measurement uncertainty, so only the calibration part is included. ')+'Independent parts added in quadrature; expanded uncertainty with k = 2. Placement of the line by hand and sample effects such as charging are not included.')
+  extra=extra,note=('' if meas is not None else 'No repeatability estimate. ')+('' if known else 'Calibration contribution uses the user default, zero if omitted. ')+
+  ('Largest term: '+max(parts,key=parts.get)+'. ' if c else '')+'Independent terms in quadrature. User terms are estimates, not automatically measured. Omitted effects are not covered.')
  return r
 def run_tool(name,p,req):
  if name not in registry:fail('Unknown analysis tool.')
  if not isinstance(p.get('image'),str):fail('Choose an image.')
- a,v,m=load(req,p['image']);p.pop('_ref',None)
+ p={k:v for k,v in p.items() if not k.startswith('_')}
+ original=dict(p)
+ a,v,m=load(req,p['image'])
+ inputs={p['image']:m.get('sha256')}
+ if name in ('powders','fractions','quadrants'):
+  ns=p.get('fields',[])
+  if not isinstance(ns,list) or len(ns)>24 or not all(isinstance(n,str) for n in ns) or len(set(ns))!=len(ns):fail('Choose up to 24 distinct additional fields.')
+  p['_fields']=[]
+  size=a.size
+  for n in ns:
+   if n==p['image']:continue
+   x=load(req,n);size+=x[0].size
+   if size>48000000:fail('Use at most 48 million pixels across all fields.')
+   inputs[n]=x[2].get('sha256')
+   p['_fields'].append((n,x))
  if p.get('reference'):
   if not isinstance(p['reference'],str) or p['reference'] not in files(req):fail('The reference image is not in the workspace.')
   p['_ref']=load(req,p['reference'])
+  inputs[p['reference']]=p['_ref'][2].get('sha256')
  if p.get('maps') is not None:
   sp=p['maps'] if isinstance(p['maps'],list) else []
   p['_maps']=[(s['name'],map_array(req,s['name'])) for s in sp[:8] if isinstance(s,dict) and isinstance(s.get('name'),str) and s['name'] in files(req)]
+  for n,_ in p['_maps']:inputs[n]=hashlib.sha256(raw(req,n)).hexdigest()
  if p.get('design'):
   l,u=drawing(raw(req,p['design']));chosen=[n for n in (p.get('layers') or pattern_layers(l)) if n in l]
   if not chosen or not u:fail('Select at least one DXF layer with closed shapes and declared drawing units.')
   p['polys']=[q for n in chosen for q in l[n]];p['poly_layers']=[n for n in chosen for q in l[n]];p['nm_per_unit']=u
   p['dose_layers']=sorted([n for n in l if re.fullmatch(r'Layer_\d+',n)],key=lambda n:int(n.split('_')[1]))
- try:return budget(registry[name](a,v,m,p),m)
- except (TypeError,ValueError,KeyError) as e:fail(str(e))
+  inputs[p['design']]=hashlib.sha256(raw(req,p['design'])).hexdigest()
+ try:
+  r=budget(registry[name](a,v,m,p),m,p.get('uncertainty'))
+  processing=m.get('derived',{}).get('processing')
+  if processing:
+   r['method']=(r.get('method') or '')+' Derived image: '+processing
+  if 'spectrum' in original:original['spectrum']=hashlib.sha256(str(original['spectrum']).encode()).hexdigest()
+  r['provenance']=dict(software='SEMLab '+app.version,plugin=name,inputs=inputs,params=original,
+   pixel_nm=m.get('pixel'),calibration=m.get('source'),utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),
+   user=getattr(getattr(req,'state',None),'user',None) or 'local')
+  return r
+ except (TypeError,ValueError,KeyError,cv2.error) as e:fail(str(e))
 @app.post('/api/fit')
 def fit_series(p:dict):
  """Fit a model to any x/y series, e.g. an imported reference profile."""
@@ -450,12 +513,23 @@ def image_copy(p,req):
 @app.post('/api/export/{kind}')
 def export(kind:str,p:dict,req:Request):
  entries=p.get('entries',[]);out=io.BytesIO()
- if kind=='project':
+ if kind in ('project','crate'):
   with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
    z.writestr('project.json',json.dumps(p))
    for n,f in files(req).items():z.writestr('originals/'+n,f.read_bytes())
    z.writestr('calibration.json',json.dumps(calibrations(req)))
    lib=workspace.library(store(req));z.writestr('workspace.json',json.dumps(dict(name=workspace.project(store(req))['name'],files={n:workspace.meta(lib,n) for n in files(req)}),ensure_ascii=False))
+   if kind=='crate':
+    from urllib.parse import quote
+    from datetime import date
+    z.writestr('report.pdf',export('pdf',p,req).body)
+    z.writestr('results.csv',export('csv',p,req).body)
+    z.writestr('provenance.json',json.dumps([e['provenance'] for e in entries if isinstance(e,dict) and e.get('provenance')]))
+    parts=[{'@id':quote(n),'@type':'File','name':n} for n in z.namelist()]
+    graph=[{'@id':'ro-crate-metadata.json','@type':'CreativeWork','about':{'@id':'./'},'conformsTo':{'@id':'https://w3id.org/ro/crate/1.1'}},
+           {'@id':'./','@type':'Dataset','name':workspace.project(store(req))['name'],'datePublished':date.today().isoformat(),
+            'description':'Local SEMLab image analysis project','license':'No licence granted by this export','hasPart':[{'@id':q['@id']} for q in parts]},*parts]
+    z.writestr('ro-crate-metadata.json',json.dumps({'@context':'https://w3id.org/ro/crate/1.1/context','@graph':graph}))
   return Response(out.getvalue(),media_type='application/zip')
  if kind=='image':return image_copy(p,req)
  if kind=='csv':

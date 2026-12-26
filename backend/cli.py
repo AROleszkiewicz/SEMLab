@@ -46,6 +46,7 @@ def main(argv=None):
     ap.add_argument('recipe'); ap.add_argument('folder')
     ap.add_argument('-o', '--output', default='semlab_results.csv', help='CSV file to write (default: semlab_results.csv)')
     ap.add_argument('--files', help='folder with extra files the recipe refers to')
+    ap.add_argument('--only',help='analyse this filename only, retaining references in the same folder')
     ap.add_argument('--save-processed', metavar='FOLDER', help='also save the processed images here')
     a = ap.parse_args(argv)
     rec, folder = read_recipe(a.recipe), Path(a.folder)
@@ -68,7 +69,9 @@ def main(argv=None):
         except Exception:
             print(f'{n}: not readable, skipped', file=sys.stderr)
             return False
-    images = [n for n in mine if is_img(n)]
+    images = [n for n in mine if (not a.only or a.only==n) and is_img(n)]
+    if Path(a.output).exists() and any(Path(a.output).samefile(f) for f in fs.values() if f.suffix.lower() in ('.tif','.tiff')):
+        raise SystemExit('A result must not overwrite a source TIFF.')
     if not images:
         raise SystemExit('No single-plane TIFF images in this folder.')
     if a.save_processed:

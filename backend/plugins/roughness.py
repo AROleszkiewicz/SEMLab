@@ -103,11 +103,14 @@ def run(a, v, m, p):
     ler_l, ler_r, lwr = k * float(rl.std()), k * float(rr.std()), k * float(rw.std())
     pts_l = (q[0] + S[:, None] * t + EL[:, None] * n).round(2).tolist()
     pts_r = (q[0] + S[:, None] * t + ER[:, None] * n).round(2).tolist()
-    return result('Line width roughness (3σ)', lwr, unit, kind='roughness', cd=round(float(W.mean()) * sc, 4),
+    from edge_spectrum import spectra
+    ps = spectra(S, EL, ER, sc, unit)
+    return result('Line width roughness (3σ)', lwr, unit, kind='roughness', cd=round(float(W.mean()) * sc, 4), **ps,
                   cd_sd=round(float(W.std()) * sc, 4), ler_left=round(ler_l, 4), ler_right=round(ler_r, 4), n=int(len(S)),
                   unbiased=dict(ler_left=round(ub(rl), 4), ler_right=round(ub(rr), 4), lwr=round(ub(rw), 4)),
                   s=(S * sc).round(3).tolist(), left=(rl * sc).round(4).tolist(), right=(rr * sc).round(4).tolist(),
                   width=(W * sc).round(4).tolist(), edge_points=[pts_l, pts_r], points=q.tolist(), polarity=pol, skipped=skipped,
                   method=f'{len(S)} perpendicular profiles every 1 px along {L:.0f} px (±{span:g} px, averaged over {avg} px); '
                          'edges at 50 % between line and background levels; straight-line de-trend; 3σ values. Unbiased values '
-                         'subtract white SEM noise estimated from second differences.' + (f' {skipped} positions without a clear line (beyond its ends or low contrast) were left out.' if skipped else '') + ' Pixel size and edge-detection bias are not included.')
+                         'subtract white SEM noise estimated from second differences.' + (f' {skipped} positions without a clear line (beyond its ends or low contrast) were left out.' if skipped else '') + ' Pixel size and edge-detection bias are not included.' +
+                         (f' Welch PSD: longest continuous segment, frequency in 1/{unit}; mean upper fifth as white floor. Corrected plot clipped at zero, σ integrates signed differences. Optional self-affine fits are exploratory; averaging and real high-frequency texture bias the floor.' if ps else ''))

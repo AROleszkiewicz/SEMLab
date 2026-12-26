@@ -84,6 +84,9 @@ def run(a, v, m, p):
         stats += [result('Median grain diameter (ECD)', np.median(ecd), unit), result('SD of grain diameter (ECD)', ecd.std(ddof=1) if len(ecd) > 1 else 0, unit)]
     ani = max(per) / min(per)
     stats.append(result('Intercept ratio between directions', ani, ''))
+    stats.append(result('Planimetric density',NA,unit+'⁻²'))
+    if len(ecd):
+        stats.append(result('Largest interior grain (ECD)',max(ecd),unit))
     counts, edges = np.histogram(ecd, 'auto') if len(ecd) else ([], [])
     if len(counts) > 40:
         counts, edges = np.histogram(ecd, 40)

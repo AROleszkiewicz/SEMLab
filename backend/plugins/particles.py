@@ -86,7 +86,7 @@ def _contour(region):
 
 def run(a, v, m, p):
     pol, thr, min_area, sigma, exclude_edge, split = _params(p)
-    H = data_height(v)
+    H = len(v) if m.get('vendor') == 'SEMLab (derived)' else data_height(v)
     W = v.shape[1]
     img = v[:H].astype(np.float32)
     if pol == 'dark':

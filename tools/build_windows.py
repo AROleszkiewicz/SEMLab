@@ -4,7 +4,7 @@ Contents: python/ (CPython for Windows x64 from the official NuGet 'python' pack
 requirements unpacked into Lib/site-packages), app/ (backend + dist), SEMLab.bat, SEMLab-share.bat, README-FIRST.txt.
 Runs on any OS with network access to nuget.org and PyPI:
 
-    python tools/build_windows.py --version 1.0 --out /path/to/dir
+    python tools/build_windows.py --version 1.2 --out /path/to/dir
 """
 import argparse
 import io
@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PYVER = '3.13.17'
-APP_SKIP = {'cache', 'storage', '__pycache__', '.pytest_cache', '.ruff_cache', 'tests'}
+APP_SKIP = {'samples', 'cache', 'storage', '__pycache__', '.pytest_cache', '.ruff_cache', 'tests'}
 
 BAT = r"""@echo off
 rem Start SEMLab on this computer. Close this window to stop it.

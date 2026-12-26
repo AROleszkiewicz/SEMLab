@@ -10,7 +10,7 @@ from metrology import data_height
 
 MAX_WORK, MAX_TRAIN = 2_000_000, 6000
 SCALES = (1, 2, 4, 8)
-COLOURS = ((64, 160, 255), (240, 150, 40), (90, 200, 60), (200, 80, 220), (60, 220, 230), (90, 90, 240))       # B, G, R
+COLOURS = ((64, 160, 255), (240, 150, 40), (90, 200, 60), (200, 80, 220), (60, 220, 230), (90, 90, 240), (222, 220, 90), (188, 92, 168))       # B, G, R
 
 
 def feature_stack(x):
@@ -41,8 +41,8 @@ def _shrink(a):
 
 def _params(p):
     names, strokes = p.get('classes'), p.get('strokes')
-    if not isinstance(names, list) or not 2 <= len(names) <= 6 or not all(isinstance(n, str) and n.strip() for n in names):
-        fail('Name 2 to 6 classes.')
+    if not isinstance(names, list) or not 2 <= len(names) <= 8 or not all(isinstance(n, str) and n.strip() for n in names):
+        fail('Name 2 to 8 classes.')
     if not isinstance(strokes, list) or len(strokes) > 400:
         fail('Paint at least one stroke for every class (400 strokes at most).')
     out = []
@@ -103,7 +103,17 @@ def label_image(a, train, p, full=False):
     P = np.concatenate([rf.predict_proba(F[i:i + 200_000]) for i in range(0, len(F), 200_000)]).astype(np.float32).reshape(*shape, -1)
     if shape != a.shape:
         P = np.stack([cv2.resize(P[..., i], (a.shape[1], a.shape[0]), interpolation=cv2.INTER_LINEAR) for i in range(P.shape[-1])], -1)
-    return P.argmax(-1), dict(names=names, confidence=P.max(-1), validation=val, reduced=shape != a.shape, same=same, n=len(y))
+    lab=P.argmax(-1)
+    if p.get('majority'):
+        # Only change labels with a strict majority; retain ties and mixed neighbourhoods.
+        orig=lab.copy()
+        for i in range(len(names)):
+            lab[cv2.boxFilter((orig==i).astype(np.uint8),-1,(3,3),normalize=False)>=5]=i
+    vote=p.get('vote')
+    if vote is not None and (not isinstance(vote,int) or not 0<=vote<len(names)):
+        fail('Choose an existing class for the vote map.')
+    return lab, dict(names=names, confidence=P.max(-1), validation=val, reduced=shape != a.shape, same=same, n=len(y),
+                     vote=P[...,vote] if vote is not None else None)
 
 
 def _validate(X, y, own, k):
@@ -142,11 +152,18 @@ def run(a, v, m, p):
     layer = np.zeros((*v.shape, 4), np.uint8)
     pal = np.array([(*COLOURS[i], 120) for i in range(len(names))], np.uint8)
     layer[:H] = pal[lab]
+    if d['vote'] is not None:
+        layer[:H,:,:3]=cv2.applyColorMap(np.rint(d['vote']*255).astype(np.uint8),cv2.COLORMAP_VIRIDIS)
+        layer[:H,:,3]=210
     how = (f'Random forest (80 trees) on 21 intensity, edge and texture features at scales 1-8 px, trained on {d["n"]} painted pixels'
            + ('' if d['same'] else ' of ' + str(p.get('reference'))) + '. '
            + (f'Held-out accuracy: {val["folds"]}-fold, whole strokes left out; it describes the painted places, not the whole image. ' if val
               else 'No accuracy check: paint two or more separate strokes for every class to get one. ')
            + ('Classified on a reduced copy (2 megapixels) and scaled up. ' if d['reduced'] else '')
            + 'Area fractions carry no uncertainty; compare several fields of view.' + (f' Info bar below row {H} excluded.' if H < v.shape[0] else ''))
+    if p.get('majority'):
+        how+=' A strict 3×3 majority filter was applied to the labels.'
+    if d['vote'] is not None:
+        how+=' Overlay: raw forest vote for '+names[p['vote']]+', purple 0 to yellow 1. Votes are not calibrated probabilities.'
     return result('Trained segmentation: ' + names[0], frac[0], '%', kind='classify', stats=stats, overlay=png(layer), data_height=int(H),
                   class_names=names, fractions=[round(float(f), 4) for f in frac], validated=bool(val), method=how)

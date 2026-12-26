@@ -18,6 +18,8 @@ const img16='Group_2_16.tif';
 const fx=n=>fetch('/api/files').then(r=>r.json()).then(fs=>fs.find(f=>f.name===n));
 const demo=async n=>{if(!await fx(n))throw new Error('Needs the demo image '+n+' (import it from backend/demo)');return n};
 const changes=[
+ {v:'1.2',title:'SEM Workbench',why:'Compare field fractions, contact dimensions, diameter distributions, EDS signals and paired images.',where:'Press W. Open a TIFF stack separately for volume and time measurements.',
+  check:async()=>{const r=await post('powders',{image:await demo('demo_particles.tif')});if(r.records?.length!==160||!r.provenance?.inputs)throw new Error('Expected a traceable 160-particle result');return '160 particles with individual diameters and source hash'}},
  {v:'1.1',title:'Processing chains saved as new images',why:'Crop, denoise, flatten, deconvolve, combine and more, with a live preview. The original stays unchanged and the new file records every step.',where:'Process, above the image (key I).',
   check:async()=>{const fs=await fetch('/api/files').then(r=>r.json());const f=fs.find(x=>x.kind==='image');const r=await fetch('/api/derive',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({image:f.name,preview:true,steps:[{do:'bin',factor:2}]})}).then(r=>r.json());if(Math.abs(r.width-Math.floor(f.width/2))>1)throw new Error('width '+r.width);return f.name+': binned preview '+r.width+' × '+r.height+' px'}},
  {v:'1.1',title:'Image quality check',why:'Noise, saturation, blur, astigmatism, charging, contrast and sampling, each with a plain verdict.',where:'Tools, Image quality (Q).',

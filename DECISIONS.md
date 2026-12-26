@@ -98,3 +98,9 @@ Element maps are assumed to cover the same scan field as the SEM data area (the 
 - Calibration check applies the same corrected pixel size to chosen images that already share one pixel size; it does not extrapolate to other magnifications.
 - Grain size uses G relations of ASTM E112 but is not presented as a certified test.
 - On wide screens the page is now fixed to the window height and each column scrolls, so the image stays visible while settings are changed.
+
+## 1.2 specialist modes
+- W opens a mode selector rather than adding a button and shortcut for every specialist workflow. The underlying plugins keep distinct keys for batch and Python.
+- No height from a single SEM intensity frame and no composition from relative map intensity. Require explicit calibration for quadrant slopes and label all chemistry as screening. Registration reports fitted residuals, not independent error bounds.
+- Keep the instrument watcher local and opt-in. No cloud service, executable model download, instrument writes or hidden background installation. The optional denoiser uses the existing CPU tree library.
+- Stack time and depth are explicit alternatives. The bounded diffusion solver is for small checks, not a substitute for out-of-core analysis. See VALIDATION.md for reference cases and missing validation.

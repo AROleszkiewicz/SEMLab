@@ -1,9 +1,10 @@
 // Dialogs and tool panels added in 1.1: processing, stacks, trained segmentation, quality, calibration check, grains, fibres.
 // Each component gets plain props; the workspace state stays in live.jsx.
+import { Volume } from './workbench.jsx';
 import React, { useEffect, useRef, useState as S } from 'react';
 import { ArrowDown, ArrowUp, Brush, Check, CircleAlert, Download, Eraser, Eye, Info, Layers, Plus, Ruler, Save, Trash2, TriangleAlert, Undo2, X } from 'lucide-react';
 
-export const CLASS_COLOURS = ['#ffa040', '#2896f0', '#3cc85a', '#dc50c8', '#e6dc3c', '#f05a5a'];      // same order as plugins/classify.py
+export const CLASS_COLOURS = ['#ffa040', '#2896f0', '#3cc85a', '#dc50c8', '#e6dc3c', '#f05a5a', '#5adcde', '#a85cbc'];      // same order as plugins/classify.py
 
 // ---- processing steps: label, group and fields [key, label, default, min, max, step] or [key, label, default, {options}] or [key, label, false]
 export const STEPS = {
@@ -19,6 +20,7 @@ export const STEPS = {
   median: ['Median', 'Denoise', [['size', 'Size (odd, px)', 3, 3, 15, 2]]],
   nlm: ['Non-local means', 'Denoise', [['strength', 'Strength (× noise)', .8, .1, 3, .1]]],
   tv: ['Total variation', 'Denoise', [['strength', 'Strength', 1, .05, 10, .05]]],
+  blindspot: ['Self-supervised blind spot', 'Denoise', [['residual', 'Show residual instead', false]]],
   bandpass: ['FFT band-pass', 'Denoise', [['small_px', 'Remove below (px)', 3, .5, 1e4, .5], ['large_px', 'Remove above (px)', 40, 1, 1e5, 1]]],
   deconvolve: ['Deconvolve beam blur', 'Sharpen and contrast', [['sigma', 'Beam blur σ (px)', 1.5, .3, 15, .1], ['iterations', 'Iterations', 15, 1, 200, 1]]],
   unsharp: ['Unsharp mask', 'Sharpen and contrast', [['sigma', 'Sigma (px)', 2, .1, 50, .1], ['amount', 'Amount', 1, 0, 10, .1]]],
@@ -78,6 +80,7 @@ export function ProcessDialog({ img, images, roi, steps, setSteps, req, post, sr
   const groups = [...new Set(Object.values(STEPS).map(v => v[1]))];
   return <div className="proc">
     <p>Steps run from top to bottom on the original pixel values and make a new image. {img.name} stays unchanged; the new file records every step.</p>
+    {steps.some(s=>s.do==='blindspot') && <p className="warn">Predicts pixels from neighbours on this image (≤4 MP). Fine structures may disappear. Inspect the residual and measure the original.</p>}
     <div className="proccols"><div>
       <label>Add a step<select aria-label="Add a step" value="" onChange={e => e.target.value && setSteps([...steps, newStep(e.target.value, roi)])}><option value="">Choose…</option>{groups.map(g => <optgroup key={g} label={g}>{Object.entries(STEPS).filter(([, v]) => v[1] === g).map(([k, v]) => <option key={k} value={k}>{v[0]}</option>)}</optgroup>)}</select></label>
       {!steps.length && <p className="hint">No steps yet. For a noisy, uneven image a good start is Scan-line correction, Flatten background, then Non-local means.</p>}
@@ -101,7 +104,7 @@ export function StackDialog({ file, req, post, url, run, busy, onSaved }) {
   const n = file.frames || 1, stack = n > 1, [i, I] = S(0), [op, Op] = S(stack ? 'mean' : 'frame'), [al, Al] = S(true), [ch, Ch] = S('luma'), [a, A] = S(1), [b, B] = S(n), [play, Play] = S(false);
   useEffect(() => { if (!play) return; const t = setInterval(() => I(k => (k + 1) % n), 350); return () => clearInterval(t); }, [play]);
   const colour = file.kind !== 'stack' || file.colour;
-  const make = () => run(async () => { const r = await req('convert', post({ name: file.name, op, frame: i, first: +a - 1, last: +b - 1, aligned: stack && op !== 'frame' && al, channel: ch })); await onSaved(r); });
+  const make = () => run(async () => { const r = await req('convert', post({ name: file.name, op, frame: i, first: +a, last: +b, aligned: stack && op !== 'frame' && al, channel: ch })); await onSaved(r); });
   return <div className="proc"><p>{stack ? `${file.name} holds ${n} frames. Turn them into one image to measure it. The stack itself stays unchanged.` : `${file.name} is a colour picture. Turn it into a grayscale image to use the measuring tools. The original stays unchanged.`}</p>
     <div className="proccols"><div>
       {stack && <><label>Make one image by<select value={op} onChange={e => Op(e.target.value)}>{Object.entries(OPS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
@@ -110,6 +113,7 @@ export function StackDialog({ file, req, post, url, run, busy, onSaved }) {
       {colour && <label>Grey values from<select value={ch} onChange={e => Ch(e.target.value)}><option value="luma">Luminance</option><option value="mean">Mean of red, green, blue</option><option value="r">Red</option><option value="g">Green</option><option value="b">Blue</option><option value="max">Brightest channel</option></select></label>}
       {!file.pixel && <p className="hint">This file has no pixel size. Set it in Metadata after converting.</p>}
       <button className="primary" disabled={busy} onClick={make}><Layers size={14} />Make image</button>
+      {stack && <Volume key={ch} {...{file,req,post,run,busy,ch}}/>}
     </div><div>
       <div className="prevbox"><img src={url(`frame?name=${encodeURIComponent(file.name)}&i=${i}`)} alt={`Frame ${i + 1} of ${file.name}`} /></div>
       {stack && <div className="prevbar"><button className="outline" onClick={() => Play(!play)}>{play ? 'Pause' : 'Play'}</button><input type="range" aria-label="Frame" min="0" max={n - 1} value={i} onChange={e => { Play(false); I(+e.target.value); }} /><small>{i + 1} / {n}</small></div>}
@@ -123,7 +127,7 @@ export function Strokes({ tr, draft, u }) {
 }
 export function TrainPanel({ tr, Tr, img, entry, busy, analyse, saveMask }) {
   const other = tr.image && tr.image !== img.name && tr.strokes.length, n = tr.classes.map((_, i) => tr.strokes.filter(s => s.class === i).length), ok = n.every(v => v > 0);
-  const params = { classes: tr.classes, strokes: tr.strokes, reference: tr.image || img.name };
+  const params = { classes: tr.classes, strokes: tr.strokes, reference: tr.image || img.name, majority:!!tr.majority, vote:tr.votes?tr.cls:null };
   const old = entry?.params?.strokes, stale = entry && JSON.stringify([old, entry.params.classes]) !== JSON.stringify([tr.strokes, tr.classes]);
   const rename = (i, v) => Tr({ ...tr, classes: tr.classes.map((c, j) => j === i ? v : c) });
   const drop = i => Tr({ ...tr, classes: tr.classes.filter((_, j) => j !== i), strokes: tr.strokes.filter(s => s.class !== i).map(s => s.class > i ? { ...s, class: s.class - 1 } : s), cls: 0 });
@@ -131,10 +135,13 @@ export function TrainPanel({ tr, Tr, img, entry, busy, analyse, saveMask }) {
     {other ? <p className="warn"><Info size={14} />The strokes were painted on {tr.image}. You can segment this image with them, or start again here.</p> : null}
     {!tr.strokes.length && old && <button className="outline" onClick={() => Tr({ ...tr, image: entry.params.reference || img.name, classes: entry.params.classes, strokes: old })}>Edit the strokes of the saved result</button>}
     <div className="cats">{tr.classes.map((c, i) => <div key={i} className={'cat' + (tr.cls === i && !tr.erase ? ' on' : '')}><button aria-label={'Paint ' + c} aria-pressed={tr.cls === i && !tr.erase} onClick={() => Tr({ ...tr, cls: i, erase: false })}><i style={{ background: CLASS_COLOURS[i] }} /> {i + 1}</button><input aria-label={'Name of class ' + (i + 1)} maxLength={40} value={c} onChange={e => rename(i, e.target.value)} /><span className="catn"><em title="Strokes">{n[i]}</em>{tr.classes.length > 2 && <button aria-label={'Remove class ' + c} onClick={() => drop(i)}><X size={12} /></button>}</span></div>)}</div>
-    <div className="trio"><button className="outline" disabled={tr.classes.length > 5} onClick={() => Tr({ ...tr, classes: [...tr.classes, 'Class ' + (tr.classes.length + 1)], cls: tr.classes.length, erase: false })}><Plus size={13} />Class</button>
+    <div className="trio"><button className="outline" disabled={tr.classes.length > 7} onClick={() => Tr({ ...tr, classes: [...tr.classes, 'Class ' + (tr.classes.length + 1)], cls: tr.classes.length, erase: false })}><Plus size={13} />Class</button>
       <button className={'outline' + (tr.erase ? ' active' : '')} aria-pressed={tr.erase} disabled={!tr.strokes.length} onClick={() => Tr({ ...tr, erase: !tr.erase })}><Eraser size={13} />Erase</button>
       <button className="outline" aria-label="Remove the last stroke" title="Remove the last stroke" disabled={!tr.strokes.length} onClick={() => Tr({ ...tr, strokes: tr.strokes.slice(0, -1) })}><Undo2 size={13} /></button></div>
     <label>Brush width {tr.width} px<input type="range" min="1" max="60" value={tr.width} onChange={e => Tr({ ...tr, width: +e.target.value })} /></label>
+    <label className="chk"><input type="checkbox" checked={!!tr.majority} onChange={e=>Tr({...tr,majority:e.target.checked})}/>3 × 3 majority filter</label>
+    <label className="chk"><input type="checkbox" checked={!!tr.votes} onChange={e=>Tr({...tr,votes:e.target.checked})}/>Show votes for {tr.classes[tr.cls]}</label>
+    {entry?.params?.vote!=null && <p>Overlay: {entry.class_names[entry.params.vote]} votes, purple 0 to yellow 1. Not calibrated probabilities.</p>}
     <button className="outline" disabled={busy || !ok} onClick={() => analyse('classify', params)}><Brush size={14} />{entry ? 'Segment again' : 'Segment image'}</button>
     {!ok && <p className="hint">Paint at least one stroke for every class. Two or more separate strokes per class also give an accuracy check.</p>}
     {tr.strokes.length > 0 && <button className="link" onClick={() => Tr({ ...tr, image: img.name, strokes: [], erase: false })}>{other ? 'Start again on this image' : 'Clear all strokes'}</button>}
@@ -185,5 +192,6 @@ export function FibrePanel({ q, Q, busy, analyse }) {
 export function Budget({ b, fmt }) {
   return <details className="method"><summary>Uncertainty budget: ± {fmt(b.expanded, b.unit)} (k = 2)</summary><table className="mini"><tbody>
     <tr><td>Measurement</td><td>{b.measurement == null ? 'not given' : fmt(b.measurement, b.unit)}</td></tr><tr><td>Pixel size (calibration)</td><td>{fmt(b.calibration, b.unit)}</td></tr>
+    {Object.entries(b.extra||{}).map(([k,v])=><tr key={k}><td>{k}</td><td>{fmt(v,b.unit)}</td></tr>)}
     <tr><td>Combined, 1σ</td><td>{fmt(b.combined, b.unit)}</td></tr><tr><td>Expanded, k = 2</td><td>{fmt(b.expanded, b.unit)}</td></tr></tbody></table><p>{b.note}</p></details>;
 }
