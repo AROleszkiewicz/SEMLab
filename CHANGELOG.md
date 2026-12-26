@@ -1,5 +1,12 @@
 # SEMLab changelog
 
+## 2.0.0 beta 1
+- Windows installer with desktop window, per-user data, TIFF opening, optional release checks and an installed-app test.
+- AFM, lattice and diffraction workflows with synthetic examples. Calibrated step, texture, trace/retrace, islands and pits. Two-axis grid and symmetric stereo landmarks.
+- CD threshold sensitivity, training polygons, native tiled forest inference, binary reference comparison, overlapping line fits, streamed grayscale Z/time/energy pages and conditional fluence.
+- NeXus-style measurement export. Optional [Python package](PYTHON_TOOLS.md) for numerical replay, large mosaics and prompted ONNX inference.
+- Review [scope and validation](VALIDATION.md) before use. Not a stable or signed release.
+
 ## 1.2 (review build)
 - W opens a specialist workbench: contacts, powders, phase fractions, spectra, EDS decomposition and particle rules, correlative overlays, displacement and strain, four-quadrant topography and two-tile stitching.
 - Welch spectra for edge, width and placement traces. Grain density, largest interior diameter and fibre network statistics. Up to eight painted classes, optional vote layer and majority cleanup. Blind-spot denoising with residual output.

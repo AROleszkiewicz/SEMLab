@@ -131,6 +131,7 @@ Implemented parts of the following gates, not completion of the gates:
 - M18–20: line overlap fits, page-streamed calibrated energy cubes, Z statistics, gated time tracks, beam fluence and symmetric stereo landmark heights. No calibration against vendor standards.
 - M21–22: desktop installer, opt-in update checks, TIFF association, installed Windows smoke test, NeXus-style export. Signing, distribution and independent deployment review are separate gates.
 - TEM/AFM: [implemented subset and proposed extensions](MICROSCOPY_MODES.md).
+- Separate [Python extras](PYTHON_TOOLS.md): installable wheel, optional ONNX contract, prealigned stage mosaics, OME-Zarr export, local replay and review logging. Real model evaluation, global position refinement, in-app pyramid viewing and secure institutional integrations remain outstanding.
 
 ## Remaining milestones before 2.0
 | Milestone | Workflow and acceptance gate |

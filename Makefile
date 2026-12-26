@@ -7,7 +7,9 @@ NPX ?= npx
 check: lint build test
 
 lint:
-	$(PY) -m ruff check backend tools
+	$(PY) -m ruff check backend tools semlab
+	node --check desktop/main.cjs
+	node --check desktop/preload.cjs
 	node --check qa.mjs
 	for f in qa/*.js; do node --check $$f || exit 1; done
 

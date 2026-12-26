@@ -42,6 +42,9 @@ Uncertainties are 1σ fit or measurement errors. Pixel-size uncertainty is added
 
 Save the recipe in the Batch tab. `--files` adds a folder with a DXF, reference image or element maps that the steps need. Manual pixel sizes set in the app are not known to the command line; it uses the calibration in the files.
 
+## Python for laboratories
+See [installable Python tools](PYTHON_TOOLS.md) for batch recipes, a folder watcher, NeXus replay with a local review log, large stage-positioned OME-Zarr mosaics and optional ONNX inference. These command-line extras are separate from the desktop app. No trained weights are bundled.
+
 ## Develop
     pip install -r backend/requirements.txt -r backend/requirements-dev.txt
     npm install
@@ -55,7 +58,7 @@ Save the recipe in the Batch tab. `--files` adds a folder with a DXF, reference 
 - `backend/bench.py` times the catalogue with many large TIFFs.
 
 ## Scope and limits
-Measuring works on one grayscale plane (8/16-bit, float); stacks and colour pictures are converted to one first. No 3D reconstruction or volume rendering, and SEM grey levels are not heights. Processed images are for finding and separating objects; measure sizes on originals where you can. Grain size follows the ASTM E112 relations but is not a certified E112/E1382 test. Quality limits are rules of thumb, and edge blur is an upper limit, not the microscope's resolution. Trained segmentation runs on a reduced copy above 2 megapixels. DXF: closed shapes, blocks expanded, up to 200 000 shapes. Anomaly causes are a rule-based assistant with cited priors, not a trained diagnostic model. Lab-server mode has no HTTPS of its own (use a reverse proxy).
+Most tools measure a grayscale plane (8/16-bit, float). Use the dedicated stack controls for series. No general 3D reconstruction or volume rendering, and SEM grey levels are not heights. Measure sizes on originals where possible. Grain size follows the ASTM E112 relations but is not a certified E112/E1382 test. Quality limits are rules of thumb, and edge blur is an upper limit, not the microscope's resolution. Trained segmentation uses a reduced copy above 2 MP unless native tiles are enabled. DXF: closed shapes, blocks expanded, up to 200 000 shapes. Anomaly causes are rule-based suggestions, not a trained diagnostic model. Lab-server mode has no HTTPS of its own (use a reverse proxy).
 
 ## Get it
 Source and releases: https://github.com/AROleszkiewicz/SEMLab. The Windows package (`SEMLab-<version>-windows.zip`) is attached to each [release](https://github.com/AROleszkiewicz/SEMLab/releases).

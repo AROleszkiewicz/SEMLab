@@ -37,6 +37,9 @@ jobs:
             $result = Invoke-RestMethod "$url/api/tool/powders" -Method Post -ContentType 'application/json' -Body '{"image":"demo_particles.tif"}'
             if ($result.value -ne 160) { throw 'Demo measurement failed' }
             Write-Output "Portable SEMLab measured $($result.value) particles."
+            $afm = Invoke-RestMethod "$url/api/tool/afm" -Method Post -ContentType 'application/json' -Body '{"image":"z_afm_step.tif","height_confirmed":true,"dx":1,"dy":1,"dz":1,"left":25,"right":75,"task":"step"}'
+            $tem = Invoke-RestMethod "$url/api/tool/lattice" -Method Post -ContentType 'application/json' -Body '{"image":"z_tem_lattice.tif","dx":0.025,"dy":0.025}'
+            if ($afm.value -ne 12 -or $tem.value -ne 0.2) { throw 'AFM or TEM standard mismatch' }
           } finally {
             if (!$app.HasExited) { taskkill /PID $app.Id /T /F }
           }
@@ -98,3 +101,16 @@ jobs:
       - run: make check
       - name: Bundle is up to date
         run: git diff --exit-code dist/app.js
+      - name: Install optional tools and exercise the wheel outside the checkout
+        run: |
+          python -m pip wheel --no-deps -w "$RUNNER_TEMP/wheel" .
+          python -m pip install "$RUNNER_TEMP"/wheel/*.whl 'zarr>=3.1,<4' onnxruntime onnx
+          cd "$RUNNER_TEMP"
+          semlab --help
+          python "$GITHUB_WORKSPACE/tools/test_model.py"
+          python "$GITHUB_WORKSPACE/tools/test_mosaic.py"
+          python "$GITHUB_WORKSPACE/tools/test_review.py"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SEMLab-Python
+          path: ${{ runner.temp }}/wheel/*.whl

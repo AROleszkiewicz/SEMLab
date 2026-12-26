@@ -8,3 +8,6 @@ backend/cache/
 .DS_Store
 /release/
 /runtime/
+/build/
+*.egg-info/
+*.whl
