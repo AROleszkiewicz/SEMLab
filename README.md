@@ -21,7 +21,7 @@ Press **W** and select **SEM**, **TEM** or **AFM**. See the [three worked exampl
 
 ## Start
 - **Windows, nothing installed**: unzip `SEMLab-<version>-windows.zip`, double-click `SEMLab.bat`.
-- **macOS:** with Python 3.11+ installed, double-click `SEMLab.command` in Finder. Alternatively, run `sh start-semlab.sh` in the project directory.
+- **macOS:** with Python 3.11+ installed, double-click `Nanoveris.command` in Finder. If macOS refuses to open a downloaded script, run `sh Nanoveris.command` in Terminal from the unpacked folder.
 - **Linux or Windows source checkout:** use `sh start-semlab.sh` (Linux) or double-click `start-semlab.bat` (Windows). Use Python 3.11+. Source launchers install dependencies on first use and when requirements change.
 - **Everyday use:** keep the launcher window open. If the browser doesn't open automatically, copy the address printed there. Close the launcher to stop SEMLab. On Windows, create a shortcut to the launcher rather than moving it.
 - **For colleagues / a lab server**: see [SHARING.md](SHARING.md).

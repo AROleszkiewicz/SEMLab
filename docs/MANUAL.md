@@ -7,7 +7,7 @@ A working guide for the first week. For every tool see the [user guide](../USER_
 | System | Steps |
 |---|---|
 | Windows | Download `SEMLab-Setup.exe` from a passing [Windows build](https://github.com/AROleszkiewicz/SEMLab/actions/workflows/check.yml), run it, start Nanoveris from the Start menu. The build is unsigned: Windows SmartScreen asks for confirmation. |
-| macOS | Install Python 3.11 or newer, unzip the preview, right-click `Nanoveris.command`, choose Open. The first start installs dependencies into a private folder. |
+| macOS | Install Python 3.11 or newer, unzip the preview, double-click `Nanoveris.command`. If macOS blocks the downloaded script, open Terminal, type `sh ` followed by a space, drag `Nanoveris.command` into the window and press Return; alternatively allow it under System Settings, Privacy & Security, Open Anyway. The first start installs about 700 MB of dependencies into a private `.venv` folder inside the unpacked folder and takes one to three minutes. Python 3.9 as shipped with macOS is too old: install Python 3.11 or newer from python.org. |
 | Linux | `sh start-semlab.sh` in the unpacked folder. |
 
 The app runs on your computer and opens in the browser. No image leaves the machine. Original files are never changed: Nanoveris works on copies in its workspace folder.
