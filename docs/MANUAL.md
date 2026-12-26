@@ -88,7 +88,7 @@ Measure the channel width and the voltage-probe spacing on the image, then enter
 2. Outlines reviewed for every field.
 3. Number of particles and fields stated. As a working rule, use several hundred particles from at least three fields for a size distribution; the interval on D50 shows whether that was enough.
 4. Detector, settings and software version stated (they are in the measurement record).
-5. For a new sample type, 20 fields annotated by hand and compared with `tools/validate_public.py`-style metrics.
+5. For a new sample type or microscope, annotate about 20 complete fields (label images from napari, ilastik, Cellpose or ImageJ, or black-and-white masks) and run `python tools/validate_lab.py --images fields/ --masks annotations/ --out lab-validation`. Quote the resulting F1 and size bias with your distribution.
 
 ## Cite
 

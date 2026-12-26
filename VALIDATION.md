@@ -67,7 +67,7 @@ Every analysis and native import appends a line to `.audit.jsonl` in the workspa
 
 ## What is still required before routine laboratory use
 
-1. A validation set from each lab's own instrument: at least 20 fields with two annotators, covering the range of syntheses or samples. Report F1, size bias and D50 error with the tool above.
+1. A validation set from each lab's own instrument: at least 20 fields with two annotators, covering the range of syntheses or samples. Score it with `python tools/validate_lab.py --images fields/ --masks annotations/ --out lab-validation`, which reports the same F1, size bias and D50 error for every detector and names the fields that fail. The tool is ready; the data is not ours to supply.
 2. A pixel-size check against a certified standard on each microscope and magnification range (Calibration check in the SEM tools, or a lattice image of gold or silicon in TEM).
 3. Signed Windows and notarized macOS installers. These need paid developer certificates in the name of the publisher.
 4. Readers for the remaining vendor formats the lab uses, each compared with the vendor software.

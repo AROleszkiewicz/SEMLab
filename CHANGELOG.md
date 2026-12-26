@@ -8,6 +8,7 @@
 - **Group workflows.** TEM assembly order and phase matching; AFM step terraces, miscut and flake layers; domain patterns for MFM, PFM and Lorentz TEM; device geometry for transport with propagated uncertainty.
 - **Native files.** Gatan DM3/DM4 and Gwyddion `.gwy` open directly with calibration, cross-checked against independent readers.
 - **Audit trail.** Hash-chained log of every analysis and import, with verification and export.
+- **Lab validation.** `tools/validate_lab.py` scores every detector on a lab's own annotated fields.
 - **Campaigns.** `tools/tem_series.py` takes a synthesis manifest, resumes stopped runs and plots D50 against a reaction condition.
 - **Fixed.** Assembly order no longer reports a dilute random field as ordered. Large axis values no longer clip in plots.
 - Documentation: [laboratory manual](docs/MANUAL.md), [positioning and comparison](docs/POSITIONING.md), draft software paper, citation file and a project page in `docs/`.

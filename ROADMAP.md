@@ -146,7 +146,7 @@ Done in this build ([details](CHANGELOG.md), [evidence](VALIDATION.md)):
 
 | Gate | Why it cannot be closed from here | Who closes it |
 |---|---|---|
-| Validation on each lab's own instrument | Needs annotated images from that microscope and sample type. Public sets are other materials and microscopes. | The lab, with `tools/validate_public.py` as the template |
+| Validation on each lab's own instrument | Needs annotated images from that microscope and sample type. Public sets are other materials and microscopes. | The lab, with `tools/validate_lab.py` on its own annotated fields |
 | Pixel-size check per instrument | Needs a certified standard on the real microscope | Instrument responsible |
 | Signed Windows and notarized macOS installers | Needs paid certificates issued to a named publisher | Project owner |
 | Remaining vendor formats (EMD, SER, Bruker, Asylum, Park) | Each needs sample files and a comparison with vendor software | Project, with files from users |
