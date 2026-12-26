@@ -59,7 +59,8 @@ function Plot({rows,keys,x,title}){
 function Population({e}){
   const [metric,choose]=useState('ecd');
   const s=e.pooled,[counts,bins]=e.distributions[metric],peak=Math.max(...counts);
-  const f=x=>x==null?'–':+x.toFixed(3);
+  const f=x=>x==null?'–':Number.isInteger(x)?x:+x.toPrecision(4);
+  const tick=x=>+x.toPrecision(3);
   const labels={ecd:'Equivalent diameter ('+s.unit+')',box_long:'Long box side ('+s.unit+')',roundness:'Roundness',aspect:'Aspect ratio',circularity:'Circularity',rectangularity:'Rectangularity'};
   return <section className="population">
     <p>{s.batch} · {s.fields} fields · {s.review} flagged for review · number weighted</p>
@@ -70,7 +71,7 @@ function Population({e}){
     <svg viewBox="0 0 610 160" role="img" aria-label={labels[metric]+' histogram'}>
       {[0,.5,1].map(n=><g key={n}><path d={'M38 '+(130-115*n)+'H596'} stroke="currentColor" opacity=".18"/><text x="31" y={134-115*n} textAnchor="end">{f(n*peak)}</text></g>)}
       {counts.map((n,i)=><rect key={i} x={39+558*i/counts.length} y={130-115*n/peak} width={558/counts.length-2} height={115*n/peak} rx="2" fill="#148780"><title>{f(bins[i])} to {f(bins[i+1])}: {n} particles</title></rect>)}
-      {[0,.25,.5,.75,1].map(n=><text key={n} x={38+558*n} y="149" textAnchor="middle">{f(bins[0]+n*(bins.at(-1)-bins[0]))}</text>)}
+      {[0,.25,.5,.75,1].map(n=><text key={n} x={38+558*n} y="149" textAnchor={n===1?'end':'middle'}>{tick(bins[0]+n*(bins.at(-1)-bins[0]))}</text>)}
     </svg>
     <div className="scrollbox"><table><thead><tr>{['Field','Count','D50 ('+s.unit+')','Roundness¹','Small','Edge','Rejected'].map(k=><th key={k}>{k}</th>)}</tr></thead>
     <tbody>{e.by_field.map(r=><tr key={r.field}><td>{r.field}</td>{['count','D50','median_roundness','small','edge','rejected'].map(k=><td key={k}>{f(r[k])}</td>)}</tr>)}</tbody></table></div>

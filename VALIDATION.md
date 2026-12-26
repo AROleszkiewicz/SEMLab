@@ -226,6 +226,14 @@ One Asylum file was also read with the wrong channel names, a reader fault (see 
 
 Repeat with `python tools/validate_terraces_public.py --data <folder> --out validation/terraces_public.json`: the scans are downloaded to your folder (about 450 MB), checked against stored SHA-256 sums and read through the application's readers. The same run measures the 13 held-back scans of the next section that the application can open. Third-party data is not stored in this repository. Results: [validation/terraces_public.json](validation/terraces_public.json).
 
+**Limits of this check.**
+
+- It checks the analysis, not the instruments. The Z calibration of the graphite and SrTiO3 STM scans is unknown: graphite reads 0.25 nm where the crystal has 0.335 nm, and the tool and the independent estimate agree on that number. Only the two NIST scans come with a reference step height from the data owner.
+- The independent estimates were made with separate code but not with Gwyddion or by a second person.
+- Trace and retrace of the same frame differed by up to 3 % in step height. The stated uncertainty describes one scan and does not include that, creep or the Z calibration.
+- No scan above 640 pixels wide was in the first set. Sapphire, silicon, mica and oxide films other than SrTiO3 were not found with raw data under a usable licence.
+- Step bunching, mixed terminations and islands on terraces are refused or carry a caution; they are not measured.
+
 ### Step terraces on scans held back from development
 
 A regression check on scans that shaped the method says little about the next scan. So after the repairs above, the method was run once on 23 further published scans that had played no part in its development. For every scan a helper first wrote down either a step height with a range, estimated with the separate code described above, or the judgement that no step can be measured, and only then ran the tool. All six sources are CC BY 4.0.
@@ -318,14 +326,6 @@ The flake mode levels the substrate, finds height plateaus from the height histo
 - Tapping-mode AFM often overestimates the first layer on oxide by a few tenths of a nanometre. The first-layer offset is yours to set from a flake of known thickness; no scan here tests it.
 - The substrate choices other than automatic, and the fixed line alignments, were run on generated scans only.
 - These files were read with the application's readers except the WS2 scans (WSxM `.stp`, not read by the application, loaded with a reader written for this check). The flake runs are recorded here and in the helper's notes; they are not yet a repeatable tool in this repository.
-
-**Limits of this check.**
-
-- It checks the analysis, not the instruments. The Z calibration of the graphite and SrTiO3 STM scans is unknown: graphite reads 0.25 nm where the crystal has 0.335 nm, and the tool and the independent estimate agree on that number. Only the two NIST scans come with a reference step height from the data owner.
-- The independent estimates were made with separate code but not with Gwyddion or by a second person.
-- Trace and retrace of the same frame differed by up to 3 % in step height. The stated uncertainty describes one scan and does not include that, creep or the Z calibration.
-- No scan above 640 pixels wide was in the first set. Sapphire, silicon, mica and oxide films other than SrTiO3 were not found with raw data under a usable licence.
-- Step bunching, mixed terminations and islands on terraces are refused or carry a caution; they are not measured.
 
 ## Audit trail
 

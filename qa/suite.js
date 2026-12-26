@@ -34,7 +34,7 @@ const demo = path.join(__dirname, '..', 'backend', 'demo'), shots = process.env.
     await p.locator('.maskbtns button').first().click(); await foot('New image'); await p.getByRole('heading', { name: 'demo_particles_classes.tif' }).waitFor(); made.push('demo_particles_classes.tif'); await shot('mask');
   });
   await step('process: preview, order, save', async () => {
-    await open('demo_grating.tif'); await btn('Process', { exact: true }).click(); const add = p.getByLabel('Add a step'); await add.selectOption('nlm'); await add.selectOption('bin'); await p.getByText('5 nm/px').waitFor({ timeout: 60000 });
+    await open('demo_grating.tif'); await btn('Process', { exact: true }).click(); const add = p.getByLabel('Add a step'); await add.selectOption('nlm'); await add.selectOption('bin'); await p.locator('.prevbar small').filter({ hasText: /· 5 nm\/px/ }).waitFor({ timeout: 60000 });
     await btn('Move step 2 up').click(); await p.getByText('1. Bin pixels').waitFor(); await btn('Save as new image').and(p.locator(':enabled')).waitFor({ timeout: 60000 }); await shot('process'); await p.getByLabel('New name').fill('qa_processed'); await btn('Save as new image').click(); await foot('New image: qa_processed.tif'); made.push('qa_processed.tif');
   });
   await step('stack to image with drift correction', async () => {

@@ -563,7 +563,7 @@ def staircase(z, lined, unit_cell, sigma, dx, dy, trace=None):
     elif abs(ratio - 1) > 0.1:
         note += f" Caution: the step is {ratio:.2f} times the expected {unit_cell:g} nm. Check the expected step, the Z calibration, and which lattice spacing the steps of this surface follow."
     shown = cv2.resize(np.float32(np.clip(index, *ends) - ends[0]), (min(w, 640), min(h, 640)), interpolation=cv2.INTER_NEAREST)
-    return dict(step=step, coherence=coherence, lined=lined, stats=stats, note=note, rows=rows, counts=counts, edges=edges, shown=shown)
+    return dict(step=step, doubt=doubt, coherence=coherence, lined=lined, stats=stats, note=note, rows=rows, counts=counts, edges=edges, shown=shown)
 
 
 PLATEAU = 3.0  # a pixel belongs to a plateau when its height lies within this many standard deviations of the plateau height
@@ -1213,6 +1213,8 @@ def run(a, v, m, p):
                 else f" For comparison, {way} no step height can be reported."
             )
         shown, title, value, unit = found["shown"], "Step height", found["step"], "nm"
+        # Shown next to the value: the standard uncertainty within this scan, never less than the last digit displayed.
+        extra = dict(uncertainty=max(round(float(found["doubt"]), 4), 0.0001))
     else:
         align, choice = p.get("rows", "auto"), p.get("substrate", "auto")
         if align not in ("auto", "median", "none"):
@@ -1223,6 +1225,7 @@ def run(a, v, m, p):
         stats, note, rows, counts, edges = found["stats"], found["note"], found["rows"], found["counts"], found["edges"]
         warned = cautions(note)
         shown, title, value, unit = found["shown"], "Dominant flake height", found["value"], "nm"
+        extra = {}
     thumb = cv2.resize(np.float32(shown), (min(w, 640), min(h, 640)), interpolation=cv2.INTER_NEAREST)
     image = png(cv2.applyColorMap(cv2.normalize(thumb, None, 0, 255, cv2.NORM_MINMAX, dtype=cv2.CV_8U), cv2.COLORMAP_VIRIDIS))
     return result(
@@ -1234,6 +1237,7 @@ def run(a, v, m, p):
         curve=[dict(height_nm=float((edges[i] + edges[i + 1]) / 2), pixels=int(c)) for i, c in enumerate(counts)],
         stats=stats,
         cautions=warned,
+        **extra,
         illustration=image,
         caption=(
             f"Level index, purple (lowest) to yellow. Scan {dx * w:g} × {dy * h:g} nm."

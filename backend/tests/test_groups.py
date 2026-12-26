@@ -125,6 +125,8 @@ def test_terraces_state_an_uncertainty_beyond_pixel_noise():
     for name in ("Step change with a cubic background", "Largest step difference between field halves", "Scan-line baseline wander SD", "Scan lines left out as streaks"):
         assert stat(r, name) >= 0
     assert "does not cover the Z calibration" in r["method"]
+    # The same uncertainty is returned in nm for the headline, and never shown as zero.
+    assert r["uncertainty"] == pytest.approx(max(doubt / 1000, 1e-4), abs=6e-5) and r["uncertainty"] >= 1e-4
     # With four levels in the field a background that is not a bow moves the step height (here by 1 %), and the stated uncertainty has to cover that.
     few = terraces.run(vicinal(n=384, width=600.0), None, M, dict(AFM, mode="terraces", unit_nm=0.3905))
     bent = terraces.run(vicinal(n=384, width=600.0, cubic=0.1), None, M, dict(AFM, mode="terraces", unit_nm=0.3905))
@@ -173,7 +175,7 @@ def test_terraces_refuse_when_the_step_height_depends_on_the_line_alignment(monk
     def staged(first, second):
         def measure(z, lined, *rest):
             step, bunch = second if lined else first
-            return dict(step=step, coherence=bunch, lined=lined, stats=[], note="", rows=[], counts=np.ones(4), edges=np.arange(5.0), shown=np.zeros(z.shape, "f"))
+            return dict(step=step, doubt=0.001, coherence=bunch, lined=lined, stats=[], note="", rows=[], counts=np.ones(4), edges=np.arange(5.0), shown=np.zeros(z.shape, "f"))
 
         return measure
 
@@ -234,6 +236,7 @@ def test_flake_layers_on_tilted_substrate():
     assert [q["layers"] for q in r["records"]] == [0, 1, 3]
     assert r["records"][2]["plateau_nm"] == pytest.approx(1.405, abs=0.03)
     assert stat(r, "Flake coverage") == pytest.approx(100 * (80 * 80 + 100 * 70) / (200 * 240), abs=1.5)
+    assert "uncertainty" not in r  # the flake mode states cautions, not an uncertainty it cannot support
 
 
 def flake_scene(cover="two", noise=0.1, lines=0.0, n=256, unit=0.65, seed=0):
