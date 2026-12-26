@@ -177,6 +177,10 @@ article label select,article label input:not([type=checkbox]):not([type=range]){
 .batch .filelink{font:12px system-ui,sans-serif;font-weight:400;letter-spacing:0;margin:0;color:var(--lime)}
 @media(max-width:600px){.toolbar{height:auto;flex-wrap:wrap;padding:4px 6px}.sidesel select{max-width:120px}}
 .workbench{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.instrument{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;background:var(--border);padding:3px;border-radius:8px}
+.instrument button{border:none;border-radius:5px;background:var(--panel);color:var(--fg);font-weight:600;padding:8px;cursor:pointer;justify-content:center}
+.instrument button[aria-pressed=true]{background:#1764a5;color:white}
+.workbench :focus-visible{outline:2px solid #39a8ed;outline-offset:2px}
 .workbench label,.workbench p{margin:0;overflow-wrap:anywhere}
 .workbench fieldset{min-width:0;border:1px solid var(--border);border-radius:6px;max-height:150px;overflow:auto;padding:8px}
 .workbench fieldset label{margin:5px 0}

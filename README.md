@@ -5,8 +5,10 @@ physical units from the instrument calibration, design (DXF) comparison, anomaly
 computer in the browser (FastAPI backend, React front end). **Original files are never modified**: SEMLab works on copies.
 A fresh copy opens with synthetic demo images whose true sizes are known (`backend/demo/truth.json`).
 
-## New in 1.2
-Press **W** for the [SEM Workbench](USER_GUIDE.md#10-sem-workbench-w): contacts and holes, powder distributions, phase fractions, EDS spectra, channel decomposition, particle chemistry, correlative registration, displacement/strain, four-quadrant BSE and stitching. Open a stack separately to inspect volume connectivity, diffusion or time trends. See [validation and limits](VALIDATION.md) before interpreting the results. [TEM and AFM modes](MICROSCOPY_MODES.md) are proposals, not implemented modalities.
+## 2.0 research beta
+For Windows x64, use **SEMLab-Setup.exe** from a passing [Windows build](https://github.com/AROleszkiewicz/SEMLab/actions/workflows/check.yml). Sign in to GitHub, choose the run, download SEMLab-Setup from Artifacts and extract it. This is an unsigned test build, not a public release. Start it from the desktop or Start menu. Open a TIFF with Ctrl+O or Windows **Open with → SEMLab**. No Python, command window or external browser is needed.
+
+Press **W** and select **SEM**, **TEM** or **AFM**. See the [three worked examples](MICROSCOPY_MODES.md), [workbench instructions](USER_GUIDE.md#10-sem-workbench-w), [validation limits](VALIDATION.md) and [remaining work](ROADMAP.md). Always check calibration, reference standards and masks before interpreting a measurement. This build does not certify materials or implement all vendor formats.
 
 ## Start
 - **Windows, nothing installed**: unzip `SEMLab-<version>-windows.zip`, double-click `SEMLab.bat`.
@@ -48,7 +50,7 @@ Save the recipe in the Batch tab. `--files` adds a folder with a DXF, reference 
     make qa URL=http://127.0.0.1:8000   # browser flows (Playwright)
 
 - Tools are plugins: [PLUGINS.md](PLUGINS.md). Plans in [ROADMAP.md](ROADMAP.md), assumptions in [DECISIONS.md](DECISIONS.md).
-- Windows package: `python tools/build_windows.py --version 1.2`. Packaging excludes local samples and workspace storage.
+- Windows portable package: `python tools/build_windows.py --version 2.0-beta`. For desktop builds, extract the inner folder as `runtime/` (containing python/ and app/), run `npm ci` with Node 24, then `npm run installer`. Packages exclude local samples and workspace storage. Never build from a previously used runtime.
 - `tools/make_demo.py` regenerates the demo images. Your own starter images can go in `backend/samples/` (git-ignored); tests that need private samples skip when they are missing.
 - `backend/bench.py` times the catalogue with many large TIFFs.
 

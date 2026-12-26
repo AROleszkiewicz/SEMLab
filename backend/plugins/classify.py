@@ -66,18 +66,31 @@ def _forest(X, y, seed=0):
     return RandomForestClassifier(80, min_samples_leaf=3, max_features='sqrt', class_weight='balanced_subsample', n_jobs=-1, random_state=seed).fit(X, y)
 
 
+def tiles(x,side=448):
+    """Each native pixel appears once; a halo covers the largest Gaussian and Sobel support."""
+    h,w=x.shape
+    for i in range(0,h,side):
+        for j in range(0,w,side):
+            top,left=max(i-40,0),max(j-40,0)
+            tile=x[top:i+side+40,left:j+side+40]
+            sl=np.s_[i:i+side,j:j+side]
+            yield sl,feature_stack(tile).reshape(*tile.shape,-1)[i-top:i-top+side,j-left:j-left+side]
+
+
 def label_image(a, train, p, full=False):
     """Class index of every pixel of `a`, trained on strokes over `train` (both without info bar)."""
     names, strokes = _params(p)
-    xt, kt = _shrink(train)
-    Ft = feature_stack(xt)
+    tiled=p.get('tiled') is True
+    xt, kt = (_norm(train),1) if tiled else _shrink(train)
     rng = np.random.default_rng(0)
     owner = np.full(xt.shape, -1, np.int32)
     for i, (c, w, q) in enumerate(strokes):            # later strokes overwrite earlier ones, as on screen
         m = np.zeros(xt.shape, np.uint8)
         r = np.rint(q * kt * 16).astype(np.int32)
         th = max(1, round(w * kt))
-        if len(r) > 1:
+        if p['strokes'][i].get('polygon') and len(r)>=3:
+            cv2.fillPoly(m,[r],1,cv2.LINE_8,4)
+        elif len(r) > 1:
             cv2.polylines(m, [r], False, 1, th, cv2.LINE_8, 4)
         else:
             cv2.circle(m, tuple(int(v) for v in np.rint(q[0] * kt)), max(1, th // 2), 1, -1)
@@ -91,19 +104,42 @@ def label_image(a, train, p, full=False):
         w = rng.choice(w, MAX_TRAIN, replace=False) if len(w) > MAX_TRAIN else w
         idx.append(w); own.append(owner.ravel()[w])
     idx, own = np.concatenate(idx), np.concatenate(own)
-    X, y = Ft[idx], cls[own]
+    if tiled:
+        X=np.empty((len(idx),21),np.float32)
+        iy,ix=np.unravel_index(idx,xt.shape)
+        for sl,block in tiles(xt):
+            y0,x0=sl[0].start,sl[1].start
+            take=(iy>=y0)&(iy<sl[0].stop)&(ix>=x0)&(ix<sl[1].stop)
+            X[take]=block[iy[take]-y0,ix[take]-x0]
+    else:
+        Ft=feature_stack(xt)
+        X=Ft[idx]
+    y=cls[own]
     val = _validate(X, y, own, len(names)) if full else None
     rf = _forest(X, y)
     same = a.shape == train.shape and (a is train or np.array_equal(a, train))
-    if same:
+    if tiled:
+        shape=a.shape
+        lab=np.empty(shape,np.uint8)
+        confidence=np.empty(shape,np.float32)
+        vote=p.get('vote')
+        if vote is not None and (not isinstance(vote,int) or not 0<=vote<len(names)):fail('Choose an existing class for the vote map.')
+        votes=np.empty(shape,np.float32) if vote is not None else None
+        for sl,block in tiles(xt if same else _norm(a)):
+            probs=rf.predict_proba(block.reshape(-1,21)).reshape(*block.shape[:2],-1)
+            lab[sl]=probs.argmax(-1)
+            confidence[sl]=probs.max(-1)
+            if votes is not None:votes[sl]=probs[...,vote]
+    elif same:
         F, shape = Ft, xt.shape
     else:
         xa, _ = _shrink(a)
         F, shape = feature_stack(xa), xa.shape
-    P = np.concatenate([rf.predict_proba(F[i:i + 200_000]) for i in range(0, len(F), 200_000)]).astype(np.float32).reshape(*shape, -1)
-    if shape != a.shape:
-        P = np.stack([cv2.resize(P[..., i], (a.shape[1], a.shape[0]), interpolation=cv2.INTER_LINEAR) for i in range(P.shape[-1])], -1)
-    lab=P.argmax(-1)
+    if not tiled:
+        P = np.concatenate([rf.predict_proba(F[i:i + 200_000]) for i in range(0, len(F), 200_000)]).astype(np.float32).reshape(*shape, -1)
+        if shape != a.shape:
+            P = np.stack([cv2.resize(P[..., i], (a.shape[1], a.shape[0]), interpolation=cv2.INTER_LINEAR) for i in range(P.shape[-1])], -1)
+        lab=P.argmax(-1)
     if p.get('majority'):
         # Only change labels with a strict majority; retain ties and mixed neighbourhoods.
         orig=lab.copy()
@@ -112,8 +148,8 @@ def label_image(a, train, p, full=False):
     vote=p.get('vote')
     if vote is not None and (not isinstance(vote,int) or not 0<=vote<len(names)):
         fail('Choose an existing class for the vote map.')
-    return lab, dict(names=names, confidence=P.max(-1), validation=val, reduced=shape != a.shape, same=same, n=len(y),
-                     vote=P[...,vote] if vote is not None else None)
+    return lab, dict(names=names, confidence=confidence if tiled else P.max(-1), validation=val, reduced=shape != a.shape, same=same, n=len(y),
+                     vote=votes if tiled else P[...,vote] if vote is not None else None)
 
 
 def _validate(X, y, own, k):
@@ -161,6 +197,7 @@ def run(a, v, m, p):
               else 'No accuracy check: paint two or more separate strokes for every class to get one. ')
            + ('Classified on a reduced copy (2 megapixels) and scaled up. ' if d['reduced'] else '')
            + 'Area fractions carry no uncertainty; compare several fields of view.' + (f' Info bar below row {H} excluded.' if H < v.shape[0] else ''))
+    if p.get('tiled'):how+=' Native inference with 448 px tiles and 40 px halos.'
     if p.get('majority'):
         how+=' A strict 3×3 majority filter was applied to the labels.'
     if d['vote'] is not None:

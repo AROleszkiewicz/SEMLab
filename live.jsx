@@ -129,7 +129,7 @@ function App() {
   const feat = current.find(e => e.kind === 'features'), dsn = current.find(e => e.kind === 'design'), anom = current.find(e => e.kind === 'anomalies'), byDesign = tool === 'features' && mode === 'design', dirty = nudge.some((v, i) => v !== I6[i]);
   const sig = v => +Number(v).toPrecision(4), u0 = img ? Math.max(.5, img.width / 1024) : 1, u = u0 / Math.max(1, view[0]);        // annotation size: constant on screen when zoomed in
   const num = v => Number(v).toLocaleString(undefined, { maximumFractionDigits: 3 });
-  const fmt = (v, u) => u === 'nm' && unit === 'µm' ? (v / 1000).toLocaleString(undefined, { maximumFractionDigits: 4 }) + ' µm' : Number(v).toLocaleString(undefined, { maximumFractionDigits: 4 }) + ' ' + u;
+  const fmt = (v, u) => u === 'nm' && unit === 'µm' && Math.abs(v)>=100 ? (v / 1000).toLocaleString(undefined, { maximumFractionDigits: 4 }) + ' µm' : Number(v).toLocaleString(undefined, { maximumFractionDigits: 6 }) + ' ' + u;
   const fmtA = (v, un) => un === 'nm²' ? (v >= 1e6 || unit === 'µm' ? num(v / 1e6) + ' µm²' : num(v) + ' nm²') : num(v) + ' ' + un;
   const q = (v, u = 'nm') => v == null ? '–' : u === 'nm' && unit === 'µm' ? num(v / 1000) : num(v);          // bare number in the display unit
   const pm = (v, u_, u = 'nm') => v == null ? '–' : q(v, u) + (u_ == null ? '' : ' ± ' + q(u_, u));
@@ -345,7 +345,7 @@ function App() {
       if (e.button) return; e.preventDefault();
       if (train.erase) { const i = e.target.closest?.('[data-i]')?.dataset.i; if (i != null) Train(t => ({ ...t, strokes: t.strokes.filter((_, j) => j !== +i) })); return; }
       if (train.strokes.length && train.image !== name) { E(`The strokes belong to ${train.image}. Choose "Start again on this image" to paint here.`); return; }
-      e.currentTarget.setPointerCapture(e.pointerId); Draft({ class: train.cls, width: train.width, points: [p.map(v => +v.toFixed(1))] });
+      e.currentTarget.setPointerCapture(e.pointerId); Draft({ class: train.cls, polygon:!!train.polygon, width: train.width, points: [p.map(v => +v.toFixed(1))] });
     } else if (draft && e.type === 'pointermove') Draft(d => { const q = d.points.at(-1); return d.points.length > 4900 || Math.hypot(p[0] - q[0], p[1] - q[1]) < Math.max(1, d.width / 4) ? d : { ...d, points: [...d.points, p.map(v => +v.toFixed(1))] }; });
     else if (draft && e.type !== 'pointermove') { const d = draft; Draft(null); Train(t => t.strokes.length >= 400 ? t : { ...t, image: name, strokes: [...t.strokes, d] }); }
   }
@@ -354,7 +354,7 @@ function App() {
     J(r.name ? 'New image: ' + r.name : r.names.length === 1 ? 'New image: ' + r.names[0] : `${r.names.length} new images saved`); if (r.errors?.length) E(r.errors.map(x => x.image + ': ' + x.error).join(' · '));
   }
   const openStack = f => { Stk(f); M(f.kind === 'stack' ? 'Image stack' : 'Colour picture'); };
-  const saveMask = (e, i) => run(async () => saved(await req('derive', post({ image: e.image, steps: [{ do: 'classes', classes: e.params.classes, strokes: e.params.strokes, reference: e.params.reference || e.image, majority:e.params.majority, only: i }] }))));
+  const saveMask = (e, i) => run(async () => saved(await req('derive', post({ image: e.image, steps: [{ do: 'classes', classes: e.params.classes, strokes: e.params.strokes, reference: e.params.reference || e.image, majority:e.params.majority, tiled:e.params.tiled, only: i }] }))));
   function applyCal(e, names) { run(async () => { await req('calibrate', post({ images: names, pixel: e.pixel_new, u_rel: e.u_rel, how: `grating ${e.known_pitch} nm in ${e.image}` })); await catalog(); J(`Pixel size ${sig(e.pixel_new)} nm set for ${names.length} image${names.length > 1 ? 's' : ''}. Run tools again to use it.`); }); }
 
   const cal = img?.pixel, bar = cal ? (t => [5, 2, 1].map(k => k * 10 ** Math.floor(Math.log10(t))).find(b => b <= t))(cal * img.width * .2) : 100, barpx = cal ? bar / cal : 100;
@@ -813,7 +813,7 @@ function App() {
                 <p>{result.n} positions{result.skipped ? `, ${result.skipped} left out` : ''}. Edge outlines are drawn on the image.</p></>}
               {result.kind === 'quality' && <><p>{result.verdict}</p><Checks e={result} /></>}
               {['grainsize', 'fibres'].includes(result.kind) && result.histogram?.counts.length > 0 && <SizeHist data={result.histogram} k={result.unit === 'nm' && unit === 'µm' ? 1000 : 1} xunit={lu(result.unit)} color={ser[0]} xlabel={result.kind === 'fibres' ? 'Fibre diameter' : 'Equivalent circle diameter'} ylabel={result.kind === 'fibres' ? 'Places' : 'Grains'} one={result.kind === 'fibres' ? 'place' : 'grain'} />}
-              <Details entry={result}/>
+              <Details entry={result} exchange={e=>run(async()=>download(await req('export/nexus',post({tool:e.tool,image:e.image,params:e.params,inputs:e.provenance.inputs}),true),e.image+'-'+e.tool+'.nxs'))}/>
               {result.kind==='powders' && <SizeHist data={result.histogram} k={1} xunit={result.histogram.unit} color={ser[0]} xlabel="Equivalent diameter"/>}
               {result.budget && <Budget b={result.budget} fmt={fmt} />}
               {result.kind === 'psd' && <XYPlot x={result.k} y={result.psd} logx logy mark={result.peak_k} xlabel={`Spatial frequency k (${result.k_unit})`} ylabel={`PSD (${result.psd_unit})`} />}

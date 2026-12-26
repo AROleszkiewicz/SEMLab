@@ -244,6 +244,24 @@ def data_region(req,n):
  if white0:a=np.iinfo(a.dtype).max-a if a.dtype.kind=='u' else a.max()+a.min()-a
  return a,m
 def folder_of(req,n):return workspace.meta(workspace.library(store(req)),n)['folder']
+@app.post('/api/series')
+def series_analysis(p:dict,req:Request):
+ import series
+ n=p.get('name')
+ if not isinstance(n,str) or not n.lower().endswith(('.tif','.tiff')) or n not in files(req):fail('Choose a TIFF stack.')
+ path=files(req)[n]
+ with tifffile.TiffFile(path) as t:
+  pages=imports.pages(t)
+  if len(pages)!=len(t.pages):fail('Export one uniform series first.')
+  r,net=series.reduce_pages(pages,p)
+ with path.open('rb') as f:digest=hashlib.file_digest(f,'sha256').hexdigest()
+ r['provenance']=dict(software=app.version,sha256=digest,params=p)
+ if net is not None:
+  out=new_name(req,Path(n).stem+'_net')
+  log=[dict(do='spectrum',name='Sideband-subtracted counts',**{k:p[k] for k in ('start','step','peak','half')})]
+  put(req,out,process.tiff(net.astype(np.float32),None,{},[dict(name=n,sha256=digest)],log),folder_of(req,n))
+  r['output']=out
+ return r
 @app.post('/api/volume')
 def volume(p:dict,req:Request):
  """Measure either a time sequence or a serial section stack, never infer the axis."""
@@ -356,6 +374,19 @@ def upload(req:Request,file:UploadFile=File(...),folder:str|None=Form(None)):
   put(req,file.filename,b,folder);return {'ok':True}
  except HTTPException:raise
  except Exception as e:fail('Could not read file: '+str(e)[:160])
+@app.post('/api/export/nexus')
+def export_nexus(p:dict,req:Request):
+ import exchange
+ from plugins.afm import surface
+ name=p.get('tool')
+ if name not in ('afm','lattice','saed','stereo','powders','fractions','spectrum','lines'):fail('Choose a supported measurement.')
+ q=p.get('params')
+ if not isinstance(q,dict):fail('Measurement parameters required.')
+ params=dict(q,image=p.get('image'))
+ r=run_tool(name,params,req)
+ if p.get('inputs')!=r['provenance']['inputs']:fail('The input files changed. Run the measurement again.')
+ a=load(req,params['image'])[0]
+ return Response(exchange.nexus(a,r,surface(a,params) if name=='afm' else None),media_type='application/x-hdf5')
 @app.post('/api/v1/tool/{name}')
 @app.post('/api/tool/{name}')
 def tool(name:str,p:dict,req:Request):return run_tool(name,p,req)
@@ -392,6 +423,7 @@ def budget(r,m,terms=None):
  """Combine a length result's own uncertainty with the relative uncertainty of the pixel size, when that is known."""
  ur=m.get('pixel_u_rel')
  if not isinstance(r,dict) or r.get('unit') not in ('nm','µm'):return r
+ if str(r.get('kind','')).startswith('afm_') or r.get('kind') in ('lattice','saed','stereo'):return r
  terms=terms if isinstance(terms,dict) else {}
  if ur is None and not terms:return r
  x,u=r.get('value'),r.get('u')

@@ -113,7 +113,7 @@ export function StackDialog({ file, req, post, url, run, busy, onSaved }) {
       {colour && <label>Grey values from<select value={ch} onChange={e => Ch(e.target.value)}><option value="luma">Luminance</option><option value="mean">Mean of red, green, blue</option><option value="r">Red</option><option value="g">Green</option><option value="b">Blue</option><option value="max">Brightest channel</option></select></label>}
       {!file.pixel && <p className="hint">This file has no pixel size. Set it in Metadata after converting.</p>}
       <button className="primary" disabled={busy} onClick={make}><Layers size={14} />Make image</button>
-      {stack && <Volume key={ch} {...{file,req,post,run,busy,ch}}/>}
+      {stack && <Volume key={ch} {...{file,req,post,run,busy,ch,onSaved}}/>}
     </div><div>
       <div className="prevbox"><img src={url(`frame?name=${encodeURIComponent(file.name)}&i=${i}`)} alt={`Frame ${i + 1} of ${file.name}`} /></div>
       {stack && <div className="prevbar"><button className="outline" onClick={() => Play(!play)}>{play ? 'Pause' : 'Play'}</button><input type="range" aria-label="Frame" min="0" max={n - 1} value={i} onChange={e => { Play(false); I(+e.target.value); }} /><small>{i + 1} / {n}</small></div>}
@@ -123,11 +123,11 @@ export function StackDialog({ file, req, post, url, run, busy, onSaved }) {
 // ---- trained segmentation
 export const TRAIN0 = { image: '', classes: ['Particle', 'Background'], strokes: [], cls: 0, width: 8, erase: false };
 export function Strokes({ tr, draft, u }) {
-  return <g className={'strokes' + (tr.erase ? ' erasing' : '')}>{[...tr.strokes, ...(draft ? [draft] : [])].map((s, i) => { const q = s.points.length === 1 ? [s.points[0], [s.points[0][0] + .01, s.points[0][1]]] : s.points; return <polyline key={i} data-i={i} points={q.map(p => p.join(',')).join(' ')} stroke={CLASS_COLOURS[s.class]} strokeWidth={s.width} />; })}</g>;
+  return <g className={'strokes' + (tr.erase ? ' erasing' : '')}>{[...tr.strokes, ...(draft ? [draft] : [])].map((s, i) => { const q = s.points.length === 1 ? [s.points[0], [s.points[0][0] + .01, s.points[0][1]]] : s.points; const Shape=s.polygon&&q.length>=3?'polygon':'polyline';return <Shape key={i} data-i={i} style={Shape==='polygon'?{fill:CLASS_COLOURS[s.class],fillOpacity:.5}:undefined} points={q.map(p => p.join(',')).join(' ')} stroke={CLASS_COLOURS[s.class]} strokeWidth={Shape==='polygon'?1:s.width} />; })}</g>;
 }
 export function TrainPanel({ tr, Tr, img, entry, busy, analyse, saveMask }) {
   const other = tr.image && tr.image !== img.name && tr.strokes.length, n = tr.classes.map((_, i) => tr.strokes.filter(s => s.class === i).length), ok = n.every(v => v > 0);
-  const params = { classes: tr.classes, strokes: tr.strokes, reference: tr.image || img.name, majority:!!tr.majority, vote:tr.votes?tr.cls:null };
+  const params = { classes: tr.classes, strokes: tr.strokes, reference: tr.image || img.name, majority:!!tr.majority,tiled:!!tr.tiled, vote:tr.votes?tr.cls:null };
   const old = entry?.params?.strokes, stale = entry && JSON.stringify([old, entry.params.classes]) !== JSON.stringify([tr.strokes, tr.classes]);
   const rename = (i, v) => Tr({ ...tr, classes: tr.classes.map((c, j) => j === i ? v : c) });
   const drop = i => Tr({ ...tr, classes: tr.classes.filter((_, j) => j !== i), strokes: tr.strokes.filter(s => s.class !== i).map(s => s.class > i ? { ...s, class: s.class - 1 } : s), cls: 0 });
@@ -140,6 +140,9 @@ export function TrainPanel({ tr, Tr, img, entry, busy, analyse, saveMask }) {
       <button className="outline" aria-label="Remove the last stroke" title="Remove the last stroke" disabled={!tr.strokes.length} onClick={() => Tr({ ...tr, strokes: tr.strokes.slice(0, -1) })}><Undo2 size={13} /></button></div>
     <label>Brush width {tr.width} px<input type="range" min="1" max="60" value={tr.width} onChange={e => Tr({ ...tr, width: +e.target.value })} /></label>
     <label className="chk"><input type="checkbox" checked={!!tr.majority} onChange={e=>Tr({...tr,majority:e.target.checked})}/>3 × 3 majority filter</label>
+    <label className="chk"><input type="checkbox" checked={!!tr.polygon} onChange={e=>Tr({...tr,polygon:e.target.checked})}/>Fill freehand polygons</label>
+    <label className="chk"><input type="checkbox" checked={!!tr.tiled} onChange={e=>Tr({...tr,tiled:e.target.checked})}/>Native resolution tiles (slower)</label>
+    {tr.strokes.length>0 && <button className="link" onClick={()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'SEMLab labels 1',...params})],{type:'application/json'}));a.download='labels.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}}>Export training labels (JSON)</button>}
     <label className="chk"><input type="checkbox" checked={!!tr.votes} onChange={e=>Tr({...tr,votes:e.target.checked})}/>Show votes for {tr.classes[tr.cls]}</label>
     {entry?.params?.vote!=null && <p>Overlay: {entry.class_names[entry.params.vote]} votes, purple 0 to yellow 1. Not calibrated probabilities.</p>}
     <button className="outline" disabled={busy || !ok} onClick={() => analyse('classify', params)}><Brush size={14} />{entry ? 'Segment again' : 'Segment image'}</button>

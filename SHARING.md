@@ -11,7 +11,15 @@ Send `SEMLab-<version>-windows.zip` (about 170 MB), or a link to it on the [GitH
 2. Double-click **SEMLab.bat**. The browser opens SEMLab at `http://127.0.0.1:8000`.
 3. Leave the window open. If necessary, copy the address it prints. Make a shortcut to the batch file for everyday use.
 
-Build it with `python tools/build_windows.py --version 1.2` (needs internet access to nuget.org and PyPI; runs on any OS). On pull requests, the portable-windows job tests the extracted app and offers the ZIP as a temporary build artifact, not a published release.
+Build it with `python tools/build_windows.py --version 2.0-beta` (needs internet access to nuget.org and PyPI; runs on any OS). On pull requests, the portable-windows job tests the extracted app and offers the ZIP as a temporary build artifact, not a published release.
+
+## Installed Windows desktop beta
+
+Download SEMLab-Setup from a passing GitHub Actions job, extract it, and run SEMLab-Setup.exe. Follow your institution's unsigned software policy. The installer creates Start menu and desktop shortcuts. Windows controls the default TIFF handler. Use Open with → SEMLab and choose Always if desired. Ctrl+O also opens files.
+
+The installed application uses a separate per-user folder under %APPDATA% (Help → About shows the exact path). The portable browser workspace is not automatically moved. Save a .semlab project in the old copy, then import it into the new one. Keep your original datasets and project backups. Export unsaved measurements before quitting.
+
+Help → Check for updates queries GitHub. Startup checks are opt-in, off by default. A compatible stable GitHub release needs an installer and electron-builder update metadata (latest.yml) from the same build. The app asks before downloading and before restarting to install. CI never publishes a release. An update from a real signed release still requires a staging test.
 
 ## 3. macOS, Linux, or Windows with Python installed
 Clone or download the source from https://github.com/AROleszkiewicz/SEMLab (or unzip a source zip) and open `SEMLab.command` (macOS), run `sh start-semlab.sh` (Linux), or open `start-semlab.bat` (Windows). The first start creates `.venv` and installs the requirements (Python 3.11 or newer). Keep the folder intact.

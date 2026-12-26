@@ -1,6 +1,13 @@
 import React, {useState} from 'react';
 
 const modes = {
+  validation:['Compare reference mask','Open your binary prediction, then select an independent aligned hand mask. Both must use zero background.'],
+  afm:['Calibrated height field','Use numerical height TIFFs only. Supply the X and Y pixel sizes and the Z conversion from the instrument.'],
+  lattice:['HRTEM lattice','Use a cropped real-space image. Inspect the paired FFT peaks for harmonics. Do not use a diffraction image here.'],
+  saed:['SAED rings','Enter the direct beam centre in pixels from the top left. Use reciprocal calibration, not image pixel size.'],
+  grid:['Two-axis grid standard','Use an axis-aligned 2D grating. Check both fundamental peaks. No calibration is applied automatically.'],
+  stereo:['Stereo landmarks','Open the negative tilt first, then choose the positive view. Match points at equal and opposite tilt about the vertical axis.'],
+  lines:['EDS overlapping peaks','Fit supplied line centres using a common Gaussian width. Inspect fitted counts and residuals before interpreting.'],
   fractions: ['Phase fraction & porosity', 'Select the intensities belonging to your phase. Inspect the overlay before pooling independent fields.'],
   contacts: ['Contacts & holes', 'Measure CD and local uniformity. Optionally compare centres to an axis-aligned grid.'],
   powders: ['Powder distributions', 'Pool particles by number and estimated sphere volume. Use the same sampling protocol for every field.'],
@@ -43,11 +50,16 @@ function Plot({rows,keys,x,title}){
     </svg>{keys.map((k,i)=><small key={k}><b style={{color:colors[i]}}>● </b>{k.replaceAll('_',' ')} </small>)}</figure>;
 }
 
-export function Details({entry:e}){
+export function Details({entry:e,exchange}){
   const r=e.records, keys=r?.length?cols(r):[];
   return <>
+    {e.illustration && <figure><img style={{maxWidth:'100%',maxHeight:330}} src={e.illustration} alt={e.caption}/><figcaption>{e.caption}</figcaption></figure>}
+    {exchange && e.provenance && ['afm','lattice','saed','stereo','powders','fractions','spectrum','lines'].includes(e.tool) && <button className="outline" onClick={()=>exchange(e)}>Export raw plane + measurement (.nxs)</button>}
     {e.legend?.map((c,i)=><span key={i} style={{borderLeft:'10px solid '+c,padding:'0 8px'}}>Component {i+1}</span>)}
     {r?.length>0 && <>
+      {e.kind?.startsWith('afm_') && r[0].x_nm!=null && <Plot rows={r} keys={['mean_nm',r[0].retrace_nm!=null?'retrace_nm':'centre_nm']} x="x_nm" title="Height (nm) vs X (nm)"/>}
+      {e.kind==='saed' && <Plot rows={r} keys={['mean_counts']} x="q_nm_inv" title="Annular mean vs reciprocal radius (1/nm)"/>}
+      {e.kind==='lines' && <Plot rows={r} keys={['counts','fit']} x="energy_keV" title="Measured and fitted counts vs energy (keV)"/>}
       {e.kind==='roughness' && <Plot rows={r} keys={['Width','Width_corrected']} x="frequency" title={'Width PSD ('+e.unit+'³) vs frequency (1/'+e.unit+')'}/>}
       {e.kind==='spectrum' && <Plot rows={r} keys={['counts']} x="energy_keV" title="Counts vs energy (keV)"/>}
       {e.kind==='quadrants' && <Plot rows={r} keys={['centre_height_nm']} x="x_nm" title="Centre profile vs position (nm)"/>}
@@ -64,7 +76,19 @@ export function Details({entry:e}){
 }
 
 export function Workbench({img,files,analyse,busy,stitch}){
-  const [mode,setMode]=useState('fractions'),[q,set]=useState({});
+  const sections={SEM:['fractions','contacts','powders','grid','stereo','spectrum','lines','unmix','chemistry','correlate','dic','quadrants','mosaic','validation'],TEM:['lattice','saed','powders','contacts','spectrum','lines','correlate','dic','validation'],AFM:['afm','correlate','validation']};
+  const [section,changeSection]=useState('SEM'),[mode,setMode]=useState('fractions'),[q,set]=useState({});
+  const [profiles,saveProfiles]=useState(()=>{try{return JSON.parse(localStorage.getItem('microscopyProfiles')||'{}')}catch{return {}}});
+  const [profile,setProfile]=useState('');
+  const presets={afm:{dx:1,dy:1,dz:1,task:'step',left:25,right:75},lattice:{dx:.025,dy:.025},saed:{reciprocal:.1,cx:127.5,cy:127.5}};
+  const demos={afm:'z_afm_step.tif',lattice:'z_tem_lattice.tif',saed:'z_tem_rings.tif'};
+  function switchMode(next){setMode(next);set({});setProfile('')}
+  function saveProfile(){
+    if(!profile.trim())return;
+    const fields=['dx','dy','dz','reciprocal','scale_pct','pitch_x','pitch_y'];
+    const saved={...profiles,[mode+': '+profile.trim()]:Object.fromEntries(fields.filter(k=>q[k]!==undefined).map(k=>[k,q[k]]))};
+    localStorage.setItem('microscopyProfiles',JSON.stringify(saved));saveProfiles(saved);
+  }
   const others=files.filter(f=>f.name!==img.name && f.kind==='image');
   const upd=(k,v)=>set(prev=>({...prev,[k]:v}));
   const num=(key,label,d,min,max,step='any')=><label>{label}<input type="number" required min={min} max={max} step={step} value={q[key]??d} onChange={e=>upd(key,e.target.value)}/></label>;
@@ -75,13 +99,38 @@ export function Workbench({img,files,analyse,busy,stitch}){
   function submit(e){
     e.preventDefault();
     const params={...q};
+    if(mode==='grid'){analyse('lattice',{...q,grid:true});return}
     if(mode==='quadrants') params.fields=[q.left,q.bottom,q.top];
     if(['unmix','chemistry'].includes(mode)) params.maps=(q.maps||[]).map(name=>({name}));
     if(mode==='mosaic') stitch(params); else analyse(mode,params);
   }
   return <form className="workbench" onSubmit={submit}>
-    <label>Analysis mode<select value={mode} onChange={e=>{setMode(e.target.value);set({})}}>{Object.entries(modes).map(([k,[title]])=><option key={k} value={k}>{title}</option>)}</select></label>
+    <div className="instrument" role="group" aria-label="Microscope">{Object.keys(sections).map(s=><button key={s} type="button" aria-pressed={section===s} onClick={()=>{changeSection(s);switchMode(sections[s][0])}}>{s}</button>)}</div>
+    <label>Analysis mode<select value={mode} onChange={e=>switchMode(e.target.value)}>{sections[section].map(k=><option key={k} value={k}>{modes[k][0]}</option>)}</select></label>
     <p>{modes[mode][1]}</p>
+    {demos[mode] && (img.name===demos[mode]?<button type="button" className="outline" onClick={()=>set(presets[mode])}>Use synthetic reference settings</button>:<small>Example: {demos[mode]}</small>)}
+    {['afm','lattice'].includes(mode) && <div className="pair">{num('dx','X (nm/px)','',1e-9,1e7)}{num('dy','Y (nm/px)','',1e-9,1e7)}</div>}
+    {mode==='lattice' && num('scale_pct','Scale uncertainty (%)',0,0,50)}
+    {mode==='grid' && <div className="pair">{num('pitch_x','X pitch (nm)','',.001,1e9)}{num('pitch_y','Y pitch (nm)','',.001,1e9)}</div>}
+    {mode==='validation' && <>{second('reference','Hand-labelled mask')}{num('iou','Minimum object IoU',.5,.01,1)}</>}
+    {mode==='afm' && <>
+      {num('dz','Z (nm per raw unit)','',1e-12,1e9)}
+      {select('task','Measurement',[['texture','Roughness & texture'],['step','Film step'],['islands','Islands & pits'],['trace','Trace vs retrace']])}
+      {q.task==='step'?<><small>Vertical step. Fit the left and right plateaus with shared tilt. Exclude the transition between them.</small><div className="pair">{num('left','Left ends (%)',35,5,90)}{num('right','Right starts (%)',65,10,95)}</div></>:select('level','Levelling',[['plane','Subtract plane'],['rows','Subtract row medians'],['none','No levelling']])}
+      {q.task==='islands' && <>{num('base','Cutoff (nm)',0,-1e12,1e12)}{toggle('pits','Find pits below cutoff')}</>}
+      {q.task==='trace' && <>{second('reference','Retrace, same units')}{toggle('reverse','Reverse retrace X')}</>}
+      {toggle('height_confirmed','I verified numerical heights and units')}
+    </>}
+    {mode==='saed' && <>{num('reciprocal','Reciprocal scale (1/nm per pixel)','',1e-10,1e5)}
+      <div className="pair">{num('cx','Beam X (px)',(img.width-1)/2,0,img.width-1)}{num('cy','Beam Y (px)',(img.height-1)/2,0,img.height-1)}</div>
+      {num('stop','Beam stop radius (px)',5,0,10000,1)}</>}
+    {['afm','lattice','grid','saed'].includes(mode) && <details><summary>Instrument profiles</summary>
+      <label>Profile name<input maxLength={55} value={profile} onChange={e=>setProfile(e.target.value)}/></label>
+      <button className="outline" type="button" disabled={!profile.trim()} onClick={saveProfile}>Save scales locally</button>
+      {Object.keys(profiles).filter(k=>k.startsWith(mode+': ')).map(k=><button type="button" className="outline" key={k} onClick={()=>set({...profiles[k]})}>Load {k}</button>)}
+      <small>Check settings against the current acquisition. Loading clears other inputs.</small></details>}
+    {mode==='stereo' && <>{second('reference','Positive tilt')}{num('dx','X (nm/px)','',1e-9,1e6)}{num('tilt','Tilt magnitude (°)','',1,80)}
+      <label>Pairs: x− y− x+ y+ (px)<textarea required rows="5" placeholder="First row sets zero height" value={q.pairs||''} onChange={e=>upd('pairs',e.target.value)}/></label></>}
     {mode==='fractions' && <><div className="pair">{num('low','Low grey',0,0,255)}{num('high','High grey',100,0,255)}</div>{num('spacing','Point spacing (px)',20,1,2000,1)}{toggle('exclude_edge','Remove border objects')}</>}
     {['powders','contacts','chemistry'].includes(mode) && <>{select('polarity','Foreground',[['bright','Bright'],['dark','Dark']])}{num('min_area_px','Minimum area (px²)',20,1,1e7)}
       {toggle('exclude_edge','Exclude edge objects',true)}{mode!=='contacts'?toggle('split','Split touching objects'):toggle('grid','Compare with grid')}
@@ -98,17 +147,44 @@ export function Workbench({img,files,analyse,busy,stitch}){
       {(q.maps||[]).map((n,i)=><small key={n}>{String.fromCharCode(65+i)} = {n}</small>)}
       <label>Rules, one per line<textarea rows="5" required placeholder="A-rich: A/B > 2, A > 10" value={q.rules||''} onChange={e=>upd('rules',e.target.value)}/></label>
       <small>Commas mean AND. A zero denominator never matches. Confirm candidates independently.</small></>}
-    {mode==='spectrum' && <><label>Spectrum file<input type="file" required accept=".msa,.emsa,.txt,.csv" onChange={async e=>{const f=e.target.files[0];upd('spectrum','');if(f){upd('filename',f.name);if(f.size<=2000000)upd('spectrum',await f.text())}}}/></label>
+    {['spectrum','lines'].includes(mode) && <><label>Spectrum file<input type="file" required accept=".msa,.emsa,.txt,.csv" onChange={async e=>{const f=e.target.files[0];upd('spectrum','');if(f){upd('filename',f.name);if(f.size<=2000000)upd('spectrum',await f.text())}}}/></label>
       <small>Up to 2 MB. The spectrum is included in saved recipes. Do not reuse it for unrelated images.</small>
-      {num('energy','Peak centre (keV)',1.74,0,1000)}{num('halfwidth','Half-width (keV)',.08,.00001,100)}</>}
-    <button className="primary" disabled={busy||(mode==='spectrum'&&!q.spectrum)}>{mode==='mosaic'?'Save stitched image':'Run analysis'}</button>
+      {mode==='lines'?<><label>Centres (keV), comma separated<input required value={q.centres||''} onChange={e=>upd('centres',e.target.value)}/></label>{num('fwhm','FWHM (keV)','',.00001,5)}</>:<>{num('energy','Peak centre (keV)',1.74,0,1000)}{num('halfwidth','Half-width (keV)',.08,.00001,100)}</>}</>}
+    <button className="primary" disabled={busy||(mode==='afm'&&!q.height_confirmed)||(['spectrum','lines'].includes(mode)&&!q.spectrum)}>{mode==='mosaic'?'Save stitched image':'Run analysis'}</button>
   </form>;
 }
 
-export function Volume({file,req,post,run,busy,ch}){
+function Series({file,req,post,run,busy,onSaved}){
+  const [p,set]=useState({axis:'z',threshold:128,gate:10}),[r,result]=useState(null);
+  const update=(k,v)=>{set({...p,[k]:v});result(null)};
+  const numeric=(k,label)=><label>{label}<input type="number" step="any" value={p[k]??''} onChange={e=>update(k,e.target.value)}/></label>;
+  return <details className="wrecords"><summary>Stream pages, track objects or integrate EDS</summary>
+    <label>Page axis<select value={p.axis} onChange={e=>{set({axis:e.target.value,threshold:128,gate:10});result(null)}}>
+      <option value="z">Z · plane statistics</option><option value="time">Time · object tracks</option><option value="energy">Energy · EDS cube</option></select></label>
+    <small>All grayscale TIFF pages, in acquisition order. No automatic alignment.</small>
+    {p.axis==='energy'?<>
+      {numeric('start','First channel (keV)')}{numeric('step','Channel spacing (keV)')}{numeric('peak','Peak centre (keV)')}{numeric('half','Half window (keV)')}
+      <small>Creates a net-count TIFF using linear sidebands. No overlap correction or concentration estimate.</small>
+    </>:numeric('threshold','Dark objects ≤ (native units)')}
+    {p.axis==='time' && <>
+      {numeric('interval','Frame interval (s)')}{numeric('gate','Max travel (px/frame)')}
+      <small>Centroid matching for dark objects ≥5 px. Review crossings, splits and merges manually.</small>
+      <label className="chk"><input type="checkbox" checked={!!p.dose} onChange={e=>update('dose',e.target.checked)}/>Estimate uniform electron fluence</label>
+      {p.dose && <>{numeric('current','Beam current (pA)')}{numeric('area','Exposed area (nm²)')}{numeric('exposure','Beam-on time per frame (s)')}</>}
+    </>}
+    <button type="button" className="outline" disabled={busy} onClick={()=>run(async()=>result(await req('series',post({...p,name:file.name}))))}>Process all pages</button>
+    {r && <><p>{r.records.length} pages {r.output|| (r.axis==='time'?r.tracks.length+' track observations':'')}</p>
+      {r.output && <button type="button" className="outline" onClick={()=>run(()=>onSaved({name:r.output}))}>Open net-count map</button>}
+      <Plot rows={r.records} keys={r.axis==='energy'?['counts']:['dark_pct']} x={r.axis==='energy'?'energy_keV':'frame'} title={r.axis==='energy'?'Counts vs energy (keV)':'Dark area (%) vs frame'}/>
+      <button type="button" className="link" onClick={()=>csv(r.records)}>Page CSV</button>
+      {!!r.tracks.length && <button type="button" className="link" onClick={()=>csv(r.tracks)}>Tracks CSV</button>}
+      <button type="button" className="link" onClick={()=>download('series.json',JSON.stringify(r),'application/json')}>Save data and settings</button></>}
+  </details>
+}
+export function Volume({file,req,post,run,busy,ch,onSaved}){
   const [ratio,Z]=useState('');
   const [time,T]=useState(false),[threshold,H]=useState('128'),[align,A]=useState(false),[r,R]=useState(null);
-  return <details className="wrecords"><summary>Volume & time-series measurements</summary>
+  return <><Series {...{file,req,post,run,busy,onSaved}}/><details className="wrecords"><summary>Volume & time-series measurements</summary>
     <div onChange={()=>R(null)}>
       <label>Axis<select value={time?'time':'z'} onChange={e=>T(e.target.value==='time')}><option value="z">Serial sections (Z)</option><option value="time">Time sequence</option></select></label>
       <label>Dark phase ≤ (native units)<input type="number" step="any" value={threshold} onChange={e=>H(e.target.value)}/></label>
@@ -123,5 +199,5 @@ export function Volume({file,req,post,run,busy,ch}){
       {['xz','yz'].map(k=><figure key={k}>{k.toUpperCase()} centre, stretched display<img alt={k+' slice'} style={{display:'block',width:'100%',height:60}} src={r[k]}/></figure>)}</>}
       <Plot rows={r.records} keys={['dark_pct']} x="frame" title="Dark fraction (%) vs frame"/>
       <button className="link" onClick={()=>csv(r.records)}>Download frame CSV</button></>}
-  </details>;
+  </details></>;
 }

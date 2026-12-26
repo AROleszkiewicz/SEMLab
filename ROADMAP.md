@@ -122,6 +122,16 @@ The [validation matrix](VALIDATION.md) tracks tested features and boundaries. Th
 - [x] Serial-section and time summaries, connected volume, small-volume diffusion, two-tile stitching.
 - [x] Versioned analysis endpoint, source-tree Python API, folder watcher and research ZIP.
 
+## 2.0 beta coverage
+
+Implemented parts of the following gates, not completion of the gates:
+
+- M15: two-axis near-aligned grid, local scale profiles and matched 40/50/60% width sensitivity. No full scan-distortion field.
+- M16–17: freehand polygon labels, native tiled prediction, training JSON export, hand-mask comparison with one-to-one object matching. No evaluation on licensed reference fields or bundled models.
+- M18–20: line overlap fits, page-streamed calibrated energy cubes, Z statistics, gated time tracks, beam fluence and symmetric stereo landmark heights. No calibration against vendor standards.
+- M21–22: desktop installer, opt-in update checks, TIFF association, installed Windows smoke test, NeXus-style export. Signing, distribution and independent deployment review are separate gates.
+- TEM/AFM: [implemented subset and proposed extensions](MICROSCOPY_MODES.md).
+
 ## Remaining milestones before 2.0
 | Milestone | Workflow and acceptance gate |
 |---|---|
