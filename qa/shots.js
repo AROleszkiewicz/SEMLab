@@ -1,7 +1,7 @@
 // Screenshot every results tab, inspector tab and dialog at 1366×768 and 1920×1080 (empty states included) and run the
 // keyboard checks: ? opens the shortcut sheet, / focuses search, . selects the next image, Tab shows a focus ring.
 const { chromium } = require('playwright');
-const CHROME = process.env.CHROME || '/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell';
+const CHROME = process.env.CHROME || undefined;
 const URL = process.env.URL || 'http://127.0.0.1:8010/', SHOTS = process.env.SHOTS || '/tmp/scr';
 (async () => { const b = await chromium.launch({ executablePath: CHROME }); const errs = [], bad = [];
  for (const [w, h] of [[1366, 768], [1920, 1080]]) {

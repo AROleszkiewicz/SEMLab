@@ -1,0 +1,30 @@
+{
+ "pads": {
+  "drawn_nm": 400,
+  "larger_nm": [
+   6,
+   14,
+   22
+  ]
+ },
+ "grating": {
+  "pitch_nm": 200,
+  "width_nm": 90
+ },
+ "particles": {
+  "n": 160,
+  "mean_nm": 58.645
+ },
+ "grains": {
+  "n": 250,
+  "area_px": 442368
+ },
+ "fibres": {
+  "diameter_nm": 120
+ },
+ "stack": {
+  "frames": 8,
+  "dx": 3,
+  "dy": -2
+ }
+}

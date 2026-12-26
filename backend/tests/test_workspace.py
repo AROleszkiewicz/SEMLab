@@ -149,9 +149,9 @@ def test_image_export_burns_in_scale_bar_and_layers(client):
 def test_drift_tool_against_a_reference(client):
     upload(client, 'zeiss.tif')
     upload(client, 'tescan.tif')
-    from conftest import SAMPLES
-    upload(client, 'Group_2_18.tif', (SAMPLES / 'Group_2_18.tif').read_bytes())
-    upload(client, 'Group_2_18-1.tif', (SAMPLES / 'Group_2_18-1.tif').read_bytes())      # same scene, saved twice
+    from conftest import private
+    upload(client, 'Group_2_18.tif', private('Group_2_18.tif'))
+    upload(client, 'Group_2_18-1.tif', private('Group_2_18-1.tif'))      # same scene, saved twice
     r = client.post('/api/tool/drift', json={'image': 'Group_2_18-1.tif', 'reference': 'Group_2_18.tif'})
     assert r.status_code == 200, r.text
     j = r.json()

@@ -46,6 +46,10 @@ EXTRAS = {
     'area_um2': ('Area', lambda e: 'µm²'), 'area_px': ('Area', lambda e: 'px²'), 'perimeter': ('Perimeter', lambda e: _unit(e, 'perimeter_unit')),
     'perimeter_px': ('Perimeter', lambda e: 'px'), 'pixels': ('Pixels', lambda e: ''), 'length_px': ('Length', lambda e: 'px'),
     'width': ('Averaging band', lambda e: 'px'), 'width_nm': ('Averaging band', lambda e: 'nm'), 'half_size_px': ('ACF window half size', lambda e: 'px'),
+    'G_intercept': ('Grain size number G (intercept)', lambda e: ''), 'G_planimetric': ('Grain size number G (planimetric)', lambda e: ''), 'grains': ('Grains', lambda e: ''),
+    'pixel_new': ('Corrected pixel size', lambda e: 'nm/px'), 'u_rel': ('Relative uncertainty of the pixel size', lambda e: ''), 'scale': ('Pixel size correction factor', lambda e: ''),
+    'known_pitch': ('Known pitch', lambda e: 'nm'), 'u_known': ('Uncertainty of the known pitch', lambda e: 'nm'), 'period_px': ('Measured pitch', lambda e: 'px'),
+    'u_period_px': ('Uncertainty of the measured pitch', lambda e: 'px'), 'direction': ('Direction across the lines', lambda e: '°'), 'periods': ('Periods in the field', lambda e: ''),
     'bin': ('Frequency bin', lambda e: _unit(e, 'bin_unit')), 'threshold': ('Threshold', lambda e: 'grey level'),
 }
 SKIP = {'value', 'u', 'data_height', 'vertices', 'with_design', 'category', 'step'}
@@ -67,6 +71,9 @@ def base_rows(e):
         rows += [[im, s.get('name', ''), _r(s.get('value')), _r(s.get('u')), s.get('unit', ''), ''] for s in st if isinstance(s, dict)]
     elif isinstance(st, dict):
         rows += [[im, f'{nm}: {k}', _r(v), '', 'grey level' if k not in ('n',) else '', ''] for k, v in st.items() if _num(v)]
+    b = e.get('budget')
+    if isinstance(b, dict) and _num(b.get('combined')):
+        rows.append([im, f'{nm}: combined with pixel-size uncertainty', _r(e.get('value')), _r(b['combined']), e.get('unit', ''), f"measurement {_r(b.get('measurement')) or 'not given'}, calibration {_r(b.get('calibration'))}, expanded (k = 2) {_r(b.get('expanded'))}"])
     for k, v in e.items():
         if k in SKIP or k == 'stats':
             continue
@@ -308,14 +315,14 @@ def plots_for(e):
         t = nm + (f" with {fit['model']} fit (R² {fit['r2']:.4f})" if fit and _num(fit.get('r2')) else '')
         out.append(plot(t, cur, f"Distance ({e.get('x_unit', 'px')})", 'Intensity (grey level)'))
     h = e.get('histogram') if isinstance(e.get('histogram'), dict) else None
-    if h and isinstance(h.get('edges'), list) and isinstance(h.get('counts'), list):
+    if h and isinstance(h.get('edges'), list) and isinstance(h.get('counts'), list) and h['edges'] and h['counts']:
         ed, ct, u = h['edges'], h['counts'], h.get('unit', '')
         if len(ed) == len(ct):     # bin starts only: close the last bin
             ed = ed + [ed[-1] + (ed[-1] - ed[-2] if len(ed) > 1 else 1)]
         title = {'particles': 'Particle size distribution (ECD)', 'threshold': 'Threshold histogram',
                  'orientation': 'Orientation histogram'}.get(k, nm + ' histogram')
-        ylab = 'Particles' if k == 'particles' else 'Weight' if k == 'orientation' else 'Pixels'
-        xlab = {'particles': f'ECD ({u})', 'orientation': 'Line direction (°, CCW from +x)', 'threshold': 'Grey level'}.get(k, u)
+        ylab = 'Particles' if k == 'particles' else 'Grains' if k == 'grainsize' else 'Places' if k == 'fibres' else 'Weight' if k == 'orientation' else 'Pixels'
+        xlab = {'particles': f'ECD ({u})', 'grainsize': f'Equivalent circle diameter ({u})', 'fibres': f'Fibre diameter ({u})', 'orientation': 'Line direction (°, CCW from +x)', 'threshold': 'Grey level'}.get(k, u)
         out.append(plot(title, [], xlab, ylab, bars=(ed, ct)))
     if isinstance(e.get('k'), list) and isinstance(e.get('psd'), list):
         out.append(plot('Power spectral density (radial)', [(e['k'], e['psd'], BLUE, False)], f"Spatial frequency ({e.get('k_unit', '')})",

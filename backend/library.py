@@ -18,7 +18,8 @@ import numpy as np
 import tifffile
 
 import vendors
-from core import decode, fail
+import imports
+from core import decode
 
 CACHE_DIR = Path(__file__).resolve().parent / 'cache'
 _meta, _thumbs, _arrays = {}, {}, OrderedDict()
@@ -44,10 +45,14 @@ def info(path, side=None):
         raw = path.read_bytes()
         with tifffile.TiffFile(io.BytesIO(raw)) as t:
             page = t.pages[0]
-            if len(t.pages) != 1 or len(page.shape) != 2:
-                fail('Select a single grayscale TIFF plane (up to 16 megapixels).')
+            kd = imports.kind(t)
+            if kd == 'colour':
+                a = imports.channels_last(page, page.asarray())
+                shape, kd = a.shape[:2], 'image' if imports.equal_channels(a) is not None else 'colour'
+            else:
+                shape = page.shape[-2:] if len(page.shape) == 2 or int(page.samplesperpixel) == 1 else page.shape[:2]
             meta = vendors.read(t, _side_text(side))
-            _meta[k] = dict(width=int(page.shape[1]), height=int(page.shape[0]), dtype=str(page.dtype),
+            _meta[k] = dict(width=int(shape[1]), height=int(shape[0]), dtype=str(page.dtype), kind=kd, frames=imports.count(t),
                             sha256=hashlib.sha256(raw).hexdigest(), sidecar=side.name if side else None, **meta)
     return _meta[k]
 
@@ -78,13 +83,15 @@ def thumb(path, side=None, size=160):
     with tifffile.TiffFile(path) as t:
         page = t.pages[0]
         a = page.asarray()
-        if page.photometric.name == 'PALETTE':
+        if page.photometric.name == 'PALETTE' and page.colormap is not None:
             c = page.colormap
             if np.array_equal(c[0], c[1]) and np.array_equal(c[0], c[2]):
                 a = c[0][a]
         v = a if a.dtype == np.uint8 else cv2.normalize(a.astype(np.float32), None, 0, 255, cv2.NORM_MINMAX, dtype=cv2.CV_8U)
         if page.photometric.name == 'MINISWHITE':
             v = 255 - v
+        if v.ndim == 3:
+            v = imports.gray(imports.channels_last(page, v)) if int(page.samplesperpixel) > 1 else v[0]
     s = size / max(v.shape)
     small = cv2.resize(v, (max(1, round(v.shape[1] * s)), max(1, round(v.shape[0] * s))), interpolation=cv2.INTER_AREA)
     data = cv2.imencode('.jpg', small, [cv2.IMWRITE_JPEG_QUALITY, 82])[1].tobytes()

@@ -8,6 +8,8 @@ Press **?** in the app for the keyboard sheet.
 - **Import files** (left panel): pick TIFFs, or **Import a folder** to bring in a whole directory. Fill "Into folder" to keep runs apart.
 - Vendor metadata is read from the TIFF (ZEISS, Thermo Fisher/FEI, TESCAN, JEOL, Hitachi). JEOL/Hitachi sidecar `.txt` files can be imported next to the image.
 - **Metadata** tab shows pixel size, field of view, kV, WD, detector. If the file has no calibration, set it there by hand or by drawing along the scale bar.
+- **Stacks** (several frames in one TIFF) and **colour TIFFs** appear under Reference files. Open one, browse the frames, and choose **Make image**: mean, median, maximum, minimum, standard deviation or one frame, with drift correction. For PNG/JPEG choose **Convert to image** in the file's ⋯ menu; these have no pixel size, so set it in Metadata.
+- **Check the pixel size** (V): open an image of a calibration grating, enter the certified pitch and its standard uncertainty, and measure. **Apply** sets the corrected pixel size for this image and others taken with the same settings. Later lengths then show an uncertainty budget. It is valid for one magnification, working distance and direction.
 - The info/data bar at the bottom is detected and excluded from analysis.
 
 ## 2. Measuring
@@ -32,8 +34,29 @@ Pick a tool from the Tools list or by its key:
 | O | EDS maps | Overlay element maps, per-element areas |
 | T | Filters | Display filters (Gaussian, median, unsharp, CLAHE, background, band-pass, notch) |
 | X | Anomalies | Rule-based defect flags with ranked likely causes |
+| Z | Grain size | Mean intercept, grain count, G number, diameter histogram |
+| B | Fibres | Diameter of fibres or nanowires in any direction |
+| S | Segment | Label every pixel from painted examples |
+| Q | Image quality | Noise, saturation, blur, astigmatism, charging, sampling |
+| V | Calibrate | Pixel size against a known grating pitch |
+| I | Process | Make a new, processed image (see 2b) |
 
 Results appear in **Measurements**; Ctrl/⌘ Z undoes; Esc clears the current drawing.
+
+Scroll to zoom at the pointer. The line under the image shows the pixel position and its display grey level (0–255; for 16-bit images this is not the raw value).
+
+### 2b. Process an image
+Press **I** or **Process** above the image. Add steps, set them, change their order; the preview follows. **Save as new image** keeps the original and records its name, checksum and every step in the new file. **Apply to several images** runs the same steps on each. Crop uses the last area you drew with **R**.
+Steps under "Sharpen and contrast" and most background steps change grey values or edges, so prefer the original for widths. Filters (T), in contrast, are only display layers.
+
+### 2c. Segment by painting
+1. Press **S**. Name your classes, pick one (keys 1–6) and paint a few short strokes on typical places. Paint two or more separate strokes per class to get an accuracy check.
+2. **Segment image**. Where it is wrong, add strokes there and segment again. **Erase** removes a stroke you click.
+3. Save a class as a mask, then run **Particles** on it for sizes and counts.
+4. On another image of the same series the same strokes can be reused, also in Batch. The held-out accuracy describes the painted places only.
+
+### 2d. Grain size and fibres
+Grain size draws the boundaries it found in green: check them first, then adjust boundary strength or smoothing. Aim for at least 50 grains per image and several images. Fibres draws the centre lines in red; fibres lying side by side count as one.
 
 ## 3. Profiles and fits
 1. Press **L** and drag across the structure. Set the band width to average across several pixel rows.
@@ -50,6 +73,11 @@ A fit marked "poor" has a low R² or errors larger than the value; widen the ran
 
 ## 5. Batch
 Open **Batch**, record steps on one image (tool plus settings), pick the images and run. The result is one CSV row per image and measurement.
+
+**Save recipe** writes the ticked steps (and, if ticked, the processing chain) to a JSON file. **Load recipe** brings them back in any project. The same file runs without the browser:
+
+    cd backend
+    python cli.py recipe.json path/to/images -o results.csv
 
 ## 6. Files
 - Search (**/**), sort, and folders in the explorer; **,** and **.** step through images.

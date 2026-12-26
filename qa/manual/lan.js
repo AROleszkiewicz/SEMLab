@@ -1,6 +1,6 @@
 // Lab-server flow: open SEMLab by network address with an account, import into the private workspace, check the other account cannot see it.
 const { chromium } = require('playwright');
-const CHROME = process.env.CHROME || '/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell';
+const CHROME = process.env.CHROME || undefined;
 const URL = process.env.URL, FIX = process.env.FIX;
 (async () => { const b = await chromium.launch({ executablePath: CHROME }); const errs = [];
  const ctx = await b.newContext({ httpCredentials: { username: 'alice', password: 'pw1' }, viewport: { width: 1366, height: 768 } });

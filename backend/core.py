@@ -2,6 +2,7 @@ import io,base64,hashlib
 from pathlib import Path  # noqa: F401  (re-exported to plugins via `from core import *`)
 import numpy as np, cv2,tifffile
 import vendors
+import imports
 from fastapi import HTTPException
 
 def fail(s): raise HTTPException(422,s)
@@ -10,10 +11,14 @@ def decode(raw, sidecar=None):
  """Pixels (native), 8-bit display view and metadata of a single-plane grayscale TIFF. `sidecar`: text of a companion metadata file."""
  with tifffile.TiffFile(io.BytesIO(raw)) as t:
   page=t.pages[0]
-  if len(t.pages)!=1 or len(page.shape)!=2 or max(page.shape)>10000 or np.prod(page.shape)>16_000_000:fail('Select a single grayscale TIFF plane (up to 16 megapixels).')
+  if imports.kind(t)=='stack':fail('This TIFF holds several frames. Open it as a stack and make a single image from it.')
+  if max(page.shape)>10000 or np.prod(page.shape[:2])>16_000_000:fail('Select a single grayscale TIFF plane (up to 16 megapixels).')
   a=page.asarray()
+  if imports.kind(t)=='colour':
+   a=imports.equal_channels(imports.channels_last(page,a))
+   if a is None:fail('This is a colour image. Convert it to grayscale first.')
   if a.dtype.kind not in 'buif' or not np.isfinite(a).all():fail('Unsupported or nonfinite pixels.')
-  if page.photometric.name=='PALETTE':
+  if page.photometric.name=='PALETTE' and page.colormap is not None:
    c=page.colormap
    if not np.array_equal(c[0],c[1]) or not np.array_equal(c[0],c[2]):fail('Colour palette is not grayscale.')
    if not np.array_equal(c[0],np.arange(len(c[0]))*257): a=c[0][a]

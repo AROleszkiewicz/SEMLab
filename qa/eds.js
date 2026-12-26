@@ -1,6 +1,6 @@
 const { chromium } = require('playwright');
 // Needs the demo maps from qa/make_eds_demo.py in /tmp/edsdemo
-(async () => { const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell' });
+(async () => { const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
  const p = await b.newPage({ viewport: { width: 1440, height: 1000 } }); const errs=[]; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => m.type()==='error'&&errs.push(m.text()));
  await p.goto((process.env.URL || 'http://127.0.0.1:8000') + '/'); await p.waitForTimeout(1500);
  await p.getByRole('button', { name: 'Import files' }).click(); await p.locator('input[type=file]').setInputFiles(['/tmp/edsdemo/Group_2_16_Au Ma.png', '/tmp/edsdemo/Group_2_16_Si Ka.png']); await p.waitForTimeout(1500);

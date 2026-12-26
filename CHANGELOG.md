@@ -1,5 +1,17 @@
 # SEMLab changelog
 
+## 1.1 (2026-12-26)
+- Process: chains of steps (geometry, background, denoising, sharpening, contrast, arithmetic) with live preview, saved as new images that record their parent and every step; one or many images at once.
+- TIFF stacks (projections with sub-pixel drift correction), colour TIFFs and PNG/JPEG pictures as measurable images.
+- Trained segmentation: paint examples, random forest, held-out accuracy, class masks, reuse on other images.
+- New tools: grain size, fibre diameter, image quality, calibration check. A checked pixel size carries its uncertainty into later lengths.
+- Recipes: save, load and run in Batch or from the command line (`backend/cli.py`).
+- Synthetic demo images with known sizes. Fixed: a fresh clone failed to list files because the private samples were missing.
+- Drift registration refined: errors on the demo stack fell from up to 1.8 px to about 0.03 px.
+- Zoom at the pointer up to 4000 %, pixel readout, tool groups, side panels that scroll on their own. DXF blocks are expanded.
+- Fixed: PDF export failed on a result with an empty histogram; small uncertainties showed as "± 0" in µm; browser shortcuts such as Ctrl+S also switched tools.
+- New dependency: scikit-learn. A GitHub workflow runs `make check` on pull requests and on `main`.
+
 ## 1.0 (2026-12-06)
 - Reports: PDF with a metadata table, the image with its measurements and scale bar, a grouped results table, a plot and method text per result (profiles with fit curves and parameters, particle size, threshold and orientation histograms, PSD, ACF, edge residuals); CSV covering every tool, with optional curve points.
 - Profile step fit: every line (step) width and gap width along a profile with 1σ errors, pitch and edge sharpness.

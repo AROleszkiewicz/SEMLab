@@ -99,5 +99,17 @@ Picked from the tools SEM users reach for most in ImageJ/Fiji and Gwyddion (see 
 - [ ] Run the Windows package on a real Windows PC (first start is the acceptance test)
 - [ ] Optional HTTPS in lab-server mode (today: reverse proxy)
 - [ ] Docker image for lab servers (no runtime here to test it)
-- [ ] Multi-frame TIFF stacks; DXF block expansion
+- [x] Multi-frame TIFF stacks; DXF block expansion (1.1)
 - [ ] Polygon-fill overlays for merged areas in the PDF report
+
+## M13 Full image analysis suite (1.1)
+- [x] Synthetic demo images with known answers; a clean clone starts and passes its tests
+- [x] Processing chains with preview, saved as new images with provenance
+- [x] Stacks, colour and PNG/JPEG pictures
+- [x] Trained pixel segmentation; class masks
+- [x] Grain size, fibre diameter, image quality, calibration check, uncertainty budget
+- [x] Recipes: save, load, command line
+- [ ] Check grain size and fibres on real micrographs measured by hand
+- [ ] Stitching of overlapping fields
+- [ ] Touching or crossing fibres followed one by one
+- [ ] Tilt and scan-distortion correction from a 2D grid standard

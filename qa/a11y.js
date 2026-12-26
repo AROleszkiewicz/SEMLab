@@ -1,7 +1,7 @@
 // Accessibility audit (axe-core, WCAG 2 A/AA) of the main screens in light and dark theme.
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
-const CHROME = process.env.CHROME || '/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell';
+const CHROME = process.env.CHROME || undefined;
 const URL = process.env.URL || 'http://127.0.0.1:8010/', SHOTS = process.env.SHOTS || '/tmp/scr';
 const AXE = process.env.AXE || require.resolve('axe-core/axe.min.js', { paths: [process.cwd(), path.resolve(__dirname, '..'), '/tmp/src/x/semlab'] });
 (async () => { const b = await chromium.launch({ executablePath: CHROME });

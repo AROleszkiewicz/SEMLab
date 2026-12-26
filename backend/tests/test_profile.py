@@ -4,7 +4,7 @@ import pytest
 from fastapi import HTTPException
 from scipy.special import erf
 
-from conftest import SAMPLES
+from conftest import private
 from core import decode
 from plugins import profile as P
 
@@ -72,7 +72,7 @@ def test_band_averaging_reduces_noise():
 
 
 def test_real_image_profile_with_line_fit():
-    a, v, m = decode((SAMPLES / 'Group_2_16.tif').read_bytes())
+    a, v, m = decode(private('Group_2_16.tif'))
     r = P.run(a, v, m, dict(points=[[100, 300], [900, 300]], width=5, fit='line'))
     assert r['x_unit'] == 'nm' and r['fit']['r2'] > .5
     assert val(r['fit'], 'Line width (50 % edges)')['value'] > 0

@@ -6,10 +6,10 @@ import pytest
 import tifffile
 from fastapi import HTTPException
 
-from conftest import SAMPLES
+from conftest import private
 from core import decode
 
-ZEISS = SAMPLES / 'Group_2_10_120_1.tif'
+ZEISS = 'Group_2_10_120_1.tif'
 
 
 def tiff(a, **kw):
@@ -20,7 +20,7 @@ def tiff(a, **kw):
 
 def czsem(text_pixel):
     """Real CZ_SEM block from a sample, with the pixel-size line replaced."""
-    with tifffile.TiffFile(ZEISS) as t:
+    with tifffile.TiffFile(io.BytesIO(private(ZEISS))) as t:
         tag = t.pages[0].tags[34118]
         t.filehandle.seek(tag.valueoffset)
         raw = t.filehandle.read(tag.count)
@@ -45,7 +45,7 @@ def fei_tiff(width, height):
     ('Group_2_23.tif', 145.6, '767 X'),
 ])
 def test_zeiss_samples(name, pixel, mag):
-    a, view, info = decode((SAMPLES / name).read_bytes())
+    a, view, info = decode(private(name))
     assert a.shape == (768, 1024) and view.dtype == np.uint8
     assert info['source'] == 'ZEISS CZ_SEM'
     assert info['pixel'] == pytest.approx(pixel)
@@ -60,7 +60,7 @@ def test_zeiss_samples(name, pixel, mag):
 
 def test_zeiss_palette_is_grayscale_and_unchanged():
     """The Zeiss samples are linear grayscale palette images: values must stay as stored."""
-    raw = ZEISS.read_bytes()
+    raw = private(ZEISS)
     a, view, _ = decode(raw)
     with tifffile.TiffFile(io.BytesIO(raw)) as t:
         assert t.pages[0].photometric.name == 'PALETTE'
@@ -140,7 +140,7 @@ def test_nonlinear_grayscale_palette_is_applied():
 @pytest.mark.parametrize('kind', ['rgb', 'colour palette', 'multipage', 'nan'])
 def test_rejected_inputs(kind):
     if kind == 'rgb':
-        raw = tiff(np.zeros((8, 8, 3), np.uint8), photometric='rgb')
+        raw = tiff(np.arange(192, dtype=np.uint8).reshape(8, 8, 3), photometric='rgb')
     elif kind == 'colour palette':
         ramp = np.arange(256, dtype=np.uint16) * 257
         raw = tiff(np.zeros((8, 8), np.uint8), photometric='palette', colormap=np.stack([ramp, ramp[::-1], ramp]))

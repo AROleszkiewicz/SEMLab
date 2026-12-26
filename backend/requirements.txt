@@ -9,3 +9,4 @@ ezdxf
 reportlab
 numpy
 scipy
+scikit-learn

@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from fastapi import HTTPException
 
-from conftest import SAMPLES
+from conftest import private
 from core import decode
 from plugins import particles as P
 
@@ -137,6 +137,6 @@ def test_performance_500_particles():
 
 
 def test_real_sample():
-    a, v, m = decode((SAMPLES / 'Group_2_23.tif').read_bytes())
+    a, v, m = decode(private('Group_2_23.tif'))
     r = P.run(a, v, m, {})
     assert r['value'] > 0 and len(r['particles']) > 0

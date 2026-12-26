@@ -5,6 +5,8 @@ from ezdxf import units
 from ezdxf.path import make_path
 from compare import compare
 import library
+import imports
+import process
 import eds_maps
 import vendors
 import workspace
@@ -29,13 +31,21 @@ def parse_users(spec):
 def users():
  spec=os.environ.get('SEMLAB_USERS','').strip()
  return parse_users(spec) if spec else None
+def sample_dir():
+ """Read-only starter images: the owner's private samples/ when it holds files, otherwise the synthetic demo/ images."""
+ p=root/'samples'
+ return p if p.is_dir() and any(q.is_file() and not q.name.startswith('.') for q in p.iterdir()) else root/'demo'
+def is_image(n,p):
+ """A TIFF that holds one grayscale plane (stacks and colour TIFFs must be converted first)."""
+ return n.lower().endswith(('.tif','.tiff')) and library.info(p)['kind']=='image'
 def store(req):
  user=getattr(getattr(req,'state',None),'user',None)
  who=('user:'+user) if user else req.headers.get('x-visitor-id','local')   # with accounts, the login decides the workspace
  key=hashlib.sha256(who.encode()).hexdigest();d=root/'storage'/key;d.mkdir(parents=True,exist_ok=True);return d
 def files(req):
+ if getattr(req,'local_files',None) is not None:return dict(req.local_files)   # command line: files of a folder
  d=store(req);hidden=set(workspace.library(d)['hidden'])
- out={p.name:p for p in (root/'samples').iterdir() if p.is_file() and not p.name.startswith('.') and p.name not in hidden}
+ out={p.name:p for p in sample_dir().iterdir() if p.is_file() and not p.name.startswith('.') and p.suffix!='.json' and p.name not in hidden}
  out.update({p.name:p for p in d.iterdir() if p.is_file() and not p.name.startswith('.')})
  return out
 def raw(req,n):
@@ -51,7 +61,9 @@ def drawing(data):
  finally:
   f.close();os.unlink(f.name)
  layers={}
- for e in doc.modelspace():
+ from ezdxf.disassemble import recursive_decompose
+ for i,e in enumerate(recursive_decompose(doc.modelspace())):
+  if i>=200_000:fail('The drawing holds more than 200 000 shapes after opening its blocks.')
   if e.dxftype() not in ('LINE','POLYLINE','LWPOLYLINE','CIRCLE','ARC','SPLINE','ELLIPSE'):continue
   pts=[[float(v.x),float(v.y)] for v in make_path(e).flattening(.01)]
   closed=e.dxftype()=='CIRCLE' or bool(getattr(e,'is_closed',False)) or (len(pts)>3 and pts[0]==pts[-1])
@@ -73,7 +85,7 @@ def sidecar(fs,n):
 _described={}
 def describe(n,p,fs):
  """Catalogue entry for one workspace file. Images read only their TIFF header; other files are cached per version."""
- if n.lower().endswith(('.tif','.tiff')):return dict(name=n,kind='image',**library.info(p,sidecar(fs,n)))
+ if n.lower().endswith(('.tif','.tiff')):return dict(name=n,**library.info(p,sidecar(fs,n)))
  k=library.key(p)
  if k not in _described:_described[k]=info(n,p.read_bytes())
  return _described[k]
@@ -83,8 +95,13 @@ def valid_cal(v):
  try:px=float(v.get('pixel'))
  except (TypeError,ValueError):return None
  if not (np.isfinite(px) and 1e-4<=px<=1e7):return None
- return dict(pixel=px,how=str(v.get('how') or 'set by user')[:120])
+ out=dict(pixel=px,how=str(v.get('how') or 'set by user')[:120])
+ try:u=float(v.get('u_rel'))
+ except (TypeError,ValueError):u=None
+ if u is not None and np.isfinite(u) and 0<=u<=.5:out['u_rel']=u          # relative standard uncertainty of the pixel size
+ return out
 def calibrations(req):
+ if getattr(req,'local_files',None) is not None:return {}
  f=store(req)/'.calibration.json'
  try:d=json.loads(f.read_text()) if f.exists() else {}
  except (ValueError,OSError):return {}
@@ -93,7 +110,7 @@ def calibrated(req,n,m):
  """Apply a manual pixel size set by the user (stored per workspace, never written into the original)."""
  c=calibrations(req).get(n)
  if not c:return m
- return {**m,'pixel':c['pixel'],'pixel_x':c['pixel'],'pixel_y':c['pixel'],'source':'Manual: '+c.get('how','set by user'),'note':None,'vendor_pixel':m.get('pixel')}
+ return {**m,'pixel':c['pixel'],'pixel_x':c['pixel'],'pixel_y':c['pixel'],'source':'Manual: '+c.get('how','set by user'),'note':None,'vendor_pixel':m.get('pixel'),'pixel_u_rel':c.get('u_rel')}
 def load(req,n):
  fs=files(req);p=fs.get(n)
  if not p:fail('File not found in this workspace.')
@@ -106,7 +123,12 @@ def map_array(req,n):
  if mp is None:fail('Could not read the element map '+n+'.')
  return mp
 def info(n,b):
- if n.lower().endswith(('.tif','.tiff')):return dict(name=n,kind='image',**decode(b)[2])
+ if n.lower().endswith(('.tif','.tiff')):
+  with tifffile.TiffFile(io.BytesIO(b)) as t:kd=imports.kind(t);first=t.pages[0]
+  if kd=='colour' and max(first.shape)<=10000 and np.prod(first.shape[:2])<=16_000_000:
+   with tifffile.TiffFile(io.BytesIO(b)) as t:kd='image' if imports.equal_channels(imports.channels_last(t.pages[0],t.pages[0].asarray())) is not None else kd
+  if kd=='image':return dict(name=n,kind='image',**decode(b)[2])
+  imports.frames(b,n,only=0);return dict(name=n,kind=kd)
  if n.lower().endswith(vendors.SIDECAR_EXT):
   kind=vendors.sidecar_kind(b[:4000].decode('latin-1','replace'))
   if kind:return dict(name=n,kind='sidecar',vendor=kind,image_stem=Path(n).stem)
@@ -123,7 +145,7 @@ def info(n,b):
 def catalog(req:Request):
  fs=files(req);d=store(req);lib=workspace.library(d);out=[]
  for n,p in sorted(fs.items()):
-  e=describe(n,p,fs);e=calibrated(req,n,e) if e['kind']=='image' else e
+  e=describe(n,p,fs);e=calibrated(req,n,e) if e['kind'] in ('image','stack','colour') else e
   st=p.stat();m=workspace.meta(lib,n)
   out.append({**e,**m,'sample':p.parent!=d,'size':st.st_size,'imported':m['imported'] or time.strftime('%Y-%m-%dT%H:%M:%S',time.localtime(st.st_mtime))})
  return out
@@ -174,16 +196,21 @@ def levels(req:Request,name:str):
 @app.post('/api/calibrate')
 def calibrate(p:dict,req:Request):
  """Set (pixel > 0, nm per pixel) or clear (pixel null) a manual calibration for one image."""
- n=p.get('image');fs=files(req)
- if not isinstance(n,str) or n not in fs or not n.lower().endswith(('.tif','.tiff')):fail('Image not found in this workspace.')
+ ns=p.get('images') if isinstance(p.get('images'),list) and p.get('images') else [p.get('image')];fs=files(req)
+ if len(ns)>2000 or not all(isinstance(n,str) and n in fs and n.lower().endswith(('.tif','.tiff')) for n in ns):fail('Image not found in this workspace.')
  c=calibrations(req)
- if p.get('pixel') is None:c.pop(n,None)
- else:
-  v=valid_cal(dict(pixel=p.get('pixel'),how=p.get('how')))
+ for n in ns:
+  if p.get('pixel') is None and p.get('scale') is None:c.pop(n,None);continue
+  px=p.get('pixel')
+  if p.get('scale') is not None:
+   m=library.info(fs[n],sidecar(fs,n))
+   try:px=float(p['scale'])*m['pixel']
+   except (TypeError,ValueError):fail('A scale factor needs images with a pixel size in their file.')
+  v=valid_cal(dict(pixel=px,how=p.get('how'),u_rel=p.get('u_rel')))
   if not v:fail('Pixel size must be a number between 0.0001 nm and 10 mm (in nm per pixel).')
   c[n]=v
  (store(req)/'.calibration.json').write_text(json.dumps(c))
- return {'ok':True}
+ return {'ok':True,'n':len(ns)}
 @app.get('/api/thumb')
 def thumbnail(req:Request,name:str,size:int=160):
  fs=files(req);p=fs.get(name)
@@ -192,6 +219,75 @@ def thumbnail(req:Request,name:str,size:int=160):
 @app.get('/api/image')
 def image(req:Request,name:str):
  return Response(cv2.imencode('.png',load(req,name)[1])[1].tobytes(),media_type='image/png',headers={'Cache-Control':'private, max-age=3600'})
+@app.get('/api/frame')
+def frame(req:Request,name:str,i:int=0):
+ """One frame of a stack, or a colour picture, as a PNG for browsing. Contrast is scaled per frame unless the data are 8 bit."""
+ f=files(req).get(name)
+ if not f:fail('File not found in this workspace.')
+ try:a=imports.frames(f.read_bytes(),name,only=i if name.lower().endswith(('.tif','.tiff')) else None)[0]
+ except ValueError as e:fail(str(e))
+ return Response(cv2.imencode('.png',process.view8(a))[1].tobytes(),media_type='image/png',headers={'Cache-Control':'private, max-age=3600'})
+def new_name(req,stem,want=None):
+ """A free .tif name in the workspace: the requested one, or stem, stem-2, stem-3 …"""
+ fs=files(req)
+ if want:
+  n=str(want).strip();n=n if n.lower().endswith(('.tif','.tiff')) else n+'.tif'
+  if n in fs:fail('A file named '+n+' already exists.')
+  return n
+ stem=stem[:150]
+ return next(n for k in range(1,10000) if (n:=stem+(f'-{k}' if k>1 else '')+'.tif') not in fs)
+def data_region(req,n):
+ """Native pixels above the info bar, white = high, with the image's metadata."""
+ a,v,m=load(req,n);H=data_height(v);a=a[:H]
+ if a.dtype.kind=='b':a=a.astype(np.uint8)*255
+ with tifffile.TiffFile(files(req)[n]) as t:white0=t.pages[0].photometric.name=='MINISWHITE'
+ if white0:a=np.iinfo(a.dtype).max-a if a.dtype.kind=='u' else a.max()+a.min()-a
+ return a,m
+def folder_of(req,n):return workspace.meta(workspace.library(store(req)),n)['folder']
+@app.post('/api/convert')
+def convert(p:dict,req:Request):
+ """Make a grayscale image from a stack (projection or one frame) or a colour picture. The original stays as it is."""
+ n=p.get('name');f=files(req).get(n) if isinstance(n,str) else None
+ if not f:fail('File not found in this workspace.')
+ try:
+  op=p.get('op') or 'mean';b=f.read_bytes();ch=p.get('channel') or 'luma'
+  st=imports.frames(b,n,ch);op=op if len(st)>1 else 'frame'
+  a,d=imports.project(st,op,int(p.get('frame') or 0),p.get('first'),p.get('last'),p.get('aligned') is True)
+ except (TypeError,ValueError) as e:fail(str(e) or 'Invalid conversion settings.')
+ if a.shape[0]*a.shape[1]>process.MAX_PIXELS:fail('The result is larger than 16 megapixels.')
+ if op in('mean','median','max','min') and st.dtype.kind in 'ui' and op!='mean' and not d.get('aligned'):a=np.rint(a).astype(st.dtype)
+ fs=files(req);m=calibrated(req,n,library.info(f,sidecar(fs,n))) if n.lower().endswith(('.tif','.tiff')) else {}
+ log=[dict(do='convert',name='Stack '+imports.OPS[op] if len(st)>1 else 'Grayscale conversion',**({k:v for k,v in d.items() if k!='op'} if len(st)>1 else {'channel':ch}))]
+ out=new_name(req,Path(n).stem+'_'+(f'frame{d["frame"]}' if op=='frame' and len(st)>1 else op if len(st)>1 else 'gray'),p.get('new_name'))
+ put(req,out,process.tiff(a,m.get('pixel'),m,[dict(name=n,sha256=hashlib.sha256(b).hexdigest())],log),folder_of(req,n))
+ return dict(name=out,shifts=d.get('shifts'))
+@app.post('/api/derive')
+def derive(p:dict,req:Request):
+ """Run processing steps on one or more images. preview: return a PNG only; otherwise save each result as a new image."""
+ ns=p.get('images') if isinstance(p.get('images'),list) else [p.get('image')];fs=files(req)
+ if not ns or len(ns)>500 or not all(isinstance(n,str) and n in fs and is_image(n,fs[n]) for n in ns):fail('Choose an image.')
+ parents={}
+ def other(n,full=False):
+  if not isinstance(n,str) or n not in fs or not is_image(n,fs[n]):fail('The second image is not in the workspace.')
+  b,m=data_region(req,n);parents[n]=m['sha256']
+  return (b,process.view8(b),m) if full else (b,m.get('pixel'),m['sha256'])
+ made,errors=[],[]
+ for n in ns:
+  parents.clear();parents[n]=None
+  try:
+   a,m=data_region(req,n);parents[n]=m['sha256']
+   try:r,px,log=process.apply(a,m.get('pixel'),p.get('steps'),other)
+   except (TypeError,ValueError,KeyError) as e:fail('Processing failed: '+str(e)[:160])
+   if p.get('preview') is True:
+    lo,hi=(0,255) if r.dtype==np.uint8 else np.percentile(r,[.5,99.5])
+    v=r if r.dtype==np.uint8 else np.clip((r-lo)/max(hi-lo,1e-12)*255,0,255).astype(np.uint8)
+    return dict(preview=png(v),width=r.shape[1],height=r.shape[0],pixel=px,dtype=str(r.dtype),processing=process.text(log),steps=log)
+   out=new_name(req,Path(n).stem+'_'+(log[0]['do'] if len(log)==1 else 'processed'),p.get('new_name') if len(ns)==1 else None)
+   put(req,out,process.tiff(r,px,m,[dict(name=k,sha256=h) for k,h in parents.items()],log),folder_of(req,n));made.append(out)
+  except HTTPException as e:
+   if len(ns)==1:raise
+   errors.append(dict(image=n,error=str(e.detail)))
+ return dict(names=made,errors=errors)
 def put(req,n,b,fold=None):
  if Path(n).name!=n or len(n)>180 or n.startswith('.') or not n:fail('Invalid filename.')
  info(n,b);old=files(req).get(n)
@@ -236,7 +332,7 @@ def upload(req:Request,file:UploadFile=File(...),folder:str|None=Form(None)):
  except Exception as e:fail('Could not read file: '+str(e)[:160])
 @app.post('/api/tool/{name}')
 def tool(name:str,p:dict,req:Request):return run_tool(name,p,req)
-SUMMARY=('cd','ler_left','ler_right','area_fraction','coherency','response','dx','dy','rms','regions','density','nn_mean','sd','threshold','angle','confidence','period','n','skipped','mean','perimeter')
+SUMMARY=('cd','ler_left','ler_right','area_fraction','coherency','response','dx','dy','rms','regions','density','nn_mean','sd','threshold','angle','confidence','period','n','skipped','mean','perimeter','verdict','G_intercept','G_planimetric','scale','pixel_new','u_rel')
 def summary(r):
  """Compact row for batch tables: headline value plus scalar extras and named stats; no images or long arrays."""
  out={k:r.get(k) for k in ('name','value','unit','u','kind')}
@@ -265,6 +361,16 @@ def batch(p:dict,req:Request):
    except HTTPException as e:rows.append({'image':n,'step':i,'tool':s_['tool'],'error':str(e.detail)})
    except Exception as e:rows.append({'image':n,'step':i,'tool':s_['tool'],'error':'Failed: '+str(e)[:160]})
  return {'rows':rows}
+def budget(r,m):
+ """Combine a length result's own uncertainty with the relative uncertainty of the pixel size, when that is known."""
+ ur=m.get('pixel_u_rel')
+ if ur is None or not isinstance(r,dict) or r.get('unit') not in ('nm','µm'):return r
+ x,u=r.get('value'),r.get('u')
+ if not isinstance(x,(int,float)) or r.get('kind')=='calcheck':return r
+ cal=abs(x)*ur;meas=u if isinstance(u,(int,float)) else None;c=float(np.hypot(meas or 0,cal))
+ r['budget']=dict(measurement=meas,calibration=round(cal,5),combined=round(c,5),expanded=round(2*c,5),unit=r['unit'],
+  note=('' if meas is not None else 'This tool gives no measurement uncertainty, so only the calibration part is included. ')+'Independent parts added in quadrature; expanded uncertainty with k = 2. Placement of the line by hand and sample effects such as charging are not included.')
+ return r
 def run_tool(name,p,req):
  if name not in registry:fail('Unknown analysis tool.')
  if not isinstance(p.get('image'),str):fail('Choose an image.')
@@ -280,7 +386,7 @@ def run_tool(name,p,req):
   if not chosen or not u:fail('Select at least one DXF layer with closed shapes and declared drawing units.')
   p['polys']=[q for n in chosen for q in l[n]];p['poly_layers']=[n for n in chosen for q in l[n]];p['nm_per_unit']=u
   p['dose_layers']=sorted([n for n in l if re.fullmatch(r'Layer_\d+',n)],key=lambda n:int(n.split('_')[1]))
- try:return registry[name](a,v,m,p)
+ try:return budget(registry[name](a,v,m,p),m)
  except (TypeError,ValueError,KeyError) as e:fail(str(e))
 @app.post('/api/fit')
 def fit_series(p:dict):
@@ -293,7 +399,7 @@ def fit_series(p:dict):
  return fit(p.get('model','gaussian'),x,y,*(p.get('range') or [None,None]),polarity=p.get('polarity','bright'))
 @app.post('/api/compare')
 def comparison(p:dict,req:Request):
- fs=files(req);imgs=[(n,*load(req,n)) for n,f in sorted(fs.items()) if n.lower().endswith(('.tif','.tiff'))]
+ fs=files(req);imgs=[(n,*load(req,n)) for n,f in sorted(fs.items()) if is_image(n,f)]
  if len(imgs)<2:fail('Import at least two images to compare.')
  return compare(imgs,settings(p),p.get('reference'))
 def image_copy(p,req):
@@ -355,7 +461,7 @@ def export(kind:str,p:dict,req:Request):
  if kind=='csv':
   s=io.StringIO();csv.writer(s).writerows(report.csv_rows(entries if isinstance(entries,list) else [],series=p.get('series') is True));return Response(s.getvalue(),media_type='text/csv')
  if kind!='pdf':fail('Unknown export.')
- ims=[n for n in files(req) if n.lower().endswith(('.tif','.tiff'))]
+ ims=[n for n,f in files(req).items() if is_image(n,f)]
  def picture(n,ents):
   paths=[{k:v for k,v in e.items() if k!='overlay'} for e in ents]   # measurement paths and labels, not mask layers
   try:return image_copy({'image':n,'entries':paths,'crop_bar':True},req).body

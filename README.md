@@ -3,6 +3,7 @@
 An open-source analysis workspace for scanning electron microscope (SEM) images: a Gwyddion/ImageJ-style toolset with
 physical units from the instrument calibration, design (DXF) comparison, anomaly screening and reports. It runs on your
 computer in the browser (FastAPI backend, React front end). **Original files are never modified**: SEMLab works on copies.
+A fresh copy opens with synthetic demo images whose true sizes are known (`backend/demo/truth.json`).
 
 ## Start
 - **Windows, nothing installed**: unzip `SEMLab-<version>-windows.zip`, double-click `SEMLab.bat`.
@@ -13,14 +14,26 @@ Then: [USER_GUIDE.md](USER_GUIDE.md) (how to do each task), [CHANGELOG.md](CHANG
 `/changes.html` in the running app (every change with a live check against your copy).
 
 ## What it does
-- **Import**: TIFFs from ZEISS, Thermo Fisher/FEI, TESCAN, JEOL, Hitachi or plain; vendor metadata files; EDS element maps; DXF designs; saved `.semlab` projects. Calibration from the file, or set by hand / from the scale bar.
+- **Import**: TIFFs from ZEISS, Thermo Fisher/FEI, TESCAN, JEOL, Hitachi or plain; vendor metadata files; EDS element maps; DXF designs; saved `.semlab` projects; TIFF stacks (projection with drift correction) and colour, PNG or JPEG pictures. Calibration from the file, or set by hand / from the scale bar.
 - **Measure**: features (widths, lengths, pitch, roughness), distance, angle, line/polyline/radial profiles with Gaussian, edge, line-width, **multi-step (every line and gap)** and linear fits, particles, area ROI, film thickness, LER/LWR, counter.
 - **Analyse**: FFT periods, PSD, ACF, orientation, threshold with morphology, grains, drift/registration, EDS overlays, filters (Gaussian, median, unsharp, CLAHE, background, band-pass, notch), side-by-side view.
+- **Process**: build a chain of steps with a live preview and save the result as a new image: crop, rotate, bin, scan-line correction, background flattening, denoising (Gaussian, median, non-local means, total variation), deconvolution, contrast, thresholding and image arithmetic. Every new file records its parent and all steps.
+- **Segment**: paint examples and train a random forest to label every pixel; it reports held-out accuracy, and a class can be saved as a mask.
+- **Materials**: grain size (intercept, planimetric count, G number) and fibre or nanowire diameter.
+- **Check**: image quality before measuring; pixel size against a certified grating, with its uncertainty carried into later lengths.
+- **Automate**: save steps as a recipe and run it on a folder without the browser (`backend/cli.py`).
 - **Compare**: DXF overlay with automatic alignment (rotation, mirror, optional scale), per-shape deviations, merged areas; image series comparison; rule-based anomaly flags with ranked causes; batch runs of recorded steps.
 - **Report**: CSV of every result, PDF report with plots, fits, metadata and methods, image copies with a burned-in scale bar, `.semlab` project files.
 - **Organise**: folders, tags, notes, stars, search, sort, rename, Trash.
 
-Uncertainties are 1σ fit or measurement errors; pixel-size calibration and SEM edge bloom are not included unless stated.
+Uncertainties are 1σ fit or measurement errors. Pixel-size uncertainty is added (as a separate budget) once you apply a calibration check; SEM edge bloom is not included.
+
+## Recipes on the command line
+    cd backend
+    python cli.py recipe.json path/to/images -o results.csv
+    python cli.py recipe.json path/to/images -o results.csv --save-processed processed/
+
+Save the recipe in the Batch tab. `--files` adds a folder with a DXF, reference image or element maps that the steps need. Manual pixel sizes set in the app are not known to the command line; it uses the calibration in the files.
 
 ## Develop
     pip install -r backend/requirements.txt -r backend/requirements-dev.txt
@@ -30,11 +43,12 @@ Uncertainties are 1σ fit or measurement errors; pixel-size calibration and SEM 
     make qa URL=http://127.0.0.1:8000   # browser flows (Playwright)
 
 - Tools are plugins: [PLUGINS.md](PLUGINS.md). Plans in [ROADMAP.md](ROADMAP.md), assumptions in [DECISIONS.md](DECISIONS.md).
-- Windows package: `python tools/build_windows.py --version 1.0`.
+- Windows package: `python tools/build_windows.py --version 1.1`.
+- `tools/make_demo.py` regenerates the demo images. Your own starter images can go in `backend/samples/` (git-ignored); tests that need private samples skip when they are missing.
 - `backend/bench.py` times the catalogue with many large TIFFs.
 
 ## Scope and limits
-Single grayscale TIFF planes (8/16-bit, float); multi-frame stacks are not opened. DXF closed shapes (polylines, circles); block references are not expanded. Anomaly causes are a rule-based assistant with cited priors, not a trained diagnostic model. Lab-server mode has no HTTPS of its own (use a reverse proxy).
+Measuring works on one grayscale plane (8/16-bit, float); stacks and colour pictures are converted to one first. No 3D reconstruction or volume rendering, and SEM grey levels are not heights. Processed images are for finding and separating objects; measure sizes on originals where you can. Grain size follows the ASTM E112 relations but is not a certified E112/E1382 test. Quality limits are rules of thumb, and edge blur is an upper limit, not the microscope's resolution. Trained segmentation runs on a reduced copy above 2 megapixels. DXF: closed shapes, blocks expanded, up to 200 000 shapes. Anomaly causes are a rule-based assistant with cited priors, not a trained diagnostic model. Lab-server mode has no HTTPS of its own (use a reverse proxy).
 
 ## Get it
 Source and releases: https://github.com/AROleszkiewicz/SEMLab. The Windows package (`SEMLab-<version>-windows.zip`) is attached to each [release](https://github.com/AROleszkiewicz/SEMLab/releases).

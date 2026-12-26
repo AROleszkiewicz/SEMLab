@@ -1,7 +1,7 @@
 // File management flow: search, organise into a folder with tags and a star, import into a folder, rename,
 // multi-select to Trash and restore, rename the project.
 const { chromium } = require('playwright');
-const CHROME = process.env.CHROME || '/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell';
+const CHROME = process.env.CHROME || undefined;
 const URL = process.env.URL || 'http://127.0.0.1:8010/', SHOTS = process.env.SHOTS || '/tmp/scr';
 const FIX = process.env.FIX || require('path').resolve(__dirname, '../backend/tests/fixtures/zeiss.tif');
 (async () => { const b = await chromium.launch({ executablePath: CHROME });

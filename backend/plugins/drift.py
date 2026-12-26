@@ -45,6 +45,6 @@ def run(a, v, m, p):
     return result('Drift vs ' + str(p.get('reference')), float(np.hypot(r['dx'], r['dy'])) * sc, unit, kind='drift',
                   dx=round(r['dx'] * sc, 4), dy=round(r['dy'] * sc, 4), dx_px=round(r['dx'], 3), dy_px=round(r['dy'], 3),
                   response=round(r['response'], 4), confidence=conf, reference=p.get('reference'), layer=mode, overlay=png(over),
-                  method=f'Phase correlation (Hann window) of rows 0–{H - 1}; shift of this image relative to the reference '
+                  method=f'Phase and cross-correlation (Hann window), refined by the enhanced correlation coefficient, of rows 0–{H - 1}; shift of this image relative to the reference '
                          f'(x right, y down); peak response {r["response"]:.2f} ({conf}). Translation only: rotation, scale and '
                          'non-linear scan distortion are not corrected.')

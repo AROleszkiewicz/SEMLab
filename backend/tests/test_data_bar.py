@@ -5,7 +5,7 @@ import cv2
 import numpy as np
 import pytest
 
-from conftest import SAMPLES
+from conftest import private
 from core import decode
 from metrology import data_height
 import plugins.grains as grains
@@ -13,7 +13,7 @@ import plugins.fft as fft
 
 
 def load(name):
-    return decode((SAMPLES / name).read_bytes())
+    return decode(private(name))
 
 
 def overlay(r):
