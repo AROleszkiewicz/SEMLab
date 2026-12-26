@@ -138,7 +138,8 @@ Implemented parts of the following gates, not completion of the gates:
 Done in this build ([details](CHANGELOG.md), [evidence](VALIDATION.md)):
 
 - Public held-out validation of particle detection with a repeatable tool. Detection rebuilt after the 2.0 detectors failed on real micrographs.
-- Review desk with recorded, replayed edits. Hash-chained audit trail. Native DM3, DM4 and `.gwy` import.
+- Review desk with recorded, replayed edits. Hash-chained audit trail. Native import of DM3, DM4, SER, EMD, MRC, `.gwy`, Bruker Nanoscope and Asylum `.ibw`, each compared with an independent reader on public sample files.
+- Frames up to 4096 × 4096 pixels and files up to 300 MB; larger native frames are block-averaged with a record. Export and numerical replay for every group workflow.
 - Group workflows: assembly order, phase match, step terraces and flake layers, domain pattern, device geometry for transport.
 - Campaign runner with manifest, resume and trend plot. Laboratory manual, citation file, draft software paper, project page.
 
@@ -149,7 +150,7 @@ Done in this build ([details](CHANGELOG.md), [evidence](VALIDATION.md)):
 | Validation on each lab's own instrument | Needs annotated images from that microscope and sample type. Public sets are other materials and microscopes. | The lab, with `tools/validate_lab.py` on its own annotated fields |
 | Pixel-size check per instrument | Needs a certified standard on the real microscope | Instrument responsible |
 | Signed Windows and notarized macOS installers | Needs paid certificates issued to a named publisher | Project owner |
-| Remaining vendor formats (EMD, SER, Bruker, Asylum, Park) | Each needs sample files and a comparison with vendor software | Project, with files from users |
+| Reader comparison with vendor programs; remaining formats (Park, NT-MDT, spectrum images, 4D-STEM) | The shipped readers agree with independent open-source readers on public sample files. Agreement with DigitalMicrograph, Velox, TIA, NanoScope Analysis and the Asylum software on a lab's own files has not been checked | Project, with files from users |
 | Deep-learning detector option | A network such as Cellpose or StarDist through the existing ONNX path needs weights with a licence that allows redistribution and its own held-out test | Project |
 | Independent user test | A colleague installs, completes a reference task and exports without help | First pilot lab |
 | First tagged release with DOI | Publishing is the owner's decision | Project owner |

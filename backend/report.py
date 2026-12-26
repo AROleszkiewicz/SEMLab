@@ -366,11 +366,11 @@ def metadata_rows(n, m):
 def pdf(entries, images, picture, meta):
     """PDF report. images: TIFF names in order; picture(name, entries) -> PNG bytes with paths and scale bar; meta(name) -> metadata dict."""
     out = io.BytesIO()
-    doc = SimpleDocTemplate(out, pagesize=A4, title='SEMLab analysis report', author='SEMLab', leftMargin=16 * mm, rightMargin=16 * mm,
+    doc = SimpleDocTemplate(out, pagesize=A4, title='Nanoveris Studio analysis report', author='Nanoveris Studio', leftMargin=16 * mm, rightMargin=16 * mm,
                             topMargin=14 * mm, bottomMargin=14 * mm)
     ents = [e for e in entries if isinstance(e, dict)]
     fw = A4[0] - 32 * mm
-    story = [_p('SEMLab | Analysis report', 'title'),
+    story = [_p('Nanoveris Studio | Analysis report', 'title'),
              _p(f'Generated {datetime.now():%Y-%m-%d %H:%M} · {len(images)} image(s) · {len(ents)} result(s). Values are given with 1σ '
                 'uncertainty where available; originals are never modified. The full table, with every particle and peak, is in the CSV export.', 'small'),
              Spacer(1, 6)]

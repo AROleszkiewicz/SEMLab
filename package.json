@@ -7,12 +7,12 @@
     "installer": "electron-builder --win nsis --x64 --publish never"
   },
   "keywords": [],
-  "author": "SEMLab contributors",
+  "author": "Nanoveris Studio contributors",
   "license": "MIT",
   "description": "Local microscopy analysis for SEM, TEM and AFM",
   "build": {
     "appId": "org.semlab.microscopy",
-    "productName": "SEMLab",
+    "productName": "Nanoveris Studio",
     "directories": {
       "output": "release"
     },
@@ -37,7 +37,8 @@
     ],
     "win": {
       "icon": "desktop/icon.ico",
-      "artifactName": "SEMLab-Setup.exe"
+      "artifactName": "Nanoveris-Studio-Setup.exe",
+      "executableName": "Nanoveris"
     },
     "nsis": {
       "oneClick": false,

@@ -40,7 +40,7 @@ Use Studio as the application name and SEM, TEM and AFM as modes, not separate i
 
 ### Larger studies
 
-Put the images of a campaign in one folder (TIFF, DM3 or DM4) and describe them in a manifest:
+Put the images of a campaign in one folder (TIFF, DM3, DM4, SER, EMD or MRC) and describe them in a manifest:
 
 ```sh
 .venv/bin/python tools/tem_series.py images/ results/ --manifest manifest.csv --trend temperature_C
@@ -48,7 +48,14 @@ Put the images of a campaign in one folder (TIFF, DM3 or DM4) and describe them 
 
 `manifest.csv` needs the columns `file` (a name or a pattern such as `A01_*.dm3`) and `synthesis`; every other column, such as temperature or ligand ratio, is copied into `syntheses.csv`. The run writes particles.csv, fields.csv, syntheses.csv, trend.svg, per-field outline PNGs and run.json with settings and file hashes. A stopped run continues with `--resume`; a changed setting is refused so one table never mixes two methods. Intervals on D50 and CV need three or more fields per synthesis and describe field-to-field variation only.
 
-Interactive limits: 16 megapixels per plane, 25 fields and 48 megapixels combined in pooling, 25,000 retained objects per run.
+A folder of AFM or STM scans (Gwyddion, Bruker Nanoscope, Asylum, Nanonis, or TIFF with a stated scale) is measured the same way, one row per scan with the step height and its uncertainty within the scan or the flake height and layer count, and the reason for every scan that is refused:
+
+```sh
+.venv/bin/python tools/afm_series.py scans/ results/ --mode terraces --unit 0.3905
+.venv/bin/python tools/afm_series.py scans/ results/ --mode flakes --unit 0.335 --offset 0.4
+```
+
+Interactive limits: 4096 × 4096 pixels (16.8 megapixels) per plane, 300 MB per file, 25 fields and 200 million pixels combined in pooling, 25,000 retained objects per run. A larger native frame is block-averaged on import and the record says so; the campaign tool has no pooling limit.
 
 ## Workflows by research group
 
@@ -59,10 +66,10 @@ Written with three kinds of groups at the Zernike Institute in mind. "Device gro
 | Colloidal synthesis ([Protesescu group](https://www.rug.nl/research/zernike/materials-chemistry/protesescu-group/?lang=en): nanocrystals, halide perovskites, quantum dots) | How large and how uniform is this batch, and how does it change with temperature or ligand ratio? | Nanocrystal size & shape, review desk, campaign runner, DM3 and DM4 import | D50 with interval, CV, shape fractions per synthesis, trend plot |
 | | Is the film an ordered superlattice? | Nanocrystal assembly order | Spacing, surface gap, ψ4, ψ6, g(r) |
 | | Which phase is this, CsPbBr3 or a Cs4PbBr6 or CsPb2Br5 by-product? | HRTEM lattice or SAED rings, then Phase match | Ranked candidates with indexed reflections; ambiguity stated |
-| Spintronics and oxide films ([Banerjee group](https://www.rug.nl/research/zernike/physics-of-nanodevices/banerjee-group/?lang=en): complex-oxide thin films, SrTiO3 devices, magnetotransport) | Is the substrate single-terminated with unit-cell steps? What is the miscut? | Step terraces | Step height in unit cells, terrace width, miscut angle |
+| Spintronics and oxide films ([Banerjee group](https://www.rug.nl/research/zernike/physics-of-nanodevices/banerjee-group/?lang=en): complex-oxide thin films, SrTiO3 devices, magnetotransport) | Is the substrate single-terminated with unit-cell steps? What is the miscut? | Step terraces; `tools/afm_series.py` for a folder of scans | Step height with its uncertainty within the scan, unit cells per step, terrace width, miscut angle; no number when the levels are not resolved |
 | | What is the domain period of this film? | Domain pattern | Period, fractions, widths, wall density |
 | | What resistivity or current density follows from the real device dimensions? | SEM or AFM width and length, then Device geometry | Sheet resistance, resistivity, current density with propagated uncertainty |
-| Nanodevices and 2D materials | How many layers is this flake? Did the lithography match the design? | Flake layers; DXF comparison, line and gap widths | Layer number and area per plateau; per-shape deviation from the design |
+| Nanodevices and 2D materials ([Van Wees group](https://www.rug.nl/research/zernike/physics-of-nanodevices/van-wees-group/?lang=en): spin and magnon transport in graphene, 2D materials and van der Waals heterostructures) | How many layers is this flake? Did the lithography match the design? What are the real contact spacing and channel width? | Flake layers (also with `tools/afm_series.py`); DXF comparison, line and gap widths; Device geometry | Layer number and area per plateau; per-shape deviation from the design; dimensions with uncertainty for the transport analysis |
 
 ## What the benchmarks prove
 
@@ -87,7 +94,7 @@ For a sourced comparison with ImageJ, Gwyddion, DigitalMicrograph and commercial
 
 ### Proposed development order
 
-Status at 2.1 beta: the review desk (reject, cut, join, undo, replay), DM3, DM4 and `.gwy` intake, the resumable campaign runner and a first public validation are implemented. Redrawing outlines by hand, blinded two-annotator validation on lab data, EMD and vendor AFM formats, a model registry and signed installers are not.
+Status at 2.1 beta: the review desk (reject, cut, join, undo, replay), native intake of DM3, DM4, SER, EMD, MRC, `.gwy`, Bruker Nanoscope, Asylum `.ibw`, Nanonis `.sxm` and ISO 28600 text `.spm` files (each compared with an independent open-source reader, none yet with the vendor program), the resumable campaign runner and a first public validation are implemented. Redrawing outlines by hand, blinded two-annotator validation on lab data, Park and NT-MDT formats, spectrum images, a model registry and signed installers are not.
 
 
 | Priority | Deliverable | What must be demonstrated |

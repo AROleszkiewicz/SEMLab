@@ -31,7 +31,7 @@ def read_recipe(path):
     except (OSError, ValueError) as e:
         raise SystemExit(f'Could not read the recipe: {e}')
     if not isinstance(r, dict) or r.get('semlab_recipe') != 1 or not isinstance(r.get('steps'), list):
-        raise SystemExit('This is not a SEMLab recipe (version 1).')
+        raise SystemExit('This is not a Nanoveris Studio recipe (version 1).')
     return r
 
 
@@ -42,7 +42,7 @@ def rows_of(res):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog='semlab', description='Run a SEMLab recipe on a folder of images.')
+    ap = argparse.ArgumentParser(prog='semlab', description='Run a Nanoveris Studio recipe on a folder of images.')
     ap.add_argument('recipe'); ap.add_argument('folder')
     ap.add_argument('-o', '--output', default='semlab_results.csv', help='CSV file to write (default: semlab_results.csv)')
     ap.add_argument('--files', help='folder with extra files the recipe refers to')

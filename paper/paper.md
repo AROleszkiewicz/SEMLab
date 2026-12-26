@@ -42,7 +42,7 @@ Trainable Weka Segmentation [@arganda2017] and ilastik [@berg2019] provide inter
 
 # Functionality
 
-- Import of vendor SEM TIFF files, Gatan DM3 and DM4 and Gwyddion `.gwy` with calibration, cross-checked against independent readers.
+- Import of vendor SEM TIFF files, TEM files (Gatan DM3 and DM4, FEI/TIA SER, Velox and Berkeley EMD, MRC) and AFM files (Gwyddion `.gwy`, Bruker Nanoscope, Asylum `.ibw`) with calibration, each reader cross-checked against an independent open-source reader on public sample files.
 - SEM: line and gap widths, edge roughness, pitch, particles, grains, comparison with a DXF design, calibration check against a grating with the uncertainty carried forward.
 - TEM: nanocrystal size and shape over pooled fields with shape classes and field-bootstrap intervals, assembly order (pair correlation and bond-orientational order), lattice spacings from the Fourier transform, ring diffraction, and phase candidates from measured spacings.
 - AFM: step height, roughness, islands, unit-cell terraces and miscut, flake layer counting, domain period and wall density.

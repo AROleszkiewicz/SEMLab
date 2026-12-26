@@ -1,0 +1,2066 @@
+{
+ "tool": "tools/validate_terraces.py",
+ "step_nm": 0.3905,
+ "summary": {
+  "runs": 148,
+  "reported": 110,
+  "refused": 38,
+  "worst_error_pct": 0.896,
+  "tolerance_pct": 1.0,
+  "error_within_stated_uncertainty": 104,
+  "error_within_twice_stated_uncertainty": 110,
+  "failures": []
+ },
+ "cases": [
+  {
+   "case": "Pixel noise 0.01 nm rms (3 % of a step)",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3905 to 0.3906 nm (error +0.00 to +0.03 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3905,
+     "uncertainty_pm": 0.172,
+     "standard_error_pm": 0.0888,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9872,
+     "levels": 21.0,
+     "seconds": 1.09,
+     "error_pct": 0.0
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3906,
+     "uncertainty_pm": 0.1055,
+     "standard_error_pm": 0.0888,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9872,
+     "levels": 21.0,
+     "seconds": 1.32,
+     "error_pct": 0.026
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3906,
+     "uncertainty_pm": 0.1592,
+     "standard_error_pm": 0.0888,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9872,
+     "levels": 21.0,
+     "seconds": 0.75,
+     "error_pct": 0.026
+    }
+   ]
+  },
+  {
+   "case": "Pixel noise 0.03 nm (8 %)",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3906 to 0.3907 nm (error +0.03 to +0.05 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3906,
+     "uncertainty_pm": 0.5114,
+     "standard_error_pm": 0.2663,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9753,
+     "levels": 21.0,
+     "seconds": 1.66,
+     "error_pct": 0.026
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3907,
+     "uncertainty_pm": 0.3158,
+     "standard_error_pm": 0.2664,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9753,
+     "levels": 21.0,
+     "seconds": 1.27,
+     "error_pct": 0.051
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3907,
+     "uncertainty_pm": 0.4758,
+     "standard_error_pm": 0.2663,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9751,
+     "levels": 21.0,
+     "seconds": 1.39,
+     "error_pct": 0.051
+    }
+   ]
+  },
+  {
+   "case": "Pixel noise 0.06 nm (15 %)",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3907 to 0.3908 nm (error +0.05 to +0.08 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3908,
+     "uncertainty_pm": 1.0722,
+     "standard_error_pm": 0.6233,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9408,
+     "levels": 21.0,
+     "seconds": 2.24,
+     "error_pct": 0.077
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3908,
+     "uncertainty_pm": 0.7887,
+     "standard_error_pm": 0.6235,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9409,
+     "levels": 21.0,
+     "seconds": 2.0,
+     "error_pct": 0.077
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3907,
+     "uncertainty_pm": 0.8861,
+     "standard_error_pm": 0.6227,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9403,
+     "levels": 21.0,
+     "seconds": 1.65,
+     "error_pct": 0.051
+    }
+   ]
+  },
+  {
+   "case": "Pixel noise 0.10 nm (26 %)",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3907 to 0.3910 nm (error +0.05 to +0.13 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.391,
+     "uncertainty_pm": 1.7044,
+     "standard_error_pm": 1.0384,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.8605,
+     "levels": 21.0,
+     "seconds": 2.64,
+     "error_pct": 0.128
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3907,
+     "uncertainty_pm": 1.3805,
+     "standard_error_pm": 1.039,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.8608,
+     "levels": 21.0,
+     "seconds": 2.79,
+     "error_pct": 0.051
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3908,
+     "uncertainty_pm": 1.4237,
+     "standard_error_pm": 1.0378,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.8596,
+     "levels": 21.0,
+     "seconds": 2.74,
+     "error_pct": 0.077
+    }
+   ]
+  },
+  {
+   "case": "Pixel noise 0.15 nm (38 %)",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3884 to 0.3918 nm (error -0.54 to +0.33 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3918,
+     "uncertainty_pm": 2.3812,
+     "standard_error_pm": 1.5605,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.7516,
+     "levels": 21.0,
+     "seconds": 3.08,
+     "error_pct": 0.333
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3907,
+     "uncertainty_pm": 1.9768,
+     "standard_error_pm": 1.5608,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.7508,
+     "levels": 21.0,
+     "seconds": 2.07,
+     "error_pct": 0.051
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3914,
+     "uncertainty_pm": 2.3432,
+     "standard_error_pm": 1.5593,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.7491,
+     "levels": 21.0,
+     "seconds": 3.57,
+     "error_pct": 0.23
+    },
+    {
+     "seed": 4,
+     "step_nm": 0.3899,
+     "uncertainty_pm": 3.0884,
+     "standard_error_pm": 1.5629,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.7493,
+     "levels": 21.0,
+     "seconds": 3.56,
+     "error_pct": -0.154
+    },
+    {
+     "seed": 5,
+     "step_nm": 0.3918,
+     "uncertainty_pm": 2.5882,
+     "standard_error_pm": 1.5614,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.7499,
+     "levels": 21.0,
+     "seconds": 3.42,
+     "error_pct": 0.333
+    },
+    {
+     "seed": 6,
+     "step_nm": 0.3884,
+     "uncertainty_pm": 2.5801,
+     "standard_error_pm": 1.5676,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.7497,
+     "levels": 21.0,
+     "seconds": 3.65,
+     "error_pct": -0.538
+    },
+    {
+     "seed": 7,
+     "step_nm": 0.3905,
+     "uncertainty_pm": 4.1541,
+     "standard_error_pm": 1.561,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.7499,
+     "levels": 21.0,
+     "seconds": 3.9,
+     "error_pct": 0.0
+    },
+    {
+     "seed": 8,
+     "step_nm": 0.391,
+     "uncertainty_pm": 2.0014,
+     "standard_error_pm": 1.5615,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.7507,
+     "levels": 21.0,
+     "seconds": 3.26,
+     "error_pct": 0.128
+    }
+   ]
+  },
+  {
+   "case": "Pixel noise 0.17 nm (44 %)",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3875 to 0.3920 nm (error -0.77 to +0.38 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.392,
+     "uncertainty_pm": 2.9906,
+     "standard_error_pm": 1.7737,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.7076,
+     "levels": 21.0,
+     "seconds": 3.84,
+     "error_pct": 0.384
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3907,
+     "uncertainty_pm": 2.2284,
+     "standard_error_pm": 1.7736,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.7061,
+     "levels": 21.0,
+     "seconds": 3.93,
+     "error_pct": 0.051
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3911,
+     "uncertainty_pm": 2.4621,
+     "standard_error_pm": 1.7735,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.7038,
+     "levels": 21.0,
+     "seconds": 4.15,
+     "error_pct": 0.154
+    },
+    {
+     "seed": 4,
+     "step_nm": 0.3897,
+     "uncertainty_pm": 3.2804,
+     "standard_error_pm": 1.7773,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.704,
+     "levels": 21.0,
+     "seconds": 3.62,
+     "error_pct": -0.205
+    },
+    {
+     "seed": 5,
+     "step_nm": 0.3914,
+     "uncertainty_pm": 3.109,
+     "standard_error_pm": 1.7761,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.7048,
+     "levels": 21.0,
+     "seconds": 4.51,
+     "error_pct": 0.23
+    },
+    {
+     "seed": 6,
+     "step_nm": 0.3875,
+     "uncertainty_pm": 2.9849,
+     "standard_error_pm": 1.782,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": true,
+     "bunching": 0.7043,
+     "levels": 21.0,
+     "seconds": 3.35,
+     "error_pct": -0.768
+    },
+    {
+     "seed": 7,
+     "step_nm": 0.3906,
+     "uncertainty_pm": 4.6934,
+     "standard_error_pm": 1.7761,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.7047,
+     "levels": 21.0,
+     "seconds": 3.88,
+     "error_pct": 0.026
+    },
+    {
+     "seed": 8,
+     "step_nm": 0.3909,
+     "uncertainty_pm": 2.1791,
+     "standard_error_pm": 1.7754,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.706,
+     "levels": 21.0,
+     "seconds": 3.84,
+     "error_pct": 0.102
+    }
+   ]
+  },
+  {
+   "case": "Pixel noise 0.19 nm (49 %)",
+   "true_step_nm": 0.3905,
+   "expected": "either",
+   "result": "7 of 8 reported: 0.3870 to 0.3919 nm (error -0.90 to +0.36 %); 1 refused",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3919,
+     "uncertainty_pm": 3.2112,
+     "standard_error_pm": 1.9962,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": true,
+     "bunching": 0.663,
+     "levels": 21.0,
+     "seconds": 4.22,
+     "error_pct": 0.359
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3911,
+     "uncertainty_pm": 2.8856,
+     "standard_error_pm": 1.9949,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": true,
+     "bunching": 0.6618,
+     "levels": 21.0,
+     "seconds": 2.56,
+     "error_pct": 0.154
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3908,
+     "uncertainty_pm": 2.4731,
+     "standard_error_pm": 1.9954,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": true,
+     "bunching": 0.6587,
+     "levels": 21.0,
+     "seconds": 3.1,
+     "error_pct": 0.077
+    },
+    {
+     "seed": 4,
+     "refused": "Terraces are not resolved: height bunching is 0.22 at a period of 0.2927 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines. Pixel noise is 50 % of the expected step: scan slower, average frames or bin the image.",
+     "seconds": 2.85
+    },
+    {
+     "seed": 5,
+     "step_nm": 0.3907,
+     "uncertainty_pm": 3.6134,
+     "standard_error_pm": 1.9965,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": true,
+     "bunching": 0.6594,
+     "levels": 21.0,
+     "seconds": 3.92,
+     "error_pct": 0.051
+    },
+    {
+     "seed": 6,
+     "step_nm": 0.387,
+     "uncertainty_pm": 3.0812,
+     "standard_error_pm": 2.0044,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": true,
+     "bunching": 0.6584,
+     "levels": 21.0,
+     "seconds": 3.51,
+     "error_pct": -0.896
+    },
+    {
+     "seed": 7,
+     "step_nm": 0.3896,
+     "uncertainty_pm": 5.4724,
+     "standard_error_pm": 1.9957,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": true,
+     "bunching": 0.6591,
+     "levels": 21.0,
+     "seconds": 3.98,
+     "error_pct": -0.23
+    },
+    {
+     "seed": 8,
+     "step_nm": 0.3901,
+     "uncertainty_pm": 2.2124,
+     "standard_error_pm": 1.9934,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": true,
+     "bunching": 0.6605,
+     "levels": 21.0,
+     "seconds": 3.84,
+     "error_pct": -0.102
+    }
+   ]
+  },
+  {
+   "case": "Pixel noise 0.21 nm (54 %)",
+   "true_step_nm": 0.3905,
+   "expected": "either",
+   "result": "6 of 8 reported: 0.3871 to 0.3919 nm (error -0.87 to +0.36 %); 2 refused",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3919,
+     "uncertainty_pm": 3.5955,
+     "standard_error_pm": 2.2247,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": true,
+     "bunching": 0.619,
+     "levels": 21.0,
+     "seconds": 3.36,
+     "error_pct": 0.359
+    },
+    {
+     "seed": 2,
+     "refused": "Terraces are not resolved: height bunching is 0.29 at a period of 0.3169 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines. Pixel noise is 55 % of the expected step: scan slower, average frames or bin the image.",
+     "seconds": 2.78
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3903,
+     "uncertainty_pm": 2.7945,
+     "standard_error_pm": 2.2273,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": true,
+     "bunching": 0.6133,
+     "levels": 21.0,
+     "seconds": 2.16,
+     "error_pct": -0.051
+    },
+    {
+     "seed": 4,
+     "refused": "Terraces are not resolved: height bunching is 0.21 at a period of 0.2998 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines. Pixel noise is 55 % of the expected step: scan slower, average frames or bin the image.",
+     "seconds": 1.3
+    },
+    {
+     "seed": 5,
+     "step_nm": 0.3902,
+     "uncertainty_pm": 3.283,
+     "standard_error_pm": 2.229,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": true,
+     "bunching": 0.6142,
+     "levels": 21.0,
+     "seconds": 2.07,
+     "error_pct": -0.077
+    },
+    {
+     "seed": 6,
+     "step_nm": 0.3871,
+     "uncertainty_pm": 3.178,
+     "standard_error_pm": 2.2374,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": true,
+     "bunching": 0.6129,
+     "levels": 21.0,
+     "seconds": 2.06,
+     "error_pct": -0.871
+    },
+    {
+     "seed": 7,
+     "step_nm": 0.3891,
+     "uncertainty_pm": 6.4987,
+     "standard_error_pm": 2.2263,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": true,
+     "bunching": 0.6134,
+     "levels": 21.0,
+     "seconds": 2.49,
+     "error_pct": -0.359
+    },
+    {
+     "seed": 8,
+     "step_nm": 0.3897,
+     "uncertainty_pm": 2.5229,
+     "standard_error_pm": 2.2247,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": true,
+     "bunching": 0.6148,
+     "levels": 21.0,
+     "seconds": 2.49,
+     "error_pct": -0.205
+    }
+   ]
+  },
+  {
+   "case": "Pixel noise 0.23 nm (59 %)",
+   "true_step_nm": 0.3905,
+   "expected": "refused",
+   "result": "Refused",
+   "runs": [
+    {
+     "seed": 1,
+     "refused": "Terraces are not resolved: height bunching is 0.57 at a period of 0.392 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines. Pixel noise is 60 % of the expected step: scan slower, average frames or bin the image.",
+     "seconds": 2.15
+    },
+    {
+     "seed": 2,
+     "refused": "Terraces are not resolved: height bunching is 0.22 at a period of 0.3131 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines. Pixel noise is 60 % of the expected step: scan slower, average frames or bin the image.",
+     "seconds": 2.65
+    },
+    {
+     "seed": 3,
+     "refused": "Terraces are not resolved: height bunching is 0.57 at a period of 0.3901 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines. Pixel noise is 60 % of the expected step: scan slower, average frames or bin the image.",
+     "seconds": 3.55
+    },
+    {
+     "seed": 4,
+     "refused": "Terraces are not resolved: height bunching is 0.16 at a period of 0.2954 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines. Pixel noise is 60 % of the expected step: scan slower, average frames or bin the image.",
+     "seconds": 2.7
+    },
+    {
+     "seed": 5,
+     "refused": "Terraces are not resolved: height bunching is 0.57 at a period of 0.3892 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines. Pixel noise is 60 % of the expected step: scan slower, average frames or bin the image.",
+     "seconds": 3.98
+    },
+    {
+     "seed": 6,
+     "refused": "Terraces are not resolved: height bunching is 0.57 at a period of 0.3865 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines. Pixel noise is 60 % of the expected step: scan slower, average frames or bin the image.",
+     "seconds": 3.52
+    },
+    {
+     "seed": 7,
+     "refused": "Terraces are not resolved: height bunching is 0.57 at a period of 0.388 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines. Pixel noise is 60 % of the expected step: scan slower, average frames or bin the image.",
+     "seconds": 4.51
+    },
+    {
+     "seed": 8,
+     "refused": "Terraces are not resolved: height bunching is 0.57 at a period of 0.3887 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines. Pixel noise is 60 % of the expected step: scan slower, average frames or bin the image.",
+     "seconds": 3.77
+    }
+   ]
+  },
+  {
+   "case": "Pixel noise 0.25 nm (64 %)",
+   "true_step_nm": 0.3905,
+   "expected": "refused",
+   "result": "Refused",
+   "runs": [
+    {
+     "seed": 1,
+     "refused": "Terraces are not resolved: height bunching is 0.53 at a period of 0.3917 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines. Pixel noise is 65 % of the expected step: scan slower, average frames or bin the image.",
+     "seconds": 3.65
+    },
+    {
+     "seed": 2,
+     "refused": "Terraces are not resolved: height bunching is 0.19 at a period of 0.3132 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines. Pixel noise is 65 % of the expected step: scan slower, average frames or bin the image.",
+     "seconds": 3.17
+    },
+    {
+     "seed": 3,
+     "refused": "Terraces are not resolved: height bunching is 0.53 at a period of 0.3915 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines. Pixel noise is 65 % of the expected step: scan slower, average frames or bin the image.",
+     "seconds": 3.31
+    },
+    {
+     "seed": 4,
+     "refused": "Terraces are not resolved: height bunching is 0.12 at a period of 0.2904 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines. Pixel noise is 65 % of the expected step: scan slower, average frames or bin the image.",
+     "seconds": 2.75
+    },
+    {
+     "seed": 5,
+     "refused": "Terraces are not resolved: height bunching is 0.52 at a period of 0.3897 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines. Pixel noise is 65 % of the expected step: scan slower, average frames or bin the image.",
+     "seconds": 3.11
+    },
+    {
+     "seed": 6,
+     "refused": "Terraces are not resolved: height bunching is 0.52 at a period of 0.385 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines. Pixel noise is 65 % of the expected step: scan slower, average frames or bin the image.",
+     "seconds": 3.04
+    },
+    {
+     "seed": 7,
+     "refused": "Terraces are not resolved: height bunching is 0.52 at a period of 0.3842 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines. Pixel noise is 65 % of the expected step: scan slower, average frames or bin the image.",
+     "seconds": 3.3
+    },
+    {
+     "seed": 8,
+     "refused": "Terraces are not resolved: height bunching is 0.52 at a period of 0.3888 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines. Pixel noise is 65 % of the expected step: scan slower, average frames or bin the image.",
+     "seconds": 3.53
+    }
+   ]
+  },
+  {
+   "case": "Pixel noise 0.30 nm (77 %)",
+   "true_step_nm": 0.3905,
+   "expected": "refused",
+   "result": "Refused",
+   "runs": [
+    {
+     "seed": 1,
+     "refused": "Terraces are not resolved: height bunching is 0.42 at a period of 0.3889 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines. Pixel noise is 78 % of the expected step: scan slower, average frames or bin the image.",
+     "seconds": 3.81
+    },
+    {
+     "seed": 2,
+     "refused": "Terraces are not resolved: height bunching is 0.15 at a period of 0.3276 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines. Pixel noise is 78 % of the expected step: scan slower, average frames or bin the image.",
+     "seconds": 5.13
+    },
+    {
+     "seed": 3,
+     "refused": "Terraces are not resolved: height bunching is 0.42 at a period of 0.3921 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines. Pixel noise is 78 % of the expected step: scan slower, average frames or bin the image.",
+     "seconds": 3.46
+    }
+   ]
+  },
+  {
+   "case": "Scanner bow 0.3 nm",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3907 to 0.3908 nm (error +0.05 to +0.08 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3908,
+     "uncertainty_pm": 0.8986,
+     "standard_error_pm": 0.5194,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9575,
+     "levels": 21.0,
+     "seconds": 3.19,
+     "error_pct": 0.077
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3908,
+     "uncertainty_pm": 0.6556,
+     "standard_error_pm": 0.5195,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9576,
+     "levels": 21.0,
+     "seconds": 3.13,
+     "error_pct": 0.077
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3907,
+     "uncertainty_pm": 0.7288,
+     "standard_error_pm": 0.519,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9571,
+     "levels": 21.0,
+     "seconds": 2.96,
+     "error_pct": 0.051
+    }
+   ]
+  },
+  {
+   "case": "Scanner bow 1.0 nm",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3907 to 0.3908 nm (error +0.05 to +0.08 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3908,
+     "uncertainty_pm": 0.8986,
+     "standard_error_pm": 0.5194,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9575,
+     "levels": 21.0,
+     "seconds": 2.82,
+     "error_pct": 0.077
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3908,
+     "uncertainty_pm": 0.6556,
+     "standard_error_pm": 0.5195,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9576,
+     "levels": 21.0,
+     "seconds": 3.22,
+     "error_pct": 0.077
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3907,
+     "uncertainty_pm": 0.7288,
+     "standard_error_pm": 0.519,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9571,
+     "levels": 21.0,
+     "seconds": 2.26,
+     "error_pct": 0.051
+    }
+   ]
+  },
+  {
+   "case": "Scan-line offsets 0.03 nm rms",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3904 to 0.3906 nm (error -0.03 to +0.03 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3905,
+     "uncertainty_pm": 0.585,
+     "standard_error_pm": 0.3526,
+     "steps_per_level": 1,
+     "streak_lines": 64.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9277,
+     "levels": 21.0,
+     "seconds": 2.48,
+     "error_pct": 0.0
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3904,
+     "uncertainty_pm": 0.4031,
+     "standard_error_pm": 0.3539,
+     "steps_per_level": 1,
+     "streak_lines": 64.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9317,
+     "levels": 21.0,
+     "seconds": 2.29,
+     "error_pct": -0.026
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3906,
+     "uncertainty_pm": 0.4375,
+     "standard_error_pm": 0.3556,
+     "steps_per_level": 1,
+     "streak_lines": 74.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9298,
+     "levels": 21.0,
+     "seconds": 2.96,
+     "error_pct": 0.026
+    }
+   ]
+  },
+  {
+   "case": "Scan-line offsets 0.1 nm",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3906 to 0.3907 nm (error +0.03 to +0.05 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3906,
+     "uncertainty_pm": 0.5079,
+     "standard_error_pm": 0.266,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.9762,
+     "levels": 21.0,
+     "seconds": 7.96,
+     "error_pct": 0.026
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3907,
+     "uncertainty_pm": 0.3131,
+     "standard_error_pm": 0.2661,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.9761,
+     "levels": 21.0,
+     "seconds": 8.69,
+     "error_pct": 0.051
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3907,
+     "uncertainty_pm": 0.477,
+     "standard_error_pm": 0.266,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.9759,
+     "levels": 21.0,
+     "seconds": 6.99,
+     "error_pct": 0.051
+    }
+   ]
+  },
+  {
+   "case": "Scan-line offsets 0.3 nm",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3906 to 0.3907 nm (error +0.03 to +0.05 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3906,
+     "uncertainty_pm": 0.5079,
+     "standard_error_pm": 0.266,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.9762,
+     "levels": 21.0,
+     "seconds": 10.67,
+     "error_pct": 0.026
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3907,
+     "uncertainty_pm": 0.3131,
+     "standard_error_pm": 0.2661,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.9761,
+     "levels": 21.0,
+     "seconds": 12.08,
+     "error_pct": 0.051
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3907,
+     "uncertainty_pm": 0.477,
+     "standard_error_pm": 0.266,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.9759,
+     "levels": 21.0,
+     "seconds": 12.17,
+     "error_pct": 0.051
+    }
+   ]
+  },
+  {
+   "case": "Scan-line offsets 1.0 nm",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3906 to 0.3907 nm (error +0.03 to +0.05 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3906,
+     "uncertainty_pm": 0.5079,
+     "standard_error_pm": 0.266,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.9762,
+     "levels": 21.0,
+     "seconds": 15.12,
+     "error_pct": 0.026
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3907,
+     "uncertainty_pm": 0.3131,
+     "standard_error_pm": 0.2661,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.9761,
+     "levels": 21.0,
+     "seconds": 15.27,
+     "error_pct": 0.051
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3907,
+     "uncertainty_pm": 0.477,
+     "standard_error_pm": 0.266,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.9759,
+     "levels": 21.0,
+     "seconds": 20.06,
+     "error_pct": 0.051
+    }
+   ]
+  },
+  {
+   "case": "Scan-line offsets 0.3 nm with pixel noise 0.08 nm",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3908 to 0.3909 nm (error +0.08 to +0.10 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3909,
+     "uncertainty_pm": 1.3359,
+     "standard_error_pm": 0.8299,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.9043,
+     "levels": 21.0,
+     "seconds": 8.48,
+     "error_pct": 0.102
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3909,
+     "uncertainty_pm": 1.0778,
+     "standard_error_pm": 0.83,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.9045,
+     "levels": 21.0,
+     "seconds": 16.54,
+     "error_pct": 0.102
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3908,
+     "uncertainty_pm": 1.0762,
+     "standard_error_pm": 0.8291,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.9034,
+     "levels": 21.0,
+     "seconds": 9.67,
+     "error_pct": 0.077
+    }
+   ]
+  },
+  {
+   "case": "Scan-line offsets 0.1 nm, alignment switched off",
+   "true_step_nm": 0.3905,
+   "expected": "refused",
+   "result": "Refused",
+   "runs": [
+    {
+     "seed": 1,
+     "refused": "Terraces are not resolved: height bunching is 0.51 at a period of 0.3769 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines.",
+     "seconds": 4.2
+    },
+    {
+     "seed": 2,
+     "refused": "Terraces are not resolved: height bunching is 0.57 at a period of 0.3897 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines.",
+     "seconds": 4.19
+    },
+    {
+     "seed": 3,
+     "refused": "Terraces are not resolved: height bunching is 0.55 at a period of 0.3906 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines.",
+     "seconds": 4.17
+    }
+   ]
+  },
+  {
+   "case": "No line offsets, alignment forced, pixel noise 0.08 nm",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3908 to 0.3909 nm (error +0.08 to +0.10 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3909,
+     "uncertainty_pm": 1.3359,
+     "standard_error_pm": 0.8299,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.9043,
+     "levels": 21.0,
+     "seconds": 3.02,
+     "error_pct": 0.102
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3909,
+     "uncertainty_pm": 1.0778,
+     "standard_error_pm": 0.83,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.9045,
+     "levels": 21.0,
+     "seconds": 1.86,
+     "error_pct": 0.102
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3908,
+     "uncertainty_pm": 1.0762,
+     "standard_error_pm": 0.8291,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.9034,
+     "levels": 21.0,
+     "seconds": 3.3,
+     "error_pct": 0.077
+    }
+   ]
+  },
+  {
+   "case": "Drift between lines, 0.02 nm per line",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3906 to 0.3907 nm (error +0.03 to +0.05 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3906,
+     "uncertainty_pm": 0.5079,
+     "standard_error_pm": 0.266,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.9762,
+     "levels": 21.0,
+     "seconds": 6.07,
+     "error_pct": 0.026
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3907,
+     "uncertainty_pm": 0.3131,
+     "standard_error_pm": 0.2661,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.9761,
+     "levels": 21.0,
+     "seconds": 4.37,
+     "error_pct": 0.051
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3907,
+     "uncertainty_pm": 0.477,
+     "standard_error_pm": 0.266,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.9759,
+     "levels": 21.0,
+     "seconds": 4.82,
+     "error_pct": 0.051
+    }
+   ]
+  },
+  {
+   "case": "Step edges broadened over 1 pixel",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3900 to 0.3901 nm (error -0.13 to -0.10 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3901,
+     "uncertainty_pm": 0.472,
+     "standard_error_pm": 0.2661,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.8802,
+     "levels": 21.0,
+     "seconds": 2.35,
+     "error_pct": -0.102
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.39,
+     "uncertainty_pm": 0.3238,
+     "standard_error_pm": 0.2664,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.8804,
+     "levels": 21.0,
+     "seconds": 1.59,
+     "error_pct": -0.128
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3901,
+     "uncertainty_pm": 0.4602,
+     "standard_error_pm": 0.2662,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.8802,
+     "levels": 21.0,
+     "seconds": 1.98,
+     "error_pct": -0.102
+    }
+   ]
+  },
+  {
+   "case": "Step edges broadened over 2 pixels",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3902 to 0.3907 nm (error -0.08 to +0.05 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3905,
+     "uncertainty_pm": 0.9051,
+     "standard_error_pm": 0.5594,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.7847,
+     "levels": 21.0,
+     "seconds": 2.31,
+     "error_pct": 0.0
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3902,
+     "uncertainty_pm": 0.7059,
+     "standard_error_pm": 0.5605,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.7853,
+     "levels": 21.0,
+     "seconds": 3.47,
+     "error_pct": -0.077
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3907,
+     "uncertainty_pm": 1.4413,
+     "standard_error_pm": 0.5598,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.7849,
+     "levels": 21.0,
+     "seconds": 1.6,
+     "error_pct": 0.051
+    }
+   ]
+  },
+  {
+   "case": "Edges broadened over 2 pixels on terraces 10 pixels wide",
+   "true_step_nm": 0.3905,
+   "expected": "refused",
+   "result": "Refused",
+   "runs": [
+    {
+     "seed": 1,
+     "refused": "Heights bunch most at the longest period searched (0.1562 to 1.015 nm), which is the end of the search and not a peak, so no step height is reported. Check the Z scale and the expected step, or use the roughness mode for a single terrace.",
+     "seconds": 1.84
+    },
+    {
+     "seed": 2,
+     "refused": "Heights bunch most at the longest period searched (0.1562 to 1.015 nm), which is the end of the search and not a peak, so no step height is reported. Check the Z scale and the expected step, or use the roughness mode for a single terrace.",
+     "seconds": 2.09
+    },
+    {
+     "seed": 3,
+     "refused": "Heights bunch most at the longest period searched (0.1562 to 1.015 nm), which is the end of the search and not a peak, so no step height is reported. Check the Z scale and the expected step, or use the roughness mode for a single terrace.",
+     "seconds": 2.09
+    }
+   ]
+  },
+  {
+   "case": "Lines levelled one by one (mean and slope)",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3904 nm (error -0.03 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3904,
+     "uncertainty_pm": 0.507,
+     "standard_error_pm": 0.2667,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9713,
+     "levels": 21.0,
+     "seconds": 1.94,
+     "error_pct": -0.026
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3904,
+     "uncertainty_pm": 0.3222,
+     "standard_error_pm": 0.2668,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9713,
+     "levels": 21.0,
+     "seconds": 2.45,
+     "error_pct": -0.026
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3904,
+     "uncertainty_pm": 0.4742,
+     "standard_error_pm": 0.2666,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9712,
+     "levels": 21.0,
+     "seconds": 2.71,
+     "error_pct": -0.026
+    }
+   ]
+  },
+  {
+   "case": "Lines levelled one by one, with line offsets 0.1 nm",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3904 nm (error -0.03 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3904,
+     "uncertainty_pm": 0.507,
+     "standard_error_pm": 0.2667,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9713,
+     "levels": 21.0,
+     "seconds": 2.08,
+     "error_pct": -0.026
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3904,
+     "uncertainty_pm": 0.3222,
+     "standard_error_pm": 0.2668,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9713,
+     "levels": 21.0,
+     "seconds": 2.18,
+     "error_pct": -0.026
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3904,
+     "uncertainty_pm": 0.4742,
+     "standard_error_pm": 0.2666,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9712,
+     "levels": 21.0,
+     "seconds": 2.39,
+     "error_pct": -0.026
+    }
+   ]
+  },
+  {
+   "case": "Terraces 5 pixels wide (124 levels)",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3887 to 0.3907 nm (error -0.46 to +0.05 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3887,
+     "uncertainty_pm": 0.9717,
+     "standard_error_pm": 0.9521,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.8563,
+     "levels": 124.0,
+     "seconds": 13.34,
+     "error_pct": -0.461
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3907,
+     "uncertainty_pm": 0.972,
+     "standard_error_pm": 0.9506,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.8537,
+     "levels": 124.0,
+     "seconds": 17.02,
+     "error_pct": 0.051
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3896,
+     "uncertainty_pm": 0.9881,
+     "standard_error_pm": 0.9531,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.8544,
+     "levels": 124.0,
+     "seconds": 15.3,
+     "error_pct": -0.23
+    }
+   ]
+  },
+  {
+   "case": "Terraces 3 pixels wide",
+   "true_step_nm": 0.3905,
+   "expected": "refused",
+   "result": "Refused",
+   "runs": [
+    {
+     "seed": 1,
+     "refused": "Terraces are too narrow for their step edges: the step height changes by 8.6 % when one more ring of pixels next to the edges is left out, so no step height is reported. Scan a smaller area, scan slower or use a sharper tip.",
+     "seconds": 21.01
+    },
+    {
+     "seed": 2,
+     "refused": "Terraces are too narrow for their step edges: the step height changes by 8.5 % when one more ring of pixels next to the edges is left out, so no step height is reported. Scan a smaller area, scan slower or use a sharper tip.",
+     "seconds": 15.75
+    },
+    {
+     "seed": 3,
+     "refused": "Terraces are too narrow for their step edges: the step height changes by 7.3 % when one more ring of pixels next to the edges is left out, so no step height is reported. Scan a smaller area, scan slower or use a sharper tip.",
+     "seconds": 21.91
+    }
+   ]
+  },
+  {
+   "case": "Three levels in the field",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3902 to 0.3910 nm (error -0.08 to +0.13 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3903,
+     "uncertainty_pm": 0.9329,
+     "standard_error_pm": 0.3666,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9756,
+     "levels": 4.0,
+     "seconds": 1.1,
+     "error_pct": -0.051
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.391,
+     "uncertainty_pm": 0.7479,
+     "standard_error_pm": 0.3673,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9757,
+     "levels": 4.0,
+     "seconds": 0.68,
+     "error_pct": 0.128
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3902,
+     "uncertainty_pm": 1.0079,
+     "standard_error_pm": 0.367,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9752,
+     "levels": 4.0,
+     "seconds": 1.13,
+     "error_pct": -0.077
+    }
+   ]
+  },
+  {
+   "case": "Half-unit-cell steps, 0.3905 nm entered",
+   "true_step_nm": 0.19525,
+   "expected": "value",
+   "result": "0.1954 nm (error +0.08 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.1954,
+     "uncertainty_pm": 0.5117,
+     "standard_error_pm": 0.2663,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": true,
+     "bunching": 0.9064,
+     "levels": 21.0,
+     "seconds": 1.37,
+     "error_pct": 0.077
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.1954,
+     "uncertainty_pm": 0.3151,
+     "standard_error_pm": 0.2664,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": true,
+     "bunching": 0.9064,
+     "levels": 21.0,
+     "seconds": 1.51,
+     "error_pct": 0.077
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.1954,
+     "uncertainty_pm": 0.4776,
+     "standard_error_pm": 0.2663,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": true,
+     "bunching": 0.9058,
+     "levels": 21.0,
+     "seconds": 1.95,
+     "error_pct": 0.077
+    }
+   ]
+  },
+  {
+   "case": "256 x 256 pixels, pixel noise 0.10 nm",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3905 to 0.3919 nm (error +0.00 to +0.36 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3919,
+     "uncertainty_pm": 2.4908,
+     "standard_error_pm": 2.0602,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": true,
+     "bunching": 0.8618,
+     "levels": 11.0,
+     "seconds": 1.02,
+     "error_pct": 0.359
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.391,
+     "uncertainty_pm": 4.9123,
+     "standard_error_pm": 2.0664,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.8625,
+     "levels": 11.0,
+     "seconds": 0.71,
+     "error_pct": 0.128
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3905,
+     "uncertainty_pm": 4.138,
+     "standard_error_pm": 2.0664,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.8598,
+     "levels": 11.0,
+     "seconds": 0.77,
+     "error_pct": 0.0
+    }
+   ]
+  },
+  {
+   "case": "Step edges 4 degrees from the scan lines",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3898 to 0.3911 nm (error -0.18 to +0.15 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3911,
+     "uncertainty_pm": 0.797,
+     "standard_error_pm": 0.5802,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9259,
+     "levels": 18.0,
+     "seconds": 1.86,
+     "error_pct": 0.154
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3898,
+     "uncertainty_pm": 1.3932,
+     "standard_error_pm": 0.5804,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9253,
+     "levels": 18.0,
+     "seconds": 1.41,
+     "error_pct": -0.179
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3911,
+     "uncertainty_pm": 1.0061,
+     "standard_error_pm": 0.5802,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9242,
+     "levels": 18.0,
+     "seconds": 1.97,
+     "error_pct": 0.154
+    }
+   ]
+  },
+  {
+   "case": "Third-order background, 0.5 nm",
+   "true_step_nm": 0.3905,
+   "expected": "refused",
+   "result": "Refused",
+   "runs": [
+    {
+     "seed": 1,
+     "refused": "Terraces are not resolved: height bunching is 0.52 at a period of 0.3373 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines.",
+     "seconds": 2.42
+    },
+    {
+     "seed": 2,
+     "refused": "Terraces are not resolved: height bunching is 0.38 at a period of 0.2707 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines.",
+     "seconds": 3.37
+    },
+    {
+     "seed": 3,
+     "refused": "Terraces are not resolved: height bunching is 0.39 at a period of 0.2732 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines.",
+     "seconds": 3.31
+    }
+   ]
+  },
+  {
+   "case": "Step edges along the scan lines, line offsets 0.1 nm",
+   "true_step_nm": 0.3905,
+   "expected": "refused",
+   "result": "Refused",
+   "runs": [
+    {
+     "seed": 1,
+     "refused": "Heights bunch most at the longest period searched (0.1562 to 1.015 nm), which is the end of the search and not a peak, so no step height is reported. Check the Z scale and the expected step, or use the roughness mode for a single terrace.",
+     "seconds": 3.72
+    },
+    {
+     "seed": 2,
+     "refused": "Heights bunch most at the longest period searched (0.1562 to 1.015 nm), which is the end of the search and not a peak, so no step height is reported. Check the Z scale and the expected step, or use the roughness mode for a single terrace.",
+     "seconds": 3.31
+    },
+    {
+     "seed": 3,
+     "refused": "Heights bunch most at the longest period searched (0.1562 to 1.015 nm), which is the end of the search and not a peak, so no step height is reported. Check the Z scale and the expected step, or use the roughness mode for a single terrace.",
+     "seconds": 4.56
+    }
+   ]
+  },
+  {
+   "case": "Double steps (levels 0.781 nm apart), 0.3905 nm entered: read as two steps, with a caution",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3906 nm (error +0.03 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3906,
+     "uncertainty_pm": 0.2557,
+     "standard_error_pm": 0.1331,
+     "steps_per_level": 2,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": true,
+     "bunching": 0.9937,
+     "levels": 21.0,
+     "seconds": 3.8,
+     "error_pct": 0.026
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3906,
+     "uncertainty_pm": 0.1579,
+     "standard_error_pm": 0.1332,
+     "steps_per_level": 2,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": true,
+     "bunching": 0.9937,
+     "levels": 21.0,
+     "seconds": 2.78,
+     "error_pct": 0.026
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3906,
+     "uncertainty_pm": 0.2379,
+     "standard_error_pm": 0.1331,
+     "steps_per_level": 2,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": true,
+     "bunching": 0.9937,
+     "levels": 21.0,
+     "seconds": 2.47,
+     "error_pct": 0.026
+    }
+   ]
+  },
+  {
+   "case": "Streaks: 8 % of the scan lines with 0.15 nm of extra noise",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3904 to 0.3907 nm (error -0.03 to +0.05 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3905,
+     "uncertainty_pm": 0.6422,
+     "standard_error_pm": 0.2773,
+     "steps_per_level": 1,
+     "streak_lines": 40.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9667,
+     "levels": 21.0,
+     "seconds": 2.12,
+     "error_pct": 0.0
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3904,
+     "uncertainty_pm": 0.3292,
+     "standard_error_pm": 0.2773,
+     "steps_per_level": 1,
+     "streak_lines": 40.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9666,
+     "levels": 21.0,
+     "seconds": 2.64,
+     "error_pct": -0.026
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3907,
+     "uncertainty_pm": 0.5571,
+     "standard_error_pm": 0.2774,
+     "steps_per_level": 1,
+     "streak_lines": 40.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9657,
+     "levels": 21.0,
+     "seconds": 2.12,
+     "error_pct": 0.051
+    }
+   ]
+  },
+  {
+   "case": "Heights stored in steps of 0.05 nm, line offsets 0.1 nm",
+   "true_step_nm": 0.3905,
+   "expected": "either",
+   "result": "2 of 3 reported: 0.3907 nm (error +0.05 %); 1 refused",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3907,
+     "uncertainty_pm": 0.4756,
+     "standard_error_pm": 0.3066,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.8441,
+     "levels": 21.0,
+     "seconds": 7.64,
+     "error_pct": 0.051
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3907,
+     "uncertainty_pm": 0.3842,
+     "standard_error_pm": 0.3128,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.8336,
+     "levels": 21.0,
+     "seconds": 10.72,
+     "error_pct": 0.051
+    },
+    {
+     "seed": 3,
+     "refused": "Terraces are not resolved: height bunching is 0.50 at a period of 0.1732 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this.",
+     "seconds": 9.12
+    }
+   ]
+  },
+  {
+   "case": "Step edges 4 degrees from the scan lines, line offsets 0.1 nm",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3900 to 0.3913 nm (error -0.13 to +0.20 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3913,
+     "uncertainty_pm": 0.7285,
+     "standard_error_pm": 0.5795,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.9303,
+     "levels": 18.0,
+     "seconds": 4.93,
+     "error_pct": 0.205
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.39,
+     "uncertainty_pm": 1.3219,
+     "standard_error_pm": 0.5796,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.9299,
+     "levels": 18.0,
+     "seconds": 3.82,
+     "error_pct": -0.128
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3912,
+     "uncertainty_pm": 1.0351,
+     "standard_error_pm": 0.5796,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.9284,
+     "levels": 18.0,
+     "seconds": 2.25,
+     "error_pct": 0.179
+    }
+   ]
+  },
+  {
+   "case": "One step across a corner of a field with 1.0 nm of bow (two levels)",
+   "true_step_nm": 0.3905,
+   "expected": "either",
+   "result": "0.3899 to 0.3909 nm (error -0.15 to +0.10 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3909,
+     "uncertainty_pm": 0.7004,
+     "standard_error_pm": 0.5283,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9776,
+     "levels": 2.0,
+     "seconds": 0.35,
+     "error_pct": 0.102
+    },
+    {
+     "seed": 2,
+     "step_nm": 0.3899,
+     "uncertainty_pm": 0.7667,
+     "standard_error_pm": 0.5288,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9773,
+     "levels": 2.0,
+     "seconds": 0.37,
+     "error_pct": -0.154
+    },
+    {
+     "seed": 3,
+     "step_nm": 0.3907,
+     "uncertainty_pm": 1.4836,
+     "standard_error_pm": 0.5289,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": false,
+     "caution": false,
+     "bunching": 0.9773,
+     "levels": 2.0,
+     "seconds": 0.35,
+     "error_pct": 0.051
+    }
+   ]
+  },
+  {
+   "case": "4096 x 4096 pixels, line offsets 0.1 nm",
+   "true_step_nm": 0.3905,
+   "expected": "value",
+   "result": "0.3905 nm (error +0.00 %)",
+   "runs": [
+    {
+     "seed": 1,
+     "step_nm": 0.3905,
+     "uncertainty_pm": 0.1196,
+     "standard_error_pm": 0.0932,
+     "steps_per_level": 1,
+     "streak_lines": 0.0,
+     "lines_aligned": true,
+     "caution": false,
+     "bunching": 0.9738,
+     "levels": 42.0,
+     "seconds": 33.79,
+     "error_pct": 0.0
+    }
+   ]
+  }
+ ]
+}

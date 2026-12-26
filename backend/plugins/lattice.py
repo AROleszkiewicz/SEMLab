@@ -8,8 +8,8 @@ from scipy.ndimage import maximum_filter
 def run(a, v, m, p):
     grid = p.get("grid") is True
     h, w = a.shape
-    if min(h, w) < 32 or a.size > 4_000_000:
-        fail("Crop to a 32 px or wider field up to 4 megapixels.")
+    if min(h, w) < 32 or a.size > 4096 * 4096:
+        fail("Crop to a 32 px or wider field up to 16.8 megapixels.")
     if not grid:
         dx, dy = [num(p, k, None, 1e-9, 1e7, k) for k in ("dx", "dy")]
         ur = num(p, "scale_pct", 0, 0, 50, "Scale uncertainty (%)") / 100

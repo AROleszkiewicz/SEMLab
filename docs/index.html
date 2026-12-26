@@ -83,14 +83,14 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;font-size:14px;color
   <div class="row">
     <div><p class="tag">TEM</p><h3>Colloidal nanocrystals</h3>
       <p>Size and shape distributions over pooled fields of one synthesis, for perovskite nanocrystals, quantum dots and metal particles.</p>
-      <ul><li>D10, D50, D90, CV, aspect ratio, roundness and shape classes</li><li>Intervals from resampling whole fields</li><li>Superlattice order: spacing, gap, g(r), ψ4 and ψ6</li><li>Phase candidates from measured lattice spacings</li><li>Gatan DM3 and DM4 open with their calibration</li><li>Campaign runner: one row per synthesis, with reaction conditions</li></ul></div>
+      <ul><li>D10, D50, D90, CV, aspect ratio, roundness and shape classes</li><li>Intervals from resampling whole fields</li><li>Superlattice order: spacing, gap, g(r), ψ4 and ψ6</li><li>Phase candidates from measured lattice spacings</li><li>Gatan DM3 and DM4, FEI/TIA SER, Velox EMD and MRC open with their calibration</li><li>Campaign runner: one row per synthesis, with reaction conditions</li></ul></div>
     <figure><div class="shot"><img loading="lazy" src="img/tem-statistics.png" width="1300" height="884" alt="Size distribution histogram and summary statistics for three pooled TEM fields"></div><figcaption>Pooled statistics for three synthetic fields with known sizes.</figcaption></figure>
   </div>
 
   <div class="row flip">
     <div><p class="tag">AFM · MFM</p><h3>Oxide surfaces, flakes and domains</h3>
       <p>For thin-film growth, spintronic and 2D-material device work.</p>
-      <ul><li>Unit-cell step height, terrace width and miscut angle</li><li>Layer count and area of flakes on a substrate</li><li>Film step, roughness, islands, trace and retrace</li><li>Domain period, fractions and wall density</li><li>Gwyddion <code>.gwy</code> files open with heights in nanometres</li></ul></div>
+      <ul><li>Unit-cell step height, terrace width and miscut angle</li><li>Layer count and area of flakes on a substrate</li><li>Film step, roughness, islands, trace and retrace</li><li>Domain period, fractions and wall density</li><li>Gwyddion, Bruker Nanoscope and Asylum files open with heights in nanometres</li></ul></div>
     <figure><div class="shot"><img loading="lazy" src="img/afm-terraces.png" width="1300" height="884" alt="Terrace level map and height histogram giving a step height of 0.3905 nanometres"></div><figcaption>Generated SrTiO3-like terraces: the 0.3905 nm step and the miscut are recovered.</figcaption></figure>
   </div>
 
@@ -126,7 +126,7 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;font-size:14px;color
       <li>A third to a half of particles on difficult images need the reviewer. There is no deep-learning detector yet.</li>
       <li>Installers are unsigned test builds.</li></ul></div>
     <div><ul>
-      <li>Reads vendor SEM TIFF, DM3, DM4 and <code>.gwy</code>. Other AFM formats go through Gwyddion; EMD and SER are not read.</li>
+      <li>Reads vendor SEM TIFF, DM3, DM4, SER, EMD, MRC, <code>.gwy</code>, Bruker Nanoscope, Asylum <code>.ibw</code>, Nanonis <code>.sxm</code> and ISO 28600 text <code>.spm</code>. Each reader was compared with an independent open-source reader, not with the vendor program. Park and NT-MDT scans go through Gwyddion.</li>
       <li>No EELS or EDS quantification, 4D-STEM, tomography or force curves.</li>
       <li>The audit trail detects edits to its log. It is not a regulated-compliance system.</li></ul></div>
   </div>

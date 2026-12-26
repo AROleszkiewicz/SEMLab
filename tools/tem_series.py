@@ -10,7 +10,8 @@ manifest.csv needs the columns `file` (a name or a pattern such as A01_*.dm3, re
 Every other column (temperature_C, time_s, ligand_ratio ...) is copied to syntheses.csv.
 
 A stopped run continues with --resume: fields already measured with the same file hash are skipped.
-TIFF, DM3 and DM4 files are read. Intervals resample whole fields, so they need three or more fields per synthesis.
+TIFF, DM3, DM4, SER, EMD and MRC files are read (the first image of a file). Intervals resample whole fields, so they need
+three or more fields per synthesis.
 """
 
 import argparse
@@ -33,9 +34,9 @@ from plugins import colloids  # noqa: E402
 
 FIELD_KEYS = (
     "field synthesis sha256 overlay error nm_per_px small edge rejected unit count D10 D50 D90 mean sd cv_pct median_roundness median_circularity "
-    "median_aspect median_solidity median_box_long median_box_short median_rectangularity"
-).split()
-IMAGES = (".tif", ".tiff", ".dm3", ".dm4")
+    "median_aspect median_solidity median_box_long median_box_short median_rectangularity binned"
+).split()  # binned: pixel blocks averaged when a native frame exceeds 4096 x 4096 (1: none); nm_per_px describes the analysed pixels
+IMAGES = (".tif", ".tiff", ".dm3", ".dm4", ".ser", ".mrc", ".emd")
 
 
 def safe(s):
@@ -43,16 +44,16 @@ def safe(s):
 
 
 def load(path):
-    """Pixels, display view and metadata of a TIFF or a DigitalMicrograph file."""
+    """Pixels, display view and metadata of a TIFF or of a native TEM file (the first image it holds)."""
     b = path.read_bytes()
-    if path.suffix.lower() in (".dm3", ".dm4"):
-        p = native.read(path.name, b)[0]
+    if native.reader(path.name):
+        p = native.planes(path.name, b)[0]
         a = p["data"]
         a = np.ascontiguousarray(a if a.dtype in (np.uint8, np.uint16) else a.astype(np.float32))
         square = p["dx_nm"] and p["dy_nm"] and abs(p["dx_nm"] - p["dy_nm"]) <= 1e-3 * p["dx_nm"]
         sha = hashlib.sha256(b).hexdigest()
         a, v, m = decode(process.tiff(a, p["dx_nm"] if square else None, dict(source="File header of " + path.name), [dict(name=path.name, sha256=sha)], []), None)
-        return a, v, dict(m, sha256=sha)
+        return a, v, dict(m, sha256=sha, binned=p["binned"])
     return decode(b, None)
 
 
@@ -217,17 +218,21 @@ def main():
     failures = skipped = 0
     fresh = not (out / "particles.csv").exists() or (out / "particles.csv").stat().st_size == 0
     with (out / "fields.csv").open("a", newline="", encoding="utf8") as fields, (out / "particles.csv").open("a", newline="", encoding="utf8") as particles:
-        fw = csv.DictWriter(fields, FIELD_KEYS, extrasaction="ignore")
-        if not done and fields.tell() == 0:
+        keys = FIELD_KEYS
+        if fields.tell():  # a run continued from an earlier version keeps the columns it started with
+            with (out / "fields.csv").open(newline="", encoding="utf8") as f:
+                keys = next(csv.reader(f))
+        fw = csv.DictWriter(fields, keys, extrasaction="ignore")
+        if not fields.tell():
             fw.writeheader()
         pw = csv.writer(particles)
         for i, path in enumerate(paths, 1):
             info = dict(field=path.name, synthesis=chosen[path])
             try:
-                if path.stat().st_size > 64000000:
-                    raise ValueError("File exceeds 64 MB")
+                if path.stat().st_size > 300_000_000:
+                    raise ValueError("File exceeds 300 MB")
                 a, v, m = load(path)
-                info["sha256"] = m["sha256"]
+                info.update(sha256=m["sha256"], binned=m.get("binned", 1))
                 if done.get(path.name) == m["sha256"]:
                     skipped += 1
                     continue

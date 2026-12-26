@@ -16,7 +16,7 @@ import tifffile
 from core import fail
 from plugins import filters
 
-MAX_OPS, MAX_PIXELS = 20, 16_000_000
+MAX_OPS, MAX_PIXELS = 20, 4096 * 4096
 KEEP = {'crop', 'rotate', 'flip', 'bin', 'gaussian', 'median', 'nlm', 'tv', 'destripe'}      # grey scale preserved
 NAMES = {**filters.NAMES, 'crop': 'Crop', 'rotate': 'Rotate', 'flip': 'Flip', 'bin': 'Bin pixels', 'invert': 'Invert',
          'nlm': 'Non-local means denoising', 'tv': 'Total-variation denoising', 'destripe': 'Scan-line correction', 'flatten': 'Flatten background',
@@ -298,7 +298,7 @@ CARRY = ('voltage', 'magnification', 'working_distance', 'detector', 'date', 'st
 def tiff(a, pixel, meta, parent, log):
     """TIFF bytes of a derived image. `parent`: list of dict(name, sha256)."""
     if a.size > MAX_PIXELS:
-        fail('The result is larger than 16 megapixels.')
+        fail('The result is larger than 4096 × 4096 pixels (16.8 megapixels).')
     d = dict(semlab=1, pixel_nm=pixel, parents=parent, steps=log, meta={k: meta[k] for k in CARRY if meta.get(k) not in (None, 'Not recorded')},
              calibration=meta.get('source') if pixel else None)
     b = io.BytesIO()

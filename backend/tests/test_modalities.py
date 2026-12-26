@@ -27,6 +27,32 @@ def test_step_nexus_roundtrip():
     assert c.post("/api/export/nexus", json=dict(body, inputs={})).status_code == 422
 
 
+@pytest.mark.parametrize(
+    "tool, image, params",
+    [
+        ("colloids", "TEM_colloids_01.tif", {}),
+        ("assembly", "TEM_colloids_01.tif", {}),
+        ("phases", "z_tem_lattice.tif", dict(spacings="0.42, 0.297")),
+        ("terraces", "z_afm_terraces.tif", dict(dx=2, dy=2, dz=1, height_confirmed=True)),
+        ("domains", "z_mfm_stripes.tif", dict(dx=5)),
+        ("transport", "demo_pads.tif", dict(width_nm=400, length_nm=1200)),
+    ],
+)
+def test_group_measurements_export_with_their_raw_plane(tool, image, params, monkeypatch):
+    monkeypatch.setattr(server, "sample_dir", lambda: server.root / "demo")
+    c = TestClient(server.app)
+    made = c.post("/api/tool/" + tool, json=dict(image=image, **params))
+    assert made.status_code == 200, made.text
+    r = made.json()
+    response = c.post("/api/export/nexus", json=dict(tool=tool, image=image, params=params, inputs=r["provenance"]["inputs"]))
+    assert response.status_code == 200, response.text
+    with h5py.File(io.BytesIO(response.content)) as f:
+        assert f["entry/analysis/program"][()].decode() == "Nanoveris Studio"
+        saved = json.loads(f["entry/analysis/measurement_json"][()])
+        assert saved["kind"] == r["kind"] and saved["provenance"]["inputs"] == r["provenance"]["inputs"]
+        assert f["entry/data/raw"].ndim == 2
+
+
 def test_texture_and_trace():
     y, x = np.mgrid[:80, :128]
     z = 3 * np.sin(2 * np.pi * x / 32)

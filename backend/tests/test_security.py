@@ -46,5 +46,5 @@ def test_any_host_allowed_with_accounts(monkeypatch):
     assert c.get('/api/project', headers={'Host': '192.168.1.20:8000', **auth}).status_code == 200
 
 
-def test_upload_limit_is_64_mb():
-    assert server.MAX_UPLOAD == 64_000_000
+def test_upload_limit_is_300_mb():
+    assert server.MAX_UPLOAD == 300_000_000

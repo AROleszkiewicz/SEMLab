@@ -14,8 +14,8 @@ def chords(mask):
 
 
 def run(a, v, m, p):
-    if min(a.shape) < 32 or a.size > 16_000_000:
-        fail("Use a field at least 32 pixels per side and at most 16 megapixels.")
+    if min(a.shape) < 32 or a.size > 4096 * 4096:
+        fail("Use a field at least 32 pixels per side and at most 16.8 megapixels.")
     dx = num(p, "dx", m.get("pixel"), 1e-9, 1e9, "Pixel size")
     z = a.astype(float)
     h, w = z.shape

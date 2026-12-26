@@ -16,7 +16,7 @@ import tifffile
 def predict(image, model, marks, threshold=0.5, tile=512, halo=32):
     import onnxruntime as ort
 
-    if image.ndim != 2 or image.size > 16e6 or image.dtype.kind not in "uif" or not np.isfinite(image).all():
+    if image.ndim != 2 or image.size > 4096 * 4096 or image.dtype.kind not in "uif" or not np.isfinite(image).all():
         raise ValueError("Use a finite single plane, at most 16 MP.")
     if not 0 <= threshold <= 1 or not 64 <= tile <= 2048 or not 0 <= halo <= tile // 4:
         raise ValueError("Use a threshold in [0,1], 64–2048 px tiles and a halo up to one quarter of a tile.")
@@ -73,7 +73,7 @@ def main():
     if p.output.exists() or p.output.suffix.lower() not in (".tif", ".tiff"):
         parser.error("Choose a new TIFF file.")
     with tifffile.TiffFile(p.image) as f:
-        if len(f.pages) != 1 or len(f.pages[0].shape) != 2 or np.prod(f.pages[0].shape) > 16e6:
+        if len(f.pages) != 1 or len(f.pages[0].shape) != 2 or np.prod(f.pages[0].shape) > 4096 * 4096:
             parser.error("Use a single grayscale TIFF up to 16 MP.")
         raw = f.pages[0].asarray()
     marks = json.loads(p.prompts.read_text(encoding="utf8")) if p.prompts else []

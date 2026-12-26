@@ -52,7 +52,7 @@ def lan_address():
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description='Start SEMLab.')
+    ap = argparse.ArgumentParser(description='Start Nanoveris Studio.')
     ap.add_argument('--share', action='store_true', help='listen on the network (needs SEMLAB_USERS)')
     ap.add_argument('--host', default=None)
     ap.add_argument('--port', type=int, default=8000)

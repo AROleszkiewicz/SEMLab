@@ -8,6 +8,8 @@ import cv2
 import numpy as np
 
 MAX_PIXELS = 400_000_000        # all frames together, after decoding
+PLANE = 4096 * 4096             # samples in one analysed plane: a full frame of a 4k camera
+SIDE = 10_000                   # longest side of an analysed plane
 OPS = dict(mean='mean', median='median', max='maximum', min='minimum', sd='standard deviation', frame='single frame')
 CHANNELS = ('luma', 'mean', 'r', 'g', 'b', 'max')
 

@@ -12,7 +12,7 @@ def decode(raw, sidecar=None):
  with tifffile.TiffFile(io.BytesIO(raw)) as t:
   page=t.pages[0]
   if imports.kind(t)=='stack':fail('This TIFF holds several frames. Open it as a stack and make a single image from it.')
-  if max(page.shape)>10000 or np.prod(page.shape[:2])>16_000_000:fail('Select a single grayscale TIFF plane (up to 16 megapixels).')
+  if max(page.shape)>imports.SIDE or np.prod(page.shape[:2])>imports.PLANE:fail('Select a single grayscale TIFF plane of at most 4096 × 4096 pixels (16.8 megapixels). Crop or bin larger images first.')
   a=page.asarray()
   if imports.kind(t)=='colour':
    a=imports.equal_channels(imports.channels_last(page,a))

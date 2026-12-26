@@ -120,4 +120,4 @@ def run(a, v, m, p):
     verdict = 'Problems found' if n['bad'] else 'Usable, with remarks' if n['warn'] else 'Good for measurement'
     stats = [dict(name=c['name'], value=c['value'], unit=c['unit']) for c in checks if c['value'] is not None]
     return result('Image quality: checks passed', n['good'], f'of {n["good"] + n["warn"] + n["bad"]}', kind='quality', checks=checks, stats=stats, verdict=verdict, data_height=int(H),
-                  method=verdict + '. Noise after Immerkaer (1996) with a robust scale; edge blur by the re-blur method (Zhuo and Sim 2011). Limits are rules of thumb of SEMLab, not a standard. The resolution of the microscope needs a dedicated test sample.')
+                  method=verdict + '. Noise after Immerkaer (1996) with a robust scale; edge blur by the re-blur method (Zhuo and Sim 2011). Limits are rules of thumb of Nanoveris Studio, not a standard. The resolution of the microscope needs a dedicated test sample.')

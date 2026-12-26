@@ -29,14 +29,14 @@ import native  # noqa: E402
 from plugins import colloids  # noqa: E402
 from validate_public import polarity, pool, score  # noqa: E402
 
-IMAGES = (".tif", ".tiff", ".png", ".jpg", ".jpeg", ".dm3", ".dm4")
+IMAGES = (".tif", ".tiff", ".png", ".jpg", ".jpeg", ".dm3", ".dm4", ".ser", ".mrc", ".emd")
 SUFFIXES = ("", "_mask", "_masks", "_label", "_labels", "-mask", "-labels", "_cp_masks")
 
 
 def plane(path):
     """One grayscale plane as 8 bit, the form the detectors are tested on."""
-    if path.suffix.lower() in (".dm3", ".dm4"):
-        a = native.read(path.name, path.read_bytes())[0]["data"]
+    if native.reader(path.name):
+        a = native.planes(path.name, path.read_bytes())[0]["data"]
     elif path.suffix.lower() in (".tif", ".tiff"):
         a = tifffile.imread(path)
     else:

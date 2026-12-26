@@ -6,6 +6,14 @@ const {randomBytes}=require('node:crypto');
 const {createInterface}=require('node:readline');
 const {autoUpdater}=require('electron-updater');
 const smoke=process.env.SEMLAB_INSTALL_TEST==='1';
+// Workspace folder: "Nanoveris Studio" under the roaming application data. An installation made under the earlier name keeps its folder,
+// recognised by the startup log that every launch writes there.
+const roaming=app.getPath('appData');
+const legacy=path.join(roaming,'SEMLab');
+const home=fs.existsSync(path.join(legacy,'startup.log'))?legacy:path.join(roaming,'Nanoveris Studio');
+fs.mkdirSync(home,{recursive:true});
+app.setPath('userData',home);
+const NATIVE=['tif','tiff','dm3','dm4','ser','emd','mrc','gwy','spm','ibw'];
 const key=randomBytes(32).toString('hex');
 let win,backend,origin,ready=false,closing=false,checking=false;
 const queue=[];
@@ -14,7 +22,7 @@ function problem(message){
   dialog.showErrorBox('Nanoveris Studio',String(message));
 }
 function enqueue(argv){
-  for(const f of argv) if(path.isAbsolute(f)&&/\.tiff?$/i.test(f)) queue.push(f);
+  for(const f of argv) if(path.isAbsolute(f)&&(NATIVE.includes(path.extname(f).slice(1).toLowerCase())||/\.\d{3}$/.test(f))) queue.push(f);
   if(ready) drain();
 }
 let importing=false;
@@ -25,12 +33,14 @@ async function drain(){
     while(queue.length){
       const f=queue.shift();
       try{
-        if(fs.statSync(f).size>64000000)throw Error('Select a TIFF below 64 MB.');
+        if(fs.statSync(f).size>300000000)throw Error('Select a file below 300 MB.');
         const body=new FormData();
         body.append('file',await fs.openAsBlob(f),path.basename(f));
         const res=await fetch(origin+'/api/import',{method:'POST',headers:{'X-SEMLab-Desktop':key},body,redirect:'error'});
-        if(!res.ok)throw Error((await res.json()).detail);
-        win.webContents.send('open-image',path.basename(f));
+        const out=await res.json();
+        if(!res.ok)throw Error(out.detail);
+        // A native microscope file is stored as one calibrated TIFF per channel: show the first.
+        win.webContents.send('open-image',out.created?.[0]||path.basename(f));
       }catch(e){problem(e.message);}
     }
   }finally{importing=false;}
@@ -83,9 +93,9 @@ async function launch(){
     webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,preload:path.join(__dirname,'preload.cjs')}});
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   win.webContents.on('will-navigate',(e,url)=>{if(new URL(url).origin!==origin)e.preventDefault();});
-  const open=async()=>enqueue((await dialog.showOpenDialog(win,{filters:[{name:'TIFF image',extensions:['tif','tiff']}]})).filePaths);
+  const open=async()=>enqueue((await dialog.showOpenDialog(win,{properties:['openFile','multiSelections'],filters:[{name:'Microscopy images',extensions:NATIVE},{name:'All files (numbered Nanoscope scans)',extensions:['*']}]})).filePaths);
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    {label:'File',submenu:[{label:'Open TIFF…',accelerator:'Ctrl+O',click:open},{role:'quit'}]},
+    {label:'File',submenu:[{label:'Open images…',accelerator:'Ctrl+O',click:open},{role:'quit'}]},
     {role:'editMenu'},{label:'View',submenu:[{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'}]},
     {label:'Help',submenu:[{label:'Check for updates',click:()=>update(true)},
       {label:'Check GitHub automatically at startup',type:'checkbox',checked:fs.existsSync(opt),click:item=>item.checked?fs.writeFileSync(opt,'yes'):fs.rmSync(opt,{force:true})},

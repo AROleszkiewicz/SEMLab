@@ -17,7 +17,7 @@ def nexus(a, r, corrected=None):
         data.create_dataset("raw", data=a, compression="gzip", shuffle=True)
         record = entry.create_group("analysis")
         record.attrs["NX_class"] = "NXprocess"
-        record["program"] = "SEMLab"
+        record["program"] = "Nanoveris Studio"
         record["version"] = r["provenance"]["software"]
         record["date"] = r["provenance"]["utc"]
         record["measurement_json"] = json.dumps({k: v for k, v in r.items() if k not in ("illustration", "overlay")}, allow_nan=False)

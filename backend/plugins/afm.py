@@ -8,8 +8,8 @@ from scipy import ndimage
 def surface(a, p):
     if p.get("height_confirmed") is not True:
         fail("Confirm that this is a numerical height plane, not a colour rendering or screenshot.")
-    if min(a.shape) < 12 or a.size > 4_000_000:
-        fail("Use a height field at least 12 pixels per side and at most 4 megapixels.")
+    if min(a.shape) < 12 or a.size > 4096 * 4096:
+        fail("Use a height field at least 12 pixels per side and at most 16.8 megapixels.")
     dx, dy, dz = [num(p, k, None, 1e-12, 1e9, k) for k in ("dx", "dy", "dz")]
     h, w = a.shape
     x = np.linspace(-1, 1, w)[None, :]

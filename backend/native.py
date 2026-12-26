@@ -2,6 +2,7 @@
 
 Both readers are written from the published format descriptions and return plain arrays with physical scales.
 They are cross-checked against ncempy and gwyfile on public sample files in tests that run when those packages are installed.
+`planes` is the entry point for every native format, including the TEM and scanning-probe readers in native_tem.py and native_spm.py.
 """
 
 import struct
@@ -9,8 +10,10 @@ import struct
 import numpy as np
 from fastapi import HTTPException
 
+from imports import PLANE, SIDE
+
 EXTENSIONS = (".dm3", ".dm4", ".gwy")
-LIMIT = 16_000_000  # samples per plane, the same ceiling as the rest of the application
+LIMIT = 4 * PLANE  # samples per plane that a reader decodes (an 8k camera frame); `planes` then averages blocks down to PLANE
 
 # Length scale of one unit in nanometres. Reciprocal units are kept as text and never used as a pixel size.
 LENGTH = {"m": 1e9, "mm": 1e6, "um": 1e3, "\u00b5m": 1e3, "\u03bcm": 1e3, "nm": 1.0, "pm": 1e-3, "A": 0.1, "\u00c5": 0.1, "\u212b": 0.1}
@@ -146,7 +149,7 @@ def dm(b):
         if dtype.names or dtype.kind not in "iuf" or len(dims) != 2 or dims[0] * dims[1] != count or d.get("DataType") == 23:
             continue  # colour (including the packed RGBA display thumbnail), complex, spectra and stacks are not single planes
         if count > LIMIT:
-            fail("The DigitalMicrograph image exceeds 16 megapixels.")
+            fail("The DigitalMicrograph image exceeds 67 megapixels.")
         cal = d.get("Calibrations") if isinstance(d.get("Calibrations"), dict) else {}
         axes = [a for a in cal.get("Dimension", []) if isinstance(a, dict)] if isinstance(cal.get("Dimension"), list) else []
         scale = [float(a.get("Scale", 0) or 0) for a in axes[:2]] + [0.0, 0.0]
@@ -253,12 +256,12 @@ def gwy(b):
         if xres < 1 or yres < 1 or not isinstance(data, np.ndarray) or data.size != xres * yres:
             continue
         if data.size > LIMIT:
-            fail("A Gwyddion channel exceeds 16 megapixels.")
+            fail("A Gwyddion channel exceeds 67 megapixels.")
         unit = lambda k: f[k][1].get("unitstr", "") if isinstance(f.get(k), tuple) else ""  # noqa: E731
         lateral, height = unit("si_unit_xy"), unit("si_unit_z")
-        k = LENGTH.get(lateral)
+        k = LENGTH.get(lateral) if lateral != "A" else None  # a Gwyddion unit A is the ampere (the angstrom is written with its ring)
         a = data.reshape(yres, xres)
-        if height in LENGTH:
+        if height in LENGTH and height != "A":  # a current image stays in amperes and is never presented as a height
             a, height = a * LENGTH[height], "nm"  # heights stored in metres become nanometres
         planes.append(
             dict(
@@ -284,3 +287,46 @@ def read(name, b):
         return gwy(b) if name.lower().endswith(".gwy") else dm(b)
     except (struct.error, ValueError, KeyError, IndexError, TypeError, OverflowError, UnicodeError) as e:
         fail("Could not read the native file: " + str(e)[:120])
+
+
+def reader(name):
+    """The function that reads this native microscope file, or None for every other file."""
+    low = name.lower()
+    if low.endswith(EXTENSIONS):
+        return read
+    import native_spm
+    import native_tem
+
+    if low.endswith(native_tem.EXTENSIONS):
+        return native_tem.read
+    if native_spm.matches(low):
+        return native_spm.read
+    return None
+
+
+def fit(a):
+    """Average k x k blocks with the smallest k that brings a plane within the analysis ceiling. Returns the plane and k."""
+    h, w = a.shape
+    k = 1
+    while max(h // k, w // k) > SIDE or (h // k) * (w // k) > PLANE:
+        k += 1
+    if k == 1:
+        return a, 1
+    h, w = h // k * k, w // k * k
+    return a[:h, :w].reshape(h // k, k, w // k, k).mean((1, 3), dtype=np.float64).astype(np.float32), k
+
+
+def planes(name, b):
+    """Planes of any supported native file, each within the analysis ceiling.
+
+    `binned` is the block size averaged (1: untouched). `dx_nm` and `dy_nm` describe the returned pixels; `axis_scale` stays as stored in the file.
+    """
+    opened = reader(name)
+    if opened is None:
+        fail(f"No native reader for a file named '{name[-60:]}'. Export the image from the instrument software as TIFF, or see the list of native formats in the manual.")
+    out = opened(name, b)
+    for p in out:
+        p["data"], k = fit(p["data"])
+        p["binned"] = k
+        p["dx_nm"], p["dy_nm"] = (v * k if v else v for v in (p["dx_nm"], p["dy_nm"]))
+    return out

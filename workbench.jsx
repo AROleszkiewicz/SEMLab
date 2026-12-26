@@ -121,7 +121,7 @@ export function Details({entry:e,exchange,src,rerun,busy,audit}){
     {e.kind==='colloids' && <Population e={e}/>}
     {e.kind==='colloids' && e.outlines && src && rerun && <Review key={e.id} e={e} src={src} rerun={rerun} busy={busy}/>}
     {e.illustration && <figure><img style={{maxWidth:'100%',maxHeight:330}} src={e.illustration} alt={e.caption}/><figcaption>{e.caption}</figcaption></figure>}
-    {exchange && e.provenance && ['afm','lattice','saed','stereo','powders','fractions','spectrum','lines'].includes(e.tool) && <button className="outline" onClick={()=>exchange(e)}>Export raw plane + measurement (.nxs)</button>}
+    {exchange && e.provenance && ['afm','lattice','saed','stereo','powders','fractions','spectrum','lines','colloids','assembly','phases','terraces','domains','transport'].includes(e.tool) && <button className="outline" onClick={()=>exchange(e)}>Export raw plane + measurement (.nxs)</button>}
     {e.by_phase && <div className="scrollbox"><table><thead><tr>{['Phase','Matched','Worst deviation (%)','Zone axis','Chance per spacing'].map(k=><th key={k}>{k}</th>)}</tr></thead>
       <tbody>{e.by_phase.slice(0,12).map(p=><tr key={p.phase}><td>{p.phase}</td><td>{p.matched} of {p.of}</td><td>{p.worst_deviation_pct==null?'–':+p.worst_deviation_pct.toFixed(2)}</td><td>{p.zone_axis||'–'}</td><td>{+p.chance_match_per_spacing.toFixed(2)}</td></tr>)}</tbody></table></div>}
     {e.legend?.map((c,i)=><span key={i} style={{borderLeft:'10px solid '+c,padding:'0 8px'}}>Component {i+1}</span>)}
@@ -241,7 +241,8 @@ export function Workbench({section,train,img,files,analyse,busy,stitch,entries=[
       {select('mode','Surface',[['terraces','Vicinal terraces · step and miscut'],['flakes','Flakes on a substrate · layers']])}
       {select('layer','Expected step or layer',layers)}
       {q.layer==='custom' && num('unit_nm','Height (nm)','',1e-4,1e4)}
-      {q.mode==='flakes' && <>{num('offset_nm','First-layer offset (nm)',0,-100,100)}<small>Tapping-mode AFM often overestimates the first layer on oxide. Set the offset from a known monolayer.</small></>}
+      {q.mode==='flakes' && <>{num('offset_nm','First-layer offset (nm)',0,-100,100)}<small>Tapping-mode AFM often overestimates the first layer on oxide. Set the offset from a known monolayer.</small>{select('substrate','Substrate',[['auto','Lowest plateau with at least 10 % of the field'],['lowest','Lowest plateau'],['largest','Plateau with the largest area']])}{select('rows','Scan lines',[['auto','Measure both ways, report the confirmed one'],['median','Always align'],['none','Leave as recorded']])}<small>The default measures the flake height with the lines as recorded and with aligned lines. When the two differ, the one confirmed within single scan lines is reported, otherwise none. A flake edge that runs along whole scan lines is removed by aligning: choose Leave as recorded for such a scan.</small></>}
+      {q.mode!=='flakes' && <>{select('rows','Scan lines',[['auto','As recorded, aligned only if that bunches better'],['median','Always align'],['none','Leave as recorded']])}<small>The default measures the lines as recorded and tries aligned lines only when their baseline wanders by more than 5 % of the expected step. If the two step heights disagree, nothing is reported and the choice is yours. Aligning removes a step edge that runs along a scan line, so scan with the steps across the fast axis. Levels two expected steps apart are read as two steps, with a caution. The uncertainty covers this scan only, not the Z calibration.</small></>}
       {toggle('height_confirmed','I verified numerical heights and units')}
     </>}
     {mode==='domains' && <>

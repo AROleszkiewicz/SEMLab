@@ -17,11 +17,21 @@ def stat(r, name):
     return next(s["value"] for s in r["stats"] if s["name"] == name)
 
 
-def vicinal(step=0.3905, width=120.0, n=256, px=4.0, noise=0.03):
-    rng = np.random.default_rng(1)
+def vicinal(step=0.3905, width=120.0, n=256, px=4.0, noise=0.03, seed=1, bow=0.0, cubic=0.0, lines=0.0, blur=0.0, blob=0.0):
+    """A staircase tilted against the scan axes, with optional bow, cubic background, scan-line offsets, broadened edges and a particle."""
+    rng = np.random.default_rng(seed)
     y, x = np.mgrid[:n, :n] * px
     along = x * np.cos(0.3) + y * np.sin(0.3)
-    z = step * np.floor(along / width) + 0.004 * x - 0.002 * y + rng.normal(0, noise, (n, n))
+    z = step * np.floor(along / width)
+    if blur:
+        z = cv2.GaussianBlur(z, (0, 0), blur)
+    z = z + 0.004 * x - 0.002 * y + rng.normal(0, noise, (n, n))
+    u = (x - x.mean()) / x.max()
+    z += bow * u**2 + cubic * (2 * u) ** 3
+    if lines:
+        z += rng.normal(0, lines, (n, 1))
+    if blob:
+        z += blob * np.exp(-((x - x.mean()) ** 2 + (y - y.mean()) ** 2) / (2 * (6 * px) ** 2))
     return z.astype("f")
 
 
@@ -33,6 +43,179 @@ def test_terraces_recover_unit_cell_step_and_miscut():
     assert stat(r, "Miscut") == pytest.approx(np.degrees(np.arctan(0.3905 / 120)), rel=0.06)
     assert stat(r, "Height bunching (0 to 1)") > 0.8
     assert stat(r, "On-terrace Sq") == pytest.approx(0.03, abs=0.01)
+
+
+@pytest.mark.parametrize(
+    "extra, tolerance",
+    [
+        (dict(noise=0.08), 0.01),  # pixel noise of 20 % of the step
+        (dict(bow=1.0), 0.004),  # scanner bow of 2.5 steps
+        (dict(lines=0.1), 0.004),  # scan-line offsets of a quarter step
+        (dict(blur=1.0), 0.004),  # step edges broadened by the tip
+        (dict(blob=15.0), 0.004),  # a 15 nm particle
+        (dict(n=384, noise=0.08, bow=0.5, lines=0.2), 0.006),
+    ],
+)
+def test_terraces_hold_under_scan_artefacts(extra, tolerance):
+    a = vicinal(**extra)
+    r = terraces.run(a, a, M, dict(AFM, mode="terraces", unit_nm=0.3905))
+    assert r["value"] == pytest.approx(0.3905, rel=tolerance)
+    assert stat(r, "Height bunching (0 to 1)") >= terraces.RESOLVED
+    assert ("Scan lines were aligned" in r["method"]) == bool(extra.get("lines"))
+
+
+def test_terrace_step_error_is_covered_by_the_reported_standard_error():
+    for seed in range(1, 5):
+        a = vicinal(noise=0.05, seed=seed)
+        r = terraces.run(a, a, M, dict(AFM, mode="terraces", unit_nm=0.3905))
+        error = stat(r, "Step height standard error (pixel noise only)")  # pm
+        assert 0.2 < error < 3
+        assert abs(r["value"] - 0.3905) * 1000 < 4 * error + 0.1  # the value is rounded to 0.1 pm
+
+
+def test_terraces_scan_line_alignment_is_a_choice():
+    a = vicinal(lines=0.1)
+    kept = dict(AFM, mode="terraces", unit_nm=0.3905)
+    r = terraces.run(a, a, M, dict(kept, rows="median"))
+    assert r["value"] == pytest.approx(0.3905, rel=0.004)
+    assert stat(r, "Scan-line offset SD") == pytest.approx(0.1, rel=0.25)
+    # Left as recorded, offsets of a quarter step either hide the levels or are named in the method note.
+    try:
+        out = terraces.run(a, a, M, dict(kept, rows="none"))
+    except HTTPException as refusal:
+        assert "no step height is reported" in refusal.detail
+    else:
+        assert "left in place" in out["method"]
+    with pytest.raises(HTTPException, match="Unknown scan-line alignment"):
+        terraces.run(a, a, M, dict(kept, rows="mean"))
+
+
+@pytest.mark.parametrize("seed", [3, 4])
+def test_terraces_take_the_slow_axis_tilt_from_the_whole_field_when_lines_are_slightly_ragged(seed):
+    # Line offsets of 8 % of a step are too small to align, yet they scatter the slope that neighbouring lines give by several steps per field.
+    a = vicinal(n=512, lines=0.03, seed=seed)
+    r = terraces.run(a, a, M, dict(AFM, mode="terraces", unit_nm=0.3905))
+    assert r["value"] == pytest.approx(0.3905, rel=0.003)
+    assert "Scan lines were aligned" not in r["method"] and "left in place" in r["method"]
+    assert stat(r, "Scan-line baseline wander SD") == pytest.approx(0.03, rel=0.2)
+
+
+def test_terraces_read_a_doubled_spacing_as_two_steps_and_say_so():
+    a = vicinal(step=0.781)
+    r = terraces.run(a, a, M, dict(AFM, mode="terraces", unit_nm=0.3905))
+    assert r["value"] == pytest.approx(0.3905, rel=0.004)
+    assert stat(r, "Steps between neighbouring levels") == 2
+    assert stat(r, "Mean terrace width") == pytest.approx(120, rel=0.06)
+    assert "Caution: neighbouring levels lie 0.78" in r["method"] and "read as 2 steps" in r["method"]
+    # The cautions are also returned on their own, so that they can be shown next to the number and not only inside the method text.
+    assert len(r["cautions"]) == r["method"].count("Caution:") >= 1
+    assert r["cautions"][0].startswith("Neighbouring levels lie 0.78") and r["cautions"][0].endswith("Heights alone cannot tell the two apart.")
+    assert all("Caution:" not in c and "Scan-line" not in c and "For comparison" not in c for c in r["cautions"])
+    single = terraces.run(vicinal(), None, M, dict(AFM, mode="terraces", unit_nm=0.3905))
+    assert "Caution" not in single["method"] and not any(s["name"] == "Steps between neighbouring levels" for s in single["stats"])
+    assert single["cautions"] == []
+
+
+def test_terraces_state_an_uncertainty_beyond_pixel_noise():
+    a = vicinal(n=384)
+    r = terraces.run(a, a, M, dict(AFM, mode="terraces", unit_nm=0.3905))
+    doubt, error = stat(r, "Step height uncertainty within this scan"), stat(r, "Step height standard error (pixel noise only)")
+    assert error <= doubt < 0.01 * 390.5  # pm; a clean staircase stays below 1 %
+    assert abs(r["value"] - 0.3905) * 1000 < 3 * doubt + 0.1
+    for name in ("Step change with a cubic background", "Largest step difference between field halves", "Scan-line baseline wander SD", "Scan lines left out as streaks"):
+        assert stat(r, name) >= 0
+    assert "does not cover the Z calibration" in r["method"]
+    # With four levels in the field a background that is not a bow moves the step height (here by 1 %), and the stated uncertainty has to cover that.
+    few = terraces.run(vicinal(n=384, width=600.0), None, M, dict(AFM, mode="terraces", unit_nm=0.3905))
+    bent = terraces.run(vicinal(n=384, width=600.0, cubic=0.1), None, M, dict(AFM, mode="terraces", unit_nm=0.3905))
+    assert stat(few, "Levels in field") == stat(bent, "Levels in field") == 4
+    assert stat(bent, "Step height uncertainty within this scan") > 3 * stat(few, "Step height uncertainty within this scan")
+    assert abs(bent["value"] - 0.3905) * 1000 < 2 * stat(bent, "Step height uncertainty within this scan")
+    assert abs(bent["value"] - 0.3905) * 1000 > 5 * stat(bent, "Step height standard error (pixel noise only)")  # pixel noise alone would not cover it
+
+
+def test_terraces_refuse_a_step_height_that_moves_with_the_background_model():
+    # Two levels and a cubic background: the step and the background cannot be separated, and whatever is found must not be printed as a step height.
+    a = vicinal(n=384, width=1400.0, cubic=0.3)
+    with pytest.raises(HTTPException, match="not settled within this scan: .* where 10 % is the limit, so no step height is reported"):
+        terraces.run(a, a, M, dict(AFM, mode="terraces", unit_nm=0.3905))
+    # The same two levels on a tilt and a bow are measured.
+    flat = terraces.run(vicinal(n=384, width=1400.0, bow=1.0), None, M, dict(AFM, mode="terraces", unit_nm=0.3905))
+    assert flat["value"] == pytest.approx(0.3905, rel=0.004) and stat(flat, "Levels in field") == 2
+
+
+def test_terraces_leave_streaky_scan_lines_out_of_the_fit():
+    a = vicinal(n=384)
+    rng = np.random.default_rng(7)
+    bad = rng.choice(384, 30, replace=False)
+    a[bad] += rng.normal(0, 0.15, (30, 384)).astype("f")
+    r = terraces.run(a, a, M, dict(AFM, mode="terraces", unit_nm=0.3905))
+    assert r["value"] == pytest.approx(0.3905, rel=0.004)
+    assert 24 <= stat(r, "Scan lines left out as streaks") <= 40
+    clean = terraces.run(vicinal(n=384), None, M, dict(AFM, mode="terraces", unit_nm=0.3905))
+    assert stat(clean, "Scan lines left out as streaks") <= 4
+
+
+def test_scan_line_scatter_survives_heights_stored_in_coarse_steps():
+    # Heights stored in coarse steps make most line offsets tie; the scatter estimate must not collapse to zero with them.
+    a = vicinal(lines=0.1)
+    coarse = (np.round(a / 0.05) * 0.05).astype("f")
+    exact, stored = terraces.scanlines(a)[1], terraces.scanlines(coarse)[1]
+    assert exact == pytest.approx(0.1, rel=0.25)
+    assert stored == pytest.approx(0.1, rel=0.4)
+
+
+def test_terraces_refuse_when_the_step_height_depends_on_the_line_alignment(monkeypatch):
+    # The decision between lines as recorded and aligned lines, with both measurements staged: 0.6505 against 0.4468 nm is what
+    # default alignment did to a public STM scan of SrTiO3 whose step edges run along the scan lines.
+    a = vicinal(lines=0.1)
+
+    def staged(first, second):
+        def measure(z, lined, *rest):
+            step, bunch = second if lined else first
+            return dict(step=step, coherence=bunch, lined=lined, stats=[], note="", rows=[], counts=np.ones(4), edges=np.arange(5.0), shown=np.zeros(z.shape, "f"))
+
+        return measure
+
+    monkeypatch.setattr(terraces, "staircase", staged((0.4468, 0.78), (0.6505, 0.82)))
+    with pytest.raises(HTTPException, match="depends on the scan-line alignment: 0.6505 nm with aligned lines .* and 0.4468 nm with the lines as recorded"):
+        terraces.run(a, a, M, dict(AFM, mode="terraces", unit_nm=0.3905))
+    # An explicit choice is honoured without the comparison.
+    monkeypatch.setattr(terraces, "staircase", staged((0.4468, 0.78), (0.6505, 0.82)))
+    for rows, expected in (("none", 0.4468), ("median", 0.6505)):
+        try:
+            out = terraces.run(a, a, M, dict(AFM, mode="terraces", unit_nm=0.3905, rows=rows))
+        except HTTPException as refusal:  # pragma: no cover - the staged result must be accepted
+            raise AssertionError(refusal.detail)
+        assert out["value"] == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        dict(noise=0.3),  # pixel noise of 77 % of the step
+        dict(cubic=0.5),  # a background that is not a tilt plus a bow
+        dict(n=384, width=12.0, noise=0.05),  # terraces three pixels wide
+    ],
+)
+def test_terraces_refuse_instead_of_reporting_an_unresolved_step(extra):
+    a = vicinal(**extra)
+    with pytest.raises(HTTPException, match="no step height is reported"):
+        terraces.run(a, a, M, dict(AFM, mode="terraces", unit_nm=0.3905))
+
+
+def test_terraces_list_one_record_per_level():
+    a = vicinal(n=384)
+    r = terraces.run(a, a, M, dict(AFM, mode="terraces", unit_nm=0.3905))
+    rows = r["records"]
+    assert [q["level"] for q in rows] == sorted(q["level"] for q in rows) and len(rows) == stat(r, "Levels in field")
+    assert rows[0]["spacing_nm"] is None
+    wide = [q for q in rows[1:] if q["pixels"] > 2000]
+    assert len(wide) >= 8
+    assert all(q["spacing_nm"] == pytest.approx(0.3905, abs=0.02) for q in wide)
+    assert all(q["sq_nm"] == pytest.approx(0.03, abs=0.01) for q in wide)
+    assert sum(q["area_pct"] for q in rows) <= 100
+    assert sum(q["pixels"] for q in r["curve"]) > 0.9 * a.size
 
 
 def test_terraces_need_confirmed_heights():
@@ -51,6 +234,75 @@ def test_flake_layers_on_tilted_substrate():
     assert [q["layers"] for q in r["records"]] == [0, 1, 3]
     assert r["records"][2]["plateau_nm"] == pytest.approx(1.405, abs=0.03)
     assert stat(r, "Flake coverage") == pytest.approx(100 * (80 * 80 + 100 * 70) / (200 * 240), abs=1.5)
+
+
+def flake_scene(cover="two", noise=0.1, lines=0.0, n=256, unit=0.65, seed=0):
+    """Flakes of one and two layers on a tilted substrate, or one flake over three quarters of the field; optional offsets between scan lines."""
+    rng = np.random.default_rng(seed)
+    y, x = np.mgrid[:n, :n]
+    z = 0.02 * x - 0.01 * y + rng.normal(0, noise, (n, n))
+    if cover == "two":
+        z[(x - 0.35 * n) ** 2 + (y - 0.4 * n) ** 2 < (0.27 * n) ** 2] += unit
+        z[(x - 0.72 * n) ** 2 + (y - 0.7 * n) ** 2 < (0.165 * n) ** 2] += 2 * unit
+    else:
+        z[:, : int(0.74 * n)] += unit
+    if lines:
+        z += rng.normal(0, lines, (n, 1))
+    return z
+
+
+FLAKES = dict(dx=10, dy=10, dz=1, height_confirmed=True, mode="flakes", unit_nm=0.65)
+
+
+@pytest.mark.parametrize("lines", [0.0, 1.0])
+def test_flake_height_does_not_depend_on_offsets_between_scan_lines(lines):
+    z = flake_scene(lines=lines)
+    r = terraces.run(z.astype("f"), z, M, FLAKES)
+    assert r["value"] == pytest.approx(0.65, rel=0.01) and [q["layers"] for q in r["records"]] == [0, 1, 2]
+    assert ("Scan lines were aligned" in r["method"]) == bool(lines) and "Caution" not in r["method"]
+    assert stat(r, "Dominant flake height from line-by-line differences") == pytest.approx(0.65, rel=0.02)
+    # Left as recorded, offsets of more than a layer smear the levels into one: no height is reported instead of a wrong one.
+    if lines:
+        with pytest.raises(HTTPException):
+            terraces.run(z.astype("f"), z, M, dict(FLAKES, rows="none"))
+
+
+def test_flake_that_fills_most_of_the_field_stands_on_the_lowest_level_and_says_so():
+    z = flake_scene("most")
+    r = terraces.run(z.astype("f"), z, M, FLAKES)
+    assert r["value"] == pytest.approx(0.65, rel=0.01) and stat(r, "Substrate share of the field") == pytest.approx(26, abs=1.5)
+    assert "choose the plateau with the largest area as the substrate" in r["method"]
+    with pytest.raises(HTTPException, match="Choose the lowest plateau as the substrate"):
+        terraces.run(z.astype("f"), z, M, dict(FLAKES, substrate="largest"))
+    with pytest.raises(HTTPException, match="Unknown substrate"):
+        terraces.run(z.astype("f"), z, M, dict(FLAKES, substrate="highest"))
+
+
+def test_flake_mode_refuses_a_field_without_a_second_level_or_too_rough_for_layers():
+    rng = np.random.default_rng(4)
+    bare = 0.01 * np.mgrid[:200, :200][1] + rng.normal(0, 0.1, (200, 200))
+    with pytest.raises(HTTPException, match="Only one height level"):
+        terraces.run(bare.astype("f"), bare, M, FLAKES)
+    rough = flake_scene(noise=1.0)
+    with pytest.raises(HTTPException, match="too rough for counting layers"):
+        terraces.run(rough.astype("f"), rough, M, FLAKES)
+
+
+def test_terraces_flag_a_step_of_half_the_expected_height():
+    a = vicinal()
+    r = terraces.run(a, a, M, dict(AFM, mode="terraces", unit_nm=2 * 0.3905))
+    assert r["value"] == pytest.approx(0.3905, rel=0.01) and "close to one half" in r["method"]
+    r = terraces.run(a, a, M, dict(AFM, mode="terraces", unit_nm=0.3905))
+    assert "close to one half" not in r["method"] and "times the expected" not in r["method"]
+
+
+def test_terrace_uncertainty_includes_the_spread_of_the_level_spacings():
+    a = vicinal()
+    r = terraces.run(a, a, M, dict(AFM, mode="terraces", unit_nm=0.3905))
+    spacing = [q["spacing_nm"] for q in r["records"] if q["spacing_nm"] is not None]
+    between = 1000 * np.std(spacing, ddof=1) / len(spacing) ** 0.5
+    assert stat(r, "Standard error of the mean level spacing") == pytest.approx(between, rel=2e-3)
+    assert stat(r, "Step height uncertainty within this scan") >= between
 
 
 def test_stripe_domains():

@@ -1,0 +1,9109 @@
+{
+ "about": "ImageJ 1.x classical particle analysis against the Nanoveris detectors on public annotated micrographs. Same fields, same pixels, same polarity, same scorer (tools/validate_public.py), same machine, one job at a time.",
+ "generated": "2026-12-26T16:37:55+00:00",
+ "command": "python tools/benchmark_imagej.py --data <data> --imagej <data>/imagej/ij-1.54p.jar --java <data>/imagej/jdk-21.0.13.1+2-jre/bin/java --out validation/imagej.json --sensitivity",
+ "complete": true,
+ "versions": {
+  "imagej": "1.54p",
+  "imagej_jar": "<data>/imagej/ij-1.54p.jar",
+  "imagej_jar_sha256": "2e1a09961dfb41cee66ddc821b2577a41a072566ce45a49bae69267099741e20",
+  "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS, mixed mode, sharing)",
+  "java_binary": "<data>/imagej/jdk-21.0.13.1+2-jre/bin/java",
+  "imagej_mode": "display",
+  "imagej_mode_note": "'headless' is -Djava.awt.headless=true. 'display' means that this ImageJ release threw an exception in that mode (first attempt below) and ran on Xvfb virtual display :0 instead; no window is opened in either mode.",
+  "headless_attempt": "java -Djava.awt.headless=true -jar ij.jar -batch failed with java.awt.HeadlessException",
+  "published_run": {
+   "note": "Downloads used for the run published in validation/imagej.json. Other versions can be passed with --java and --imagej.",
+   "java": "Eclipse Temurin JRE 21.0.13.1+2 (Linux x64)",
+   "java_url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jre_x64_linux_hotspot_21.0.13.1_2.tar.gz",
+   "java_sha256": "18f44fab9065217f3ba61d0eef8a7b5f3c3713aa7293001b0d4ac10ede3850f0",
+   "imagej": "ImageJ 1.54p (Maven artifact net.imagej:ij:1.54p)",
+   "imagej_url": "https://repo1.maven.org/maven2/net/imagej/ij/1.54p/ij-1.54p.jar",
+   "imagej_sha256": "2e1a09961dfb41cee66ddc821b2577a41a072566ce45a49bae69267099741e20"
+  },
+  "python": "3.14.8",
+  "numpy": "2.5.5",
+  "opencv": "5.1.0",
+  "repository_commit": "4883620f454d7ad54458b181fe0426e61693441d",
+  "detector_sha256": "475c7ac61a2726c3624d6f2b6856a364fc4ae6e48ad5d4f236077905d2c1c211",
+  "scorer_sha256": "50d950fce860ff2373a07007365b119e1040a005a5fbae38cf05062cdcc26727"
+ },
+ "machine": {
+  "platform": "Linux-6.1.155-x86_64-with-glibc2.43",
+  "processor": "Intel(R) Xeon(R) Processor @ 2.90GHz",
+  "cores": 2,
+  "load_average_at_start": [
+   1.73828125,
+   2.0673828125,
+   2.71044921875
+  ],
+  "load_average_at_end": [
+   1.91748046875,
+   2.59619140625,
+   3.5234375
+  ]
+ },
+ "protocol": {
+  "data": "gold: 24 bright-field TEM fields of gold nanoparticles, PSDI record sgvf0-j3g53 (CC BY 4.0). emps: the published test split of EMPS, 99 literature SEM and TEM panels (MIT).",
+  "scoring": "score() and pool() of tools/validate_public.py, imported, not re-implemented. A truth object is found when its intersection over union with one predicted object exceeds 0.5. Field D50 error is the median over fields of |predicted median diameter / annotated median diameter - 1|; fields where a tool found nothing are left out of that median (fields_without_detections).",
+  "minimum_area_px": "40 px: Analyze Particles size=40-Infinity in pixel units, and the scorer drops objects under 40 px on both sides for every tool. It is also the detector's default min_area_px.",
+  "edges": "Particles touching the image edge are kept by both tools ('Exclude on edges' is off; the benchmark entry points of the detector do not exclude them) and the annotations include them.",
+  "polarity": "Headline rows: every tool receives the same polarity per field (are the particles darker or brighter than their surroundings), computed from the annotation by polarity() in validate_public.py as the choice a user makes by eye; in ImageJ it is the 'Dark background' tick of Threshold and 'Light background' of Subtract Background. Rows ending in -auto: ImageJ is told nothing and takes as particles the minority side of an Otsu cut of the unprocessed field.",
+  "pixels": "Both tools receive identical 8-bit pixels. ImageJ opens the original PNG when its own 8-bit conversion equals the array the detectors receive, otherwise a lossless 8-bit copy of that array.",
+  "parameters": "One parameter set per data set and pipeline, written before any ImageJ result was seen. No per-image tuning.",
+  "rolling_ball": "Radius 350 px (gold) and 275 px (EMPS): the user-guide rule 'at least as large as the radius of the largest object', taken from the largest annotated object of the scored fields and rounded up to 25 px. This uses knowledge of the scored fields, as a user measuring the largest particle would.",
+  "pipeline_c": "Gaussian Blur sigma 2 px before pipeline B: the first remedy an ImageJ user tries when pixel noise roughens the mask and the binary watershed over-splits. Auto Local Threshold (Phansalkar, Bernsen) was not used because it ships with Fiji, not with ImageJ 1.x.",
+  "timing": "seconds_per_field of ImageJ is the time from 8-bit to the end of Analyze Particles measured inside the macro; of Nanoveris, the detector call. Neither includes reading the file. ImageJ also has seconds_per_field_with_file_io (open, process, save the count mask) and seconds_per_field_with_jvm_start (wall time of the whole java call divided by the fields). The first fields of each java call include just-in-time compilation. The machine is shared, so times vary between runs (see load_average).",
+  "not_tested": "Trained ImageJ plugins (Trainable Weka Segmentation, StarDist, Cellpose), Fiji-only commands (Auto Local Threshold, CLAHE), manual thresholds, regions of interest, and per-image tuning. They may do better.",
+  "sensitivity": "When present, 20 combinations per data set with the given polarity: Default, Otsu, Li and Triangle thresholds, each with and without the rolling ball and with and without Watershed; and for Otsu with Watershed the ImageJ default radius of 50 px and the blur of pipeline C with each radius. They are compared with hindsight on the scored fields: the best of them is an optimistic bound for a fixed classical ImageJ recipe, not the comparison."
+ },
+ "macro": {
+  "file": "tools/imagej_particles.ijm",
+  "sha256": "4b394b840488ca572ab75d5431d08f7167b124a65964c0dc205d89640d00efa7",
+  "text": "// Classical ImageJ particle analysis, run headless by tools/benchmark_imagej.py:\n//\n//   java -Djava.awt.headless=true -jar ij.jar -batch tools/imagej_particles.ijm \\\n//     \"list=/tmp/fields.tsv log=/tmp/times.tsv method=Otsu sigma=0 rolling=0 fill=1 watershed=1 min=40\"\n//\n// list   tab-separated lines: input image, polarity (dark, bright or auto), output TIFF\n// log    tab-separated lines written here: input, polarity used, threshold, particles,\n//        milliseconds to open, to process (8-bit ... Analyze Particles) and to save\n// Every field of a data set gets the same parameters. No plugins: plain ImageJ 1.x commands only.\n//\n// Steps per field, in menu order:\n//   Image > Type > 8-bit\n//   Process > Filters > Gaussian Blur...            (only when sigma > 0)\n//   Process > Subtract Background...                (only when rolling > 0; \"light\" when particles are dark)\n//   Image > Adjust > Threshold... (method, \"Dark background\" ticked when particles are bright), Apply\n//   Process > Binary > Fill Holes                   (unless fill=0)\n//   Process > Binary > Watershed                    (unless watershed=0)\n//   Analyze > Analyze Particles... size=min-Infinity, pixel units, Show: Count Masks\n//   File > Save As > Tiff... (the 16-bit count mask: pixel value = particle number, 0 = background)\n// Particles touching the image edge are kept (\"Exclude on edges\" is off) and holes were already filled.\n\nfunction option(text, key, fallback) {\n    parts = split(text, \" \");\n    for (i = 0; i < parts.length; i++)\n        if (startsWith(parts[i], key + \"=\"))\n            return substring(parts[i], lengthOf(key) + 1);\n    return fallback;\n}\n\narg = getArgument();\nlisting = option(arg, \"list\", \"\");\ntimes = option(arg, \"log\", \"\");\nmethod = option(arg, \"method\", \"Otsu\");\nsigma = parseFloat(option(arg, \"sigma\", \"0\"));\nrolling = parseFloat(option(arg, \"rolling\", \"0\"));\nholes = parseInt(option(arg, \"fill\", \"1\"));\nwatershed = parseInt(option(arg, \"watershed\", \"1\"));\nminimum = parseInt(option(arg, \"min\", \"40\"));\nif (listing == \"\" || times == \"\")\n    exit(\"imagej_particles.ijm needs list=<file> and log=<file>\");\n\nsetBatchMode(true);\nsetOption(\"BlackBackground\", true);  // masks are 255 on 0 with a normal lookup table\nFile.saveString(\"\", times);\nlines = split(File.openAsString(listing), \"\\n\");\nfor (n = 0; n < lines.length; n++) {\n    field = split(lines[n], \"\\t\");\n    if (field.length < 3)\n        continue;\n    t0 = getTime();\n    open(field[0]);\n    t1 = getTime();\n    run(\"8-bit\");\n    pol = field[1];\n    if (pol == \"auto\") {\n        // Particles are the minority side of an Otsu cut of the unprocessed image.\n        setAutoThreshold(\"Otsu\");\n        getThreshold(lower, upper);\n        resetThreshold();\n        getHistogram(values, counts, 256);\n        below = 0;\n        for (i = 0; i <= upper; i++)\n            below += counts[i];\n        if (below <= getWidth() * getHeight() / 2) pol = \"dark\"; else pol = \"bright\";\n    }\n    if (sigma > 0)\n        run(\"Gaussian Blur...\", \"sigma=\" + sigma);\n    if (rolling > 0) {\n        if (pol == \"dark\")\n            run(\"Subtract Background...\", \"rolling=\" + rolling + \" light\");\n        else\n            run(\"Subtract Background...\", \"rolling=\" + rolling);\n    }\n    if (pol == \"dark\")\n        setAutoThreshold(method);\n    else\n        setAutoThreshold(method + \" dark\");\n    getThreshold(lower, upper);\n    if (pol == \"dark\") cutoff = upper; else cutoff = lower;\n    run(\"Convert to Mask\");\n    if (holes)\n        run(\"Fill Holes\");\n    if (watershed)\n        run(\"Watershed\");\n    mask = getImageID();\n    run(\"Analyze Particles...\", \"size=\" + minimum + \"-Infinity pixel show=[Count Masks] clear\");\n    if (getImageID() == mask)\n        exit(\"Analyze Particles did not return a count mask for \" + field[0]);\n    getStatistics(area, mean, least, most);\n    t2 = getTime();\n    saveAs(\"Tiff\", field[2]);\n    t3 = getTime();\n    File.append(field[0] + \"\\t\" + pol + \"\\t\" + cutoff + \"\\t\" + most + \"\\t\" + (t1 - t0) + \"\\t\" + (t2 - t1) + \"\\t\" + (t3 - t2), times);\n    close(\"*\");\n}\n"
+ },
+ "imagej_start_seconds": 0.6997232437133789,
+ "pipelines": {
+  "gold": {
+   "imagej-A": {
+    "method": "Otsu",
+    "sigma": 0,
+    "rolling": 0,
+    "fill": 1,
+    "watershed": 1
+   },
+   "imagej-B": {
+    "method": "Otsu",
+    "sigma": 0,
+    "rolling": 350,
+    "fill": 1,
+    "watershed": 1
+   },
+   "imagej-C": {
+    "method": "Otsu",
+    "sigma": 2,
+    "rolling": 350,
+    "fill": 1,
+    "watershed": 1
+   }
+  },
+  "emps": {
+   "imagej-A": {
+    "method": "Otsu",
+    "sigma": 0,
+    "rolling": 0,
+    "fill": 1,
+    "watershed": 1
+   },
+   "imagej-B": {
+    "method": "Otsu",
+    "sigma": 0,
+    "rolling": 275,
+    "fill": 1,
+    "watershed": 1
+   },
+   "imagej-C": {
+    "method": "Otsu",
+    "sigma": 2,
+    "rolling": 275,
+    "fill": 1,
+    "watershed": 1
+   }
+  }
+ },
+ "inputs": {
+  "gold": {
+   "fields": 24,
+   "dark_particles": 24,
+   "bright_particles": 0,
+   "read_by_imagej_from_the_original_file": 24,
+   "given_to_imagej_as_8_bit_copy": 0,
+   "largest_annotated_equivalent_radius_px": 348.98808515664336
+  },
+  "emps": {
+   "fields": 99,
+   "dark_particles": 63,
+   "bright_particles": 36,
+   "read_by_imagej_from_the_original_file": 99,
+   "given_to_imagej_as_8_bit_copy": 0,
+   "largest_annotated_equivalent_radius_px": 258.69122938629744
+  }
+ },
+ "results": {
+  "gold": {
+   "otsu+split": {
+    "tool": "Nanoveris",
+    "label": "Nanoveris default (Otsu + split)",
+    "fields": 24,
+    "truth": 1109,
+    "predicted": 914,
+    "matched": 730,
+    "recall": 0.6582506762849414,
+    "precision": 0.7986870897155361,
+    "f1": 0.7217004448838359,
+    "mask_iou": 0.9091261270040608,
+    "matched_ecd_bias_pct": -1.2585665376823818,
+    "matched_ecd_abs_err_pct": 2.41871335753307,
+    "field_d50_abs_err_pct": 4.40563124976554,
+    "fields_without_detections": 0,
+    "seconds_per_field": 3.7901238898436227
+   },
+   "real-v2+split": {
+    "tool": "Nanoveris",
+    "label": "Nanoveris Forest v2 + split",
+    "fields": 24,
+    "truth": 1109,
+    "predicted": 1239,
+    "matched": 949,
+    "recall": 0.8557258791704238,
+    "precision": 0.7659402744148507,
+    "f1": 0.8083475298126065,
+    "mask_iou": 0.8340624306598694,
+    "matched_ecd_bias_pct": 5.159865799884478,
+    "matched_ecd_abs_err_pct": 5.495235167617452,
+    "field_d50_abs_err_pct": 5.815891351079639,
+    "fields_without_detections": 0,
+    "seconds_per_field": 4.40666667620341
+   },
+   "otsu-2.0": {
+    "tool": "Nanoveris",
+    "label": "Nanoveris Threshold 2.0 (earlier baseline)",
+    "fields": 24,
+    "truth": 1109,
+    "predicted": 771,
+    "matched": 409,
+    "recall": 0.36880072137060416,
+    "precision": 0.5304798962386511,
+    "f1": 0.4351063829787234,
+    "mask_iou": 0.9082703155260533,
+    "matched_ecd_bias_pct": -1.3640078612714879,
+    "matched_ecd_abs_err_pct": 2.845387405893929,
+    "field_d50_abs_err_pct": 15.632088041488924,
+    "fields_without_detections": 0,
+    "seconds_per_field": 0.12626397609710693
+   },
+   "imagej-A": {
+    "tool": "ImageJ",
+    "label": "ImageJ pipeline A, polarity as given to Nanoveris",
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 1,
+     "min": 40
+    },
+    "fields": 24,
+    "truth": 1109,
+    "predicted": 2418,
+    "matched": 833,
+    "recall": 0.7511271415689811,
+    "precision": 0.3444995864350703,
+    "f1": 0.4723561100085058,
+    "mask_iou": 0.899373626001098,
+    "matched_ecd_bias_pct": -2.65474472449293,
+    "matched_ecd_abs_err_pct": 3.1768002106592808,
+    "field_d50_abs_err_pct": 37.80771592072862,
+    "fields_without_detections": 0,
+    "polarity_differs_from_given": 0,
+    "seconds_per_field": 1.1186666666666667,
+    "seconds_per_field_with_file_io": 1.411166666666667,
+    "seconds_per_field_with_jvm_start": 1.4418503046035767,
+    "jvm_wall_seconds": 34.60440731048584,
+    "command": "<data>/imagej/jdk-21.0.13.1+2-jre/bin/java -jar <data>/imagej/ij-1.54p.jar -batch tools/imagej_particles.ijm \"list=<tmp>/fields.tsv log=<tmp>/times.tsv method=Otsu sigma=0 rolling=0 fill=1 watershed=1 min=40\""
+   },
+   "imagej-A-auto": {
+    "tool": "ImageJ",
+    "label": "ImageJ pipeline A, polarity chosen by ImageJ (minority side of Otsu)",
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 1,
+     "min": 40
+    },
+    "fields": 24,
+    "truth": 1109,
+    "predicted": 2401,
+    "matched": 582,
+    "recall": 0.5247971145175834,
+    "precision": 0.24239900041649312,
+    "f1": 0.3316239316239316,
+    "mask_iou": 0.5047948798868339,
+    "matched_ecd_bias_pct": -2.3666352626539933,
+    "matched_ecd_abs_err_pct": 2.8477603378085248,
+    "field_d50_abs_err_pct": 79.25422264072904,
+    "fields_without_detections": 0,
+    "polarity_differs_from_given": 7,
+    "seconds_per_field": 0.9834583333333334,
+    "seconds_per_field_with_file_io": 1.260375,
+    "seconds_per_field_with_jvm_start": 1.2903529008229573,
+    "jvm_wall_seconds": 30.968469619750977,
+    "command": "<data>/imagej/jdk-21.0.13.1+2-jre/bin/java -jar <data>/imagej/ij-1.54p.jar -batch tools/imagej_particles.ijm \"list=<tmp>/fields.tsv log=<tmp>/times.tsv method=Otsu sigma=0 rolling=0 fill=1 watershed=1 min=40\""
+   },
+   "imagej-B": {
+    "tool": "ImageJ",
+    "label": "ImageJ pipeline B, polarity as given to Nanoveris",
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 350,
+     "fill": 1,
+     "watershed": 1,
+     "min": 40
+    },
+    "fields": 24,
+    "truth": 1109,
+    "predicted": 2699,
+    "matched": 805,
+    "recall": 0.7258791704238052,
+    "precision": 0.2982586143015932,
+    "f1": 0.4227941176470588,
+    "mask_iou": 0.8674356181631971,
+    "matched_ecd_bias_pct": -2.978736698123363,
+    "matched_ecd_abs_err_pct": 3.6843406737304907,
+    "field_d50_abs_err_pct": 40.189075473611105,
+    "fields_without_detections": 0,
+    "polarity_differs_from_given": 0,
+    "seconds_per_field": 1.9899583333333333,
+    "seconds_per_field_with_file_io": 2.235375,
+    "seconds_per_field_with_jvm_start": 2.2572926382223764,
+    "jvm_wall_seconds": 54.175023317337036,
+    "command": "<data>/imagej/jdk-21.0.13.1+2-jre/bin/java -jar <data>/imagej/ij-1.54p.jar -batch tools/imagej_particles.ijm \"list=<tmp>/fields.tsv log=<tmp>/times.tsv method=Otsu sigma=0 rolling=350 fill=1 watershed=1 min=40\""
+   },
+   "imagej-B-auto": {
+    "tool": "ImageJ",
+    "label": "ImageJ pipeline B, polarity chosen by ImageJ (minority side of Otsu)",
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 350,
+     "fill": 1,
+     "watershed": 1,
+     "min": 40
+    },
+    "fields": 24,
+    "truth": 1109,
+    "predicted": 2573,
+    "matched": 574,
+    "recall": 0.5175834084761046,
+    "precision": 0.22308589195491643,
+    "f1": 0.311787072243346,
+    "mask_iou": 0.482315533087878,
+    "matched_ecd_bias_pct": -2.6665388312489657,
+    "matched_ecd_abs_err_pct": 3.2967614209796214,
+    "field_d50_abs_err_pct": 82.56227405628674,
+    "fields_without_detections": 0,
+    "polarity_differs_from_given": 7,
+    "seconds_per_field": 1.7481666666666669,
+    "seconds_per_field_with_file_io": 1.976625,
+    "seconds_per_field_with_jvm_start": 2.0067718426386514,
+    "jvm_wall_seconds": 48.16252422332764,
+    "command": "<data>/imagej/jdk-21.0.13.1+2-jre/bin/java -jar <data>/imagej/ij-1.54p.jar -batch tools/imagej_particles.ijm \"list=<tmp>/fields.tsv log=<tmp>/times.tsv method=Otsu sigma=0 rolling=350 fill=1 watershed=1 min=40\""
+   },
+   "imagej-C": {
+    "tool": "ImageJ",
+    "label": "ImageJ pipeline C, polarity as given to Nanoveris",
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 2,
+     "rolling": 350,
+     "fill": 1,
+     "watershed": 1,
+     "min": 40
+    },
+    "fields": 24,
+    "truth": 1109,
+    "predicted": 2252,
+    "matched": 819,
+    "recall": 0.7385031559963932,
+    "precision": 0.36367673179396093,
+    "f1": 0.487354953882773,
+    "mask_iou": 0.8700888983732589,
+    "matched_ecd_bias_pct": -3.303799445054245,
+    "matched_ecd_abs_err_pct": 3.861892117011878,
+    "field_d50_abs_err_pct": 35.49714055397486,
+    "fields_without_detections": 0,
+    "polarity_differs_from_given": 0,
+    "seconds_per_field": 2.2554166666666666,
+    "seconds_per_field_with_file_io": 2.493375,
+    "seconds_per_field_with_jvm_start": 2.5160257120927176,
+    "jvm_wall_seconds": 60.38461709022522,
+    "command": "<data>/imagej/jdk-21.0.13.1+2-jre/bin/java -jar <data>/imagej/ij-1.54p.jar -batch tools/imagej_particles.ijm \"list=<tmp>/fields.tsv log=<tmp>/times.tsv method=Otsu sigma=2 rolling=350 fill=1 watershed=1 min=40\""
+   },
+   "imagej-C-auto": {
+    "tool": "ImageJ",
+    "label": "ImageJ pipeline C, polarity chosen by ImageJ (minority side of Otsu)",
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 2,
+     "rolling": 350,
+     "fill": 1,
+     "watershed": 1,
+     "min": 40
+    },
+    "fields": 24,
+    "truth": 1109,
+    "predicted": 2059,
+    "matched": 572,
+    "recall": 0.5157799819657349,
+    "precision": 0.277804759592035,
+    "f1": 0.3611111111111111,
+    "mask_iou": 0.48093799479150623,
+    "matched_ecd_bias_pct": -2.9171262237542184,
+    "matched_ecd_abs_err_pct": 3.5228789176483866,
+    "field_d50_abs_err_pct": 63.631946684411844,
+    "fields_without_detections": 0,
+    "polarity_differs_from_given": 7,
+    "seconds_per_field": 2.2962083333333334,
+    "seconds_per_field_with_file_io": 2.5657916666666667,
+    "seconds_per_field_with_jvm_start": 2.5915534098943076,
+    "jvm_wall_seconds": 62.19728183746338,
+    "command": "<data>/imagej/jdk-21.0.13.1+2-jre/bin/java -jar <data>/imagej/ij-1.54p.jar -batch tools/imagej_particles.ijm \"list=<tmp>/fields.tsv log=<tmp>/times.tsv method=Otsu sigma=2 rolling=350 fill=1 watershed=1 min=40\""
+   }
+  },
+  "emps": {
+   "otsu+split": {
+    "tool": "Nanoveris",
+    "label": "Nanoveris default (Otsu + split)",
+    "fields": 99,
+    "truth": 2534,
+    "predicted": 2419,
+    "matched": 1297,
+    "recall": 0.5118389897395422,
+    "precision": 0.5361719718892104,
+    "f1": 0.523722996163941,
+    "mask_iou": 0.616634000888387,
+    "matched_ecd_bias_pct": -8.456047775913522,
+    "matched_ecd_abs_err_pct": 9.251478702696991,
+    "field_d50_abs_err_pct": 13.56201243406846,
+    "fields_without_detections": 0,
+    "seconds_per_field": 0.23837499666695644
+   },
+   "real-v2+split": {
+    "tool": "Nanoveris",
+    "label": "Nanoveris Forest v2 + split",
+    "fields": 99,
+    "truth": 2534,
+    "predicted": 6089,
+    "matched": 1436,
+    "recall": 0.5666929755327546,
+    "precision": 0.2358351124979471,
+    "f1": 0.3330627391858982,
+    "mask_iou": 0.6875981110213261,
+    "matched_ecd_bias_pct": 0.4375175297623102,
+    "matched_ecd_abs_err_pct": 3.7613263548861795,
+    "field_d50_abs_err_pct": 20.174960302950073,
+    "fields_without_detections": 0,
+    "seconds_per_field": 1.157735212884768
+   },
+   "otsu-2.0": {
+    "tool": "Nanoveris",
+    "label": "Nanoveris Threshold 2.0 (earlier baseline)",
+    "fields": 99,
+    "truth": 2534,
+    "predicted": 2581,
+    "matched": 1119,
+    "recall": 0.44159431728492504,
+    "precision": 0.43355288647810925,
+    "f1": 0.4375366568914956,
+    "mask_iou": 0.6177468321093947,
+    "matched_ecd_bias_pct": -9.196509576996515,
+    "matched_ecd_abs_err_pct": 10.353306361219905,
+    "field_d50_abs_err_pct": 48.24373815448857,
+    "fields_without_detections": 0,
+    "seconds_per_field": 0.004338329488580877
+   },
+   "imagej-A": {
+    "tool": "ImageJ",
+    "label": "ImageJ pipeline A, polarity as given to Nanoveris",
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 1,
+     "min": 40
+    },
+    "fields": 99,
+    "truth": 2534,
+    "predicted": 5845,
+    "matched": 1551,
+    "recall": 0.6120757695343331,
+    "precision": 0.26535500427715997,
+    "f1": 0.3702112423916935,
+    "mask_iou": 0.6368210350508196,
+    "matched_ecd_bias_pct": -7.2475310505193065,
+    "matched_ecd_abs_err_pct": 7.715043128613564,
+    "field_d50_abs_err_pct": 67.95820555961586,
+    "fields_without_detections": 0,
+    "polarity_differs_from_given": 0,
+    "seconds_per_field": 0.05063636363636363,
+    "seconds_per_field_with_file_io": 0.07917171717171717,
+    "seconds_per_field_with_jvm_start": 0.08391771653685907,
+    "jvm_wall_seconds": 8.307853937149048,
+    "command": "<data>/imagej/jdk-21.0.13.1+2-jre/bin/java -jar <data>/imagej/ij-1.54p.jar -batch tools/imagej_particles.ijm \"list=<tmp>/fields.tsv log=<tmp>/times.tsv method=Otsu sigma=0 rolling=0 fill=1 watershed=1 min=40\""
+   },
+   "imagej-A-auto": {
+    "tool": "ImageJ",
+    "label": "ImageJ pipeline A, polarity chosen by ImageJ (minority side of Otsu)",
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 1,
+     "min": 40
+    },
+    "fields": 99,
+    "truth": 2534,
+    "predicted": 5254,
+    "matched": 1078,
+    "recall": 0.425414364640884,
+    "precision": 0.2051770079939094,
+    "f1": 0.2768361581920904,
+    "mask_iou": 0.4955895784389206,
+    "matched_ecd_bias_pct": -8.744235861010207,
+    "matched_ecd_abs_err_pct": 9.340620124706744,
+    "field_d50_abs_err_pct": 73.71982720729584,
+    "fields_without_detections": 0,
+    "polarity_differs_from_given": 24,
+    "seconds_per_field": 0.04475757575757576,
+    "seconds_per_field_with_file_io": 0.07145454545454547,
+    "seconds_per_field_with_jvm_start": 0.07666740754638056,
+    "jvm_wall_seconds": 7.590073347091675,
+    "command": "<data>/imagej/jdk-21.0.13.1+2-jre/bin/java -jar <data>/imagej/ij-1.54p.jar -batch tools/imagej_particles.ijm \"list=<tmp>/fields.tsv log=<tmp>/times.tsv method=Otsu sigma=0 rolling=0 fill=1 watershed=1 min=40\""
+   },
+   "imagej-B": {
+    "tool": "ImageJ",
+    "label": "ImageJ pipeline B, polarity as given to Nanoveris",
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 275,
+     "fill": 1,
+     "watershed": 1,
+     "min": 40
+    },
+    "fields": 99,
+    "truth": 2534,
+    "predicted": 5390,
+    "matched": 1574,
+    "recall": 0.6211523283346487,
+    "precision": 0.2920222634508349,
+    "f1": 0.39727410398788493,
+    "mask_iou": 0.7051074655353969,
+    "matched_ecd_bias_pct": -6.657683247963552,
+    "matched_ecd_abs_err_pct": 7.673207006871646,
+    "field_d50_abs_err_pct": 69.18150735663532,
+    "fields_without_detections": 0,
+    "polarity_differs_from_given": 0,
+    "seconds_per_field": 0.07681818181818183,
+    "seconds_per_field_with_file_io": 0.10263636363636365,
+    "seconds_per_field_with_jvm_start": 0.10763373519435074,
+    "jvm_wall_seconds": 10.655739784240723,
+    "command": "<data>/imagej/jdk-21.0.13.1+2-jre/bin/java -jar <data>/imagej/ij-1.54p.jar -batch tools/imagej_particles.ijm \"list=<tmp>/fields.tsv log=<tmp>/times.tsv method=Otsu sigma=0 rolling=275 fill=1 watershed=1 min=40\""
+   },
+   "imagej-B-auto": {
+    "tool": "ImageJ",
+    "label": "ImageJ pipeline B, polarity chosen by ImageJ (minority side of Otsu)",
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 275,
+     "fill": 1,
+     "watershed": 1,
+     "min": 40
+    },
+    "fields": 99,
+    "truth": 2534,
+    "predicted": 5315,
+    "matched": 1125,
+    "recall": 0.44396211523283347,
+    "precision": 0.2116650987770461,
+    "f1": 0.2866607211109696,
+    "mask_iou": 0.48139492597528094,
+    "matched_ecd_bias_pct": -7.380178295631456,
+    "matched_ecd_abs_err_pct": 8.727122934449428,
+    "field_d50_abs_err_pct": 73.81123678092369,
+    "fields_without_detections": 0,
+    "polarity_differs_from_given": 24,
+    "seconds_per_field": 0.08036363636363637,
+    "seconds_per_field_with_file_io": 0.10666666666666667,
+    "seconds_per_field_with_jvm_start": 0.11215524239973589,
+    "jvm_wall_seconds": 11.103368997573853,
+    "command": "<data>/imagej/jdk-21.0.13.1+2-jre/bin/java -jar <data>/imagej/ij-1.54p.jar -batch tools/imagej_particles.ijm \"list=<tmp>/fields.tsv log=<tmp>/times.tsv method=Otsu sigma=0 rolling=275 fill=1 watershed=1 min=40\""
+   },
+   "imagej-C": {
+    "tool": "ImageJ",
+    "label": "ImageJ pipeline C, polarity as given to Nanoveris",
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 2,
+     "rolling": 275,
+     "fill": 1,
+     "watershed": 1,
+     "min": 40
+    },
+    "fields": 99,
+    "truth": 2534,
+    "predicted": 4328,
+    "matched": 1573,
+    "recall": 0.6207576953433307,
+    "precision": 0.36344731977818856,
+    "f1": 0.45846691926552025,
+    "mask_iou": 0.6926913891946651,
+    "matched_ecd_bias_pct": -7.762355052482473,
+    "matched_ecd_abs_err_pct": 8.679228021035934,
+    "field_d50_abs_err_pct": 44.0244704188136,
+    "fields_without_detections": 0,
+    "polarity_differs_from_given": 0,
+    "seconds_per_field": 0.07857575757575758,
+    "seconds_per_field_with_file_io": 0.10558585858585859,
+    "seconds_per_field_with_jvm_start": 0.10955059889591101,
+    "jvm_wall_seconds": 10.84550929069519,
+    "command": "<data>/imagej/jdk-21.0.13.1+2-jre/bin/java -jar <data>/imagej/ij-1.54p.jar -batch tools/imagej_particles.ijm \"list=<tmp>/fields.tsv log=<tmp>/times.tsv method=Otsu sigma=2 rolling=275 fill=1 watershed=1 min=40\""
+   },
+   "imagej-C-auto": {
+    "tool": "ImageJ",
+    "label": "ImageJ pipeline C, polarity chosen by ImageJ (minority side of Otsu)",
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 2,
+     "rolling": 275,
+     "fill": 1,
+     "watershed": 1,
+     "min": 40
+    },
+    "fields": 99,
+    "truth": 2534,
+    "predicted": 4027,
+    "matched": 1153,
+    "recall": 0.45501183898973957,
+    "precision": 0.2863173578346163,
+    "f1": 0.3514708123761622,
+    "mask_iou": 0.47947478013372385,
+    "matched_ecd_bias_pct": -8.310255973215131,
+    "matched_ecd_abs_err_pct": 9.172805692483122,
+    "field_d50_abs_err_pct": 65.71012095386904,
+    "fields_without_detections": 0,
+    "polarity_differs_from_given": 24,
+    "seconds_per_field": 0.08595959595959596,
+    "seconds_per_field_with_file_io": 0.11465656565656565,
+    "seconds_per_field_with_jvm_start": 0.11974634546222108,
+    "jvm_wall_seconds": 11.854888200759888,
+    "command": "<data>/imagej/jdk-21.0.13.1+2-jre/bin/java -jar <data>/imagej/ij-1.54p.jar -batch tools/imagej_particles.ijm \"list=<tmp>/fields.tsv log=<tmp>/times.tsv method=Otsu sigma=2 rolling=275 fill=1 watershed=1 min=40\""
+   }
+  }
+ },
+ "sensitivity": {
+  "gold": [
+   {
+    "parameters": {
+     "method": "Default",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": null,
+    "f1": 0.47469259365170147,
+    "precision": 0.347571189279732,
+    "recall": 0.7484220018034266,
+    "field_d50_abs_err_pct": 36.84708988536499,
+    "predicted": 2388,
+    "matched": 830,
+    "seconds_per_field": 1.0295416666666666
+   },
+   {
+    "parameters": {
+     "method": "Default",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 0
+    },
+    "headline_pipeline": null,
+    "f1": 0.4311440677966102,
+    "precision": 0.5224646983311938,
+    "recall": 0.36699729486023447,
+    "field_d50_abs_err_pct": 11.607002161317176,
+    "predicted": 779,
+    "matched": 407,
+    "seconds_per_field": 0.3595
+   },
+   {
+    "parameters": {
+     "method": "Default",
+     "sigma": 0,
+     "rolling": 350,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": null,
+    "f1": 0.42481598317560465,
+    "precision": 0.29981447124304267,
+    "recall": 0.7285843101893598,
+    "field_d50_abs_err_pct": 40.48629618488313,
+    "predicted": 2695,
+    "matched": 808,
+    "seconds_per_field": 2.523625
+   },
+   {
+    "parameters": {
+     "method": "Default",
+     "sigma": 0,
+     "rolling": 350,
+     "fill": 1,
+     "watershed": 0
+    },
+    "headline_pipeline": null,
+    "f1": 0.41353383458646614,
+    "precision": 0.43179587831207067,
+    "recall": 0.39675383228133454,
+    "field_d50_abs_err_pct": 44.06237271686154,
+    "predicted": 1019,
+    "matched": 440,
+    "seconds_per_field": 2.1595416666666667
+   },
+   {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": "imagej-A",
+    "f1": 0.4723561100085058,
+    "precision": 0.3444995864350703,
+    "recall": 0.7511271415689811,
+    "field_d50_abs_err_pct": 37.80771592072862,
+    "predicted": 2418,
+    "matched": 833,
+    "seconds_per_field": 1.1186666666666667
+   },
+   {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 0
+    },
+    "headline_pipeline": null,
+    "f1": 0.43331576172904585,
+    "precision": 0.5215736040609137,
+    "recall": 0.37060414788097384,
+    "field_d50_abs_err_pct": 24.2113065413146,
+    "predicted": 788,
+    "matched": 411,
+    "seconds_per_field": 0.41183333333333333
+   },
+   {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 350,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": "imagej-B",
+    "f1": 0.4227941176470588,
+    "precision": 0.2982586143015932,
+    "recall": 0.7258791704238052,
+    "field_d50_abs_err_pct": 40.189075473611105,
+    "predicted": 2699,
+    "matched": 805,
+    "seconds_per_field": 1.9899583333333333
+   },
+   {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 350,
+     "fill": 1,
+     "watershed": 0
+    },
+    "headline_pipeline": null,
+    "f1": 0.4159166271909048,
+    "precision": 0.43812375249500995,
+    "recall": 0.3958521190261497,
+    "field_d50_abs_err_pct": 38.67863219581192,
+    "predicted": 1002,
+    "matched": 439,
+    "seconds_per_field": 1.4480833333333332
+   },
+   {
+    "parameters": {
+     "method": "Li",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": null,
+    "f1": 0.37327080890973036,
+    "precision": 0.2522179974651457,
+    "recall": 0.7177637511271415,
+    "field_d50_abs_err_pct": 18.85121338009913,
+    "predicted": 3156,
+    "matched": 796,
+    "seconds_per_field": 1.407125
+   },
+   {
+    "parameters": {
+     "method": "Li",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 0
+    },
+    "headline_pipeline": null,
+    "f1": 0.42180518319928506,
+    "precision": 0.41806908768821965,
+    "recall": 0.42560865644724977,
+    "field_d50_abs_err_pct": 32.55481021275123,
+    "predicted": 1129,
+    "matched": 472,
+    "seconds_per_field": 0.3032916666666667
+   },
+   {
+    "parameters": {
+     "method": "Li",
+     "sigma": 0,
+     "rolling": 350,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": null,
+    "f1": 0.3575674439871971,
+    "precision": 0.23950995405819295,
+    "recall": 0.7051397655545536,
+    "field_d50_abs_err_pct": 53.00884985550408,
+    "predicted": 3265,
+    "matched": 782,
+    "seconds_per_field": 2.0539583333333336
+   },
+   {
+    "parameters": {
+     "method": "Li",
+     "sigma": 0,
+     "rolling": 350,
+     "fill": 1,
+     "watershed": 0
+    },
+    "headline_pipeline": null,
+    "f1": 0.4190800681431005,
+    "precision": 0.39709443099273606,
+    "recall": 0.4436429215509468,
+    "field_d50_abs_err_pct": 34.80726145341668,
+    "predicted": 1239,
+    "matched": 492,
+    "seconds_per_field": 1.3914166666666665
+   },
+   {
+    "parameters": {
+     "method": "Triangle",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": null,
+    "f1": 0.22340425531914893,
+    "precision": 0.15262636273538158,
+    "recall": 0.4165915238954013,
+    "field_d50_abs_err_pct": 94.57899851476405,
+    "predicted": 3027,
+    "matched": 462,
+    "seconds_per_field": 1.1167916666666666
+   },
+   {
+    "parameters": {
+     "method": "Triangle",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 0
+    },
+    "headline_pipeline": null,
+    "f1": 0.13932766302146618,
+    "precision": 0.1264705882352941,
+    "recall": 0.1550946798917944,
+    "field_d50_abs_err_pct": 94.91332596049034,
+    "predicted": 1360,
+    "matched": 172,
+    "seconds_per_field": 0.32808333333333334
+   },
+   {
+    "parameters": {
+     "method": "Triangle",
+     "sigma": 0,
+     "rolling": 350,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": null,
+    "f1": 0.2434754417247528,
+    "precision": 0.1484189723320158,
+    "recall": 0.6771866546438232,
+    "field_d50_abs_err_pct": 77.47685040844867,
+    "predicted": 5060,
+    "matched": 751,
+    "seconds_per_field": 3.3248333333333338
+   },
+   {
+    "parameters": {
+     "method": "Triangle",
+     "sigma": 0,
+     "rolling": 350,
+     "fill": 1,
+     "watershed": 0
+    },
+    "headline_pipeline": null,
+    "f1": 0.12641083521444696,
+    "precision": 0.08756080611535788,
+    "recall": 0.2272317403065825,
+    "field_d50_abs_err_pct": 94.49904094023118,
+    "predicted": 2878,
+    "matched": 252,
+    "seconds_per_field": 2.6834583333333337
+   },
+   {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 50,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": null,
+    "f1": 0.0035455478493453176,
+    "precision": 0.0018038830957165688,
+    "recall": 0.10279531109107304,
+    "field_d50_abs_err_pct": 95.22821304875934,
+    "predicted": 63197,
+    "matched": 114,
+    "seconds_per_field": 4.731583333333334
+   },
+   {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 2,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": null,
+    "f1": 0.5266814019576886,
+    "precision": 0.40524781341107874,
+    "recall": 0.7520288548241659,
+    "field_d50_abs_err_pct": 18.369910333071758,
+    "predicted": 2058,
+    "matched": 834,
+    "seconds_per_field": 1.6648333333333334
+   },
+   {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 2,
+     "rolling": 50,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": null,
+    "f1": 0.0043339449011138235,
+    "precision": 0.0022022551092318533,
+    "recall": 0.13525698827772767,
+    "field_d50_abs_err_pct": 94.57516347555665,
+    "predicted": 68112,
+    "matched": 150,
+    "seconds_per_field": 1.616125
+   },
+   {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 2,
+     "rolling": 350,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": "imagej-C",
+    "f1": 0.487354953882773,
+    "precision": 0.36367673179396093,
+    "recall": 0.7385031559963932,
+    "field_d50_abs_err_pct": 35.49714055397486,
+    "predicted": 2252,
+    "matched": 819,
+    "seconds_per_field": 2.2554166666666666
+   }
+  ],
+  "emps": [
+   {
+    "parameters": {
+     "method": "Default",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": null,
+    "f1": 0.347136563876652,
+    "precision": 0.24075771463489154,
+    "recall": 0.6219415943172849,
+    "field_d50_abs_err_pct": 68.99704861703142,
+    "predicted": 6546,
+    "matched": 1576,
+    "seconds_per_field": 0.05225252525252525
+   },
+   {
+    "parameters": {
+     "method": "Default",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 0
+    },
+    "headline_pipeline": null,
+    "f1": 0.3923141186299081,
+    "precision": 0.34019124891335845,
+    "recall": 0.4632991318074191,
+    "field_d50_abs_err_pct": 49.9551368236348,
+    "predicted": 3451,
+    "matched": 1174,
+    "seconds_per_field": 0.016373737373737374
+   },
+   {
+    "parameters": {
+     "method": "Default",
+     "sigma": 0,
+     "rolling": 275,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": null,
+    "f1": 0.39266478584252373,
+    "precision": 0.2908434650455927,
+    "recall": 0.6041831097079716,
+    "field_d50_abs_err_pct": 68.22000727128056,
+    "predicted": 5264,
+    "matched": 1531,
+    "seconds_per_field": 0.0808989898989899
+   },
+   {
+    "parameters": {
+     "method": "Default",
+     "sigma": 0,
+     "rolling": 275,
+     "fill": 1,
+     "watershed": 0
+    },
+    "headline_pipeline": null,
+    "f1": 0.4032616753150482,
+    "precision": 0.3801537386443047,
+    "recall": 0.4293606945540647,
+    "field_d50_abs_err_pct": 54.92297341226697,
+    "predicted": 2862,
+    "matched": 1088,
+    "seconds_per_field": 0.04661616161616162
+   },
+   {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": "imagej-A",
+    "f1": 0.3702112423916935,
+    "precision": 0.26535500427715997,
+    "recall": 0.6120757695343331,
+    "field_d50_abs_err_pct": 67.95820555961586,
+    "predicted": 5845,
+    "matched": 1551,
+    "seconds_per_field": 0.05063636363636363
+   },
+   {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 0
+    },
+    "headline_pipeline": null,
+    "f1": 0.395122813217883,
+    "precision": 0.35776,
+    "recall": 0.44119968429360695,
+    "field_d50_abs_err_pct": 57.9032379618309,
+    "predicted": 3125,
+    "matched": 1118,
+    "seconds_per_field": 0.015080808080808082
+   },
+   {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 275,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": "imagej-B",
+    "f1": 0.39727410398788493,
+    "precision": 0.2920222634508349,
+    "recall": 0.6211523283346487,
+    "field_d50_abs_err_pct": 69.18150735663532,
+    "predicted": 5390,
+    "matched": 1574,
+    "seconds_per_field": 0.07681818181818183
+   },
+   {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 275,
+     "fill": 1,
+     "watershed": 0
+    },
+    "headline_pipeline": null,
+    "f1": 0.39624345313346576,
+    "precision": 0.3653013653013653,
+    "recall": 0.43291239147592736,
+    "field_d50_abs_err_pct": 56.02414849080273,
+    "predicted": 3003,
+    "matched": 1097,
+    "seconds_per_field": 0.05427272727272728
+   },
+   {
+    "parameters": {
+     "method": "Li",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": null,
+    "f1": 0.34805830644263935,
+    "precision": 0.24236789090345576,
+    "recall": 0.6172059984214681,
+    "field_d50_abs_err_pct": 56.23131004926854,
+    "predicted": 6453,
+    "matched": 1564,
+    "seconds_per_field": 0.0488989898989899
+   },
+   {
+    "parameters": {
+     "method": "Li",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 0
+    },
+    "headline_pipeline": null,
+    "f1": 0.38535515437826895,
+    "precision": 0.3365753020925435,
+    "recall": 0.4506708760852407,
+    "field_d50_abs_err_pct": 53.14908488293884,
+    "predicted": 3393,
+    "matched": 1142,
+    "seconds_per_field": 0.02404040404040404
+   },
+   {
+    "parameters": {
+     "method": "Li",
+     "sigma": 0,
+     "rolling": 275,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": null,
+    "f1": 0.3866215889881671,
+    "precision": 0.2785316631871955,
+    "recall": 0.6318074191002367,
+    "field_d50_abs_err_pct": 69.83989775918997,
+    "predicted": 5748,
+    "matched": 1601,
+    "seconds_per_field": 0.07696969696969697
+   },
+   {
+    "parameters": {
+     "method": "Li",
+     "sigma": 0,
+     "rolling": 275,
+     "fill": 1,
+     "watershed": 0
+    },
+    "headline_pipeline": null,
+    "f1": 0.37978900610771793,
+    "precision": 0.3576158940397351,
+    "recall": 0.4048934490923441,
+    "field_d50_abs_err_pct": 64.73218757927563,
+    "predicted": 2869,
+    "matched": 1026,
+    "seconds_per_field": 0.044949494949494954
+   },
+   {
+    "parameters": {
+     "method": "Triangle",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": null,
+    "f1": 0.46240409207161126,
+    "precision": 0.40708495947163015,
+    "recall": 0.5351223362273086,
+    "field_d50_abs_err_pct": 67.38087268612072,
+    "predicted": 3331,
+    "matched": 1356,
+    "seconds_per_field": 0.03849494949494949
+   },
+   {
+    "parameters": {
+     "method": "Triangle",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 0
+    },
+    "headline_pipeline": null,
+    "f1": 0.4114362296180478,
+    "precision": 0.47400926402470406,
+    "recall": 0.36345698500394635,
+    "field_d50_abs_err_pct": 65.52977542136468,
+    "predicted": 1943,
+    "matched": 921,
+    "seconds_per_field": 0.018363636363636363
+   },
+   {
+    "parameters": {
+     "method": "Triangle",
+     "sigma": 0,
+     "rolling": 275,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": null,
+    "f1": 0.4268774703557312,
+    "precision": 0.36630864895421145,
+    "recall": 0.5114443567482242,
+    "field_d50_abs_err_pct": 71.18496615649775,
+    "predicted": 3538,
+    "matched": 1296,
+    "seconds_per_field": 0.07061616161616162
+   },
+   {
+    "parameters": {
+     "method": "Triangle",
+     "sigma": 0,
+     "rolling": 275,
+     "fill": 1,
+     "watershed": 0
+    },
+    "headline_pipeline": null,
+    "f1": 0.3692374918068604,
+    "precision": 0.4136074400391581,
+    "recall": 0.3334648776637727,
+    "field_d50_abs_err_pct": 68.99472533957493,
+    "predicted": 2043,
+    "matched": 845,
+    "seconds_per_field": 0.052626262626262625
+   },
+   {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 50,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": null,
+    "f1": 0.3146838602329451,
+    "precision": 0.21364021462863597,
+    "recall": 0.5970797158642462,
+    "field_d50_abs_err_pct": 74.17732192088289,
+    "predicted": 7082,
+    "matched": 1513,
+    "seconds_per_field": 0.08656565656565657
+   },
+   {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 2,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": null,
+    "f1": 0.48087091757387246,
+    "precision": 0.3968172484599589,
+    "recall": 0.6101026045777427,
+    "field_d50_abs_err_pct": 47.63420934788335,
+    "predicted": 3896,
+    "matched": 1546,
+    "seconds_per_field": 0.04208080808080809
+   },
+   {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 2,
+     "rolling": 50,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": null,
+    "f1": 0.3555978131685286,
+    "precision": 0.254421768707483,
+    "recall": 0.590370955011839,
+    "field_d50_abs_err_pct": 67.49203702847926,
+    "predicted": 5880,
+    "matched": 1496,
+    "seconds_per_field": 0.08935353535353535
+   },
+   {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 2,
+     "rolling": 275,
+     "fill": 1,
+     "watershed": 1
+    },
+    "headline_pipeline": "imagej-C",
+    "f1": 0.45846691926552025,
+    "precision": 0.36344731977818856,
+    "recall": 0.6207576953433307,
+    "field_d50_abs_err_pct": 44.0244704188136,
+    "predicted": 4328,
+    "matched": 1573,
+    "seconds_per_field": 0.07857575757575758
+   }
+  ]
+ },
+ "hands_on_steps": {
+  "pipeline": "B, one field, done by hand in the ImageJ window after File > Open",
+  "menu_commands": [
+   "Analyze > Set Scale... (dialog: distance in pixels, known distance, unit; 'Global' keeps it for the session)",
+   "Process > Subtract Background... (dialog: rolling ball radius, 'Light background')",
+   "Image > Adjust > Threshold... (dialog: method, 'Dark background')",
+   "Apply in the Threshold window, or Process > Binary > Convert to Mask",
+   "Process > Binary > Fill Holes",
+   "Process > Binary > Watershed",
+   "Analyze > Analyze Particles... (dialog: size, options)",
+   "File > Save As in the Results window (file dialog)"
+  ],
+  "count": 8,
+  "with_dialog": 5,
+  "also": "Image > Type > 8-bit first when the file is RGB, as every EMPS panel and 5 of the 24 gold fields are; Analyze > Set Measurements once per session.",
+  "automation": "Plugins > Macros > Record writes these commands as a macro, and Process > Batch > Macro or a -batch call runs it over a folder, so the repetition disappears after the first field. tools/imagej_particles.ijm is such a macro.",
+  "caveat": "This is a count of menu commands taken from the ImageJ user guide. Nobody was timed; no claim about human time is made."
+ },
+ "documentation": {
+  "Image > Adjust > Threshold (user guide 28.2.4)": "https://imagej.net/ij/docs/guide/146-28.html#sub:Threshold...[T]",
+  "Process > Binary: Convert to Mask, Fill Holes, Watershed (user guide 29.8)": "https://imagej.net/ij/docs/guide/146-29.html#sub:Binary",
+  "Process > Filters > Gaussian Blur (user guide 29.11.2)": "https://imagej.net/ij/docs/guide/146-29.html#sub:Gaussian-Blur...",
+  "Process > Batch (user guide 29.12)": "https://imagej.net/ij/docs/guide/146-29.html",
+  "Process > Subtract Background (user guide 29.14)": "https://imagej.net/ij/docs/guide/146-29.html#sub:Subtract-Background...",
+  "Analyze > Analyze Particles (user guide 30.2)": "https://imagej.net/ij/docs/guide/146-30.html#sub:Analyze-Particles...",
+  "Analyze > Set Scale (user guide 30.8)": "https://imagej.net/ij/docs/guide/146-30.html#sub:Set-Scale...",
+  "Plugins > Macros > Record (user guide 31.1.4)": "https://imagej.net/ij/docs/guide/146-31.html",
+  "Particle Analysis tutorial (threshold, watershed, Analyze Particles)": "https://imagej.net/imaging/particle-analysis",
+  "Process menu reference": "https://imagej.net/ij/docs/menus/process.html",
+  "Analyze menu reference": "https://imagej.net/ij/docs/menus/analyze.html"
+ },
+ "fields": {
+  "gold": {
+   "otsu+split": [
+    {
+     "field": "L1-1-D.png",
+     "polarity": "dark",
+     "truth": 190,
+     "predicted": 176,
+     "matched": 147
+    },
+    {
+     "field": "L1-3-B.png",
+     "polarity": "dark",
+     "truth": 120,
+     "predicted": 103,
+     "matched": 83
+    },
+    {
+     "field": "L1-3-C.png",
+     "polarity": "dark",
+     "truth": 82,
+     "predicted": 77,
+     "matched": 71
+    },
+    {
+     "field": "L1-3-D.png",
+     "polarity": "dark",
+     "truth": 114,
+     "predicted": 104,
+     "matched": 95
+    },
+    {
+     "field": "L1-4-C.png",
+     "polarity": "dark",
+     "truth": 111,
+     "predicted": 84,
+     "matched": 56
+    },
+    {
+     "field": "L1-4-D.png",
+     "polarity": "dark",
+     "truth": 46,
+     "predicted": 19,
+     "matched": 12
+    },
+    {
+     "field": "L2-1-D.png",
+     "polarity": "dark",
+     "truth": 40,
+     "predicted": 24,
+     "matched": 15
+    },
+    {
+     "field": "L2-11-2-A.png",
+     "polarity": "dark",
+     "truth": 71,
+     "predicted": 47,
+     "matched": 28
+    },
+    {
+     "field": "L2-12-2-D.png",
+     "polarity": "dark",
+     "truth": 42,
+     "predicted": 43,
+     "matched": 41
+    },
+    {
+     "field": "L2-2-D.png",
+     "polarity": "dark",
+     "truth": 46,
+     "predicted": 49,
+     "matched": 42
+    },
+    {
+     "field": "L2-3-B.png",
+     "polarity": "dark",
+     "truth": 51,
+     "predicted": 59,
+     "matched": 47
+    },
+    {
+     "field": "L3-elite-3-A.png",
+     "polarity": "dark",
+     "truth": 28,
+     "predicted": 28,
+     "matched": 28
+    },
+    {
+     "field": "L3-elite-3-B.png",
+     "polarity": "dark",
+     "truth": 11,
+     "predicted": 11,
+     "matched": 11
+    },
+    {
+     "field": "L3-elite-3-C.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 7,
+     "matched": 7
+    },
+    {
+     "field": "L3-elite-3-D.png",
+     "polarity": "dark",
+     "truth": 11,
+     "predicted": 11,
+     "matched": 11
+    },
+    {
+     "field": "L3-elite-4-D.png",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 1,
+     "matched": 0
+    },
+    {
+     "field": "L3-elite-5-D.png",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 1,
+     "matched": 0
+    },
+    {
+     "field": "L3-elite-9-C.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 4,
+     "matched": 1
+    },
+    {
+     "field": "octahedra_opt_solution_1_A.png",
+     "polarity": "dark",
+     "truth": 57,
+     "predicted": 22,
+     "matched": 8
+    },
+    {
+     "field": "octahedra_opt_solution_1_B.png",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 7,
+     "matched": 3
+    },
+    {
+     "field": "octahedra_opt_solution_1_C.png",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 3,
+     "matched": 0
+    },
+    {
+     "field": "octahedra_opt_solution_1_D.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 4,
+     "matched": 3
+    },
+    {
+     "field": "octahedra_opt_solution_2_B.png",
+     "polarity": "dark",
+     "truth": 29,
+     "predicted": 28,
+     "matched": 21
+    },
+    {
+     "field": "octahedra_opt_solution_3_D.png",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 2,
+     "matched": 0
+    }
+   ],
+   "real-v2+split": [
+    {
+     "field": "L1-1-D.png",
+     "polarity": "dark",
+     "truth": 190,
+     "predicted": 202,
+     "matched": 184
+    },
+    {
+     "field": "L1-3-B.png",
+     "polarity": "dark",
+     "truth": 120,
+     "predicted": 129,
+     "matched": 111
+    },
+    {
+     "field": "L1-3-C.png",
+     "polarity": "dark",
+     "truth": 82,
+     "predicted": 87,
+     "matched": 82
+    },
+    {
+     "field": "L1-3-D.png",
+     "polarity": "dark",
+     "truth": 114,
+     "predicted": 121,
+     "matched": 105
+    },
+    {
+     "field": "L1-4-C.png",
+     "polarity": "dark",
+     "truth": 111,
+     "predicted": 129,
+     "matched": 94
+    },
+    {
+     "field": "L1-4-D.png",
+     "polarity": "dark",
+     "truth": 46,
+     "predicted": 47,
+     "matched": 32
+    },
+    {
+     "field": "L2-1-D.png",
+     "polarity": "dark",
+     "truth": 40,
+     "predicted": 41,
+     "matched": 25
+    },
+    {
+     "field": "L2-11-2-A.png",
+     "polarity": "dark",
+     "truth": 71,
+     "predicted": 78,
+     "matched": 60
+    },
+    {
+     "field": "L2-12-2-D.png",
+     "polarity": "dark",
+     "truth": 42,
+     "predicted": 44,
+     "matched": 41
+    },
+    {
+     "field": "L2-2-D.png",
+     "polarity": "dark",
+     "truth": 46,
+     "predicted": 65,
+     "matched": 40
+    },
+    {
+     "field": "L2-3-B.png",
+     "polarity": "dark",
+     "truth": 51,
+     "predicted": 79,
+     "matched": 41
+    },
+    {
+     "field": "L3-elite-3-A.png",
+     "polarity": "dark",
+     "truth": 28,
+     "predicted": 28,
+     "matched": 28
+    },
+    {
+     "field": "L3-elite-3-B.png",
+     "polarity": "dark",
+     "truth": 11,
+     "predicted": 11,
+     "matched": 11
+    },
+    {
+     "field": "L3-elite-3-C.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 7,
+     "matched": 7
+    },
+    {
+     "field": "L3-elite-3-D.png",
+     "polarity": "dark",
+     "truth": 11,
+     "predicted": 11,
+     "matched": 11
+    },
+    {
+     "field": "L3-elite-4-D.png",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 5,
+     "matched": 2
+    },
+    {
+     "field": "L3-elite-5-D.png",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 3,
+     "matched": 0
+    },
+    {
+     "field": "L3-elite-9-C.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 28,
+     "matched": 0
+    },
+    {
+     "field": "octahedra_opt_solution_1_A.png",
+     "polarity": "dark",
+     "truth": 57,
+     "predicted": 44,
+     "matched": 30
+    },
+    {
+     "field": "octahedra_opt_solution_1_B.png",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 13,
+     "matched": 9
+    },
+    {
+     "field": "octahedra_opt_solution_1_C.png",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 9,
+     "matched": 7
+    },
+    {
+     "field": "octahedra_opt_solution_1_D.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 5,
+     "matched": 4
+    },
+    {
+     "field": "octahedra_opt_solution_2_B.png",
+     "polarity": "dark",
+     "truth": 29,
+     "predicted": 42,
+     "matched": 22
+    },
+    {
+     "field": "octahedra_opt_solution_3_D.png",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 11,
+     "matched": 3
+    }
+   ],
+   "otsu-2.0": [
+    {
+     "field": "L1-1-D.png",
+     "polarity": "dark",
+     "truth": 190,
+     "predicted": 125,
+     "matched": 81
+    },
+    {
+     "field": "L1-3-B.png",
+     "polarity": "dark",
+     "truth": 120,
+     "predicted": 61,
+     "matched": 40
+    },
+    {
+     "field": "L1-3-C.png",
+     "polarity": "dark",
+     "truth": 82,
+     "predicted": 65,
+     "matched": 48
+    },
+    {
+     "field": "L1-3-D.png",
+     "polarity": "dark",
+     "truth": 114,
+     "predicted": 67,
+     "matched": 48
+    },
+    {
+     "field": "L1-4-C.png",
+     "polarity": "dark",
+     "truth": 111,
+     "predicted": 76,
+     "matched": 27
+    },
+    {
+     "field": "L1-4-D.png",
+     "polarity": "dark",
+     "truth": 46,
+     "predicted": 26,
+     "matched": 5
+    },
+    {
+     "field": "L2-1-D.png",
+     "polarity": "dark",
+     "truth": 40,
+     "predicted": 7,
+     "matched": 3
+    },
+    {
+     "field": "L2-11-2-A.png",
+     "polarity": "dark",
+     "truth": 71,
+     "predicted": 11,
+     "matched": 2
+    },
+    {
+     "field": "L2-12-2-D.png",
+     "polarity": "dark",
+     "truth": 42,
+     "predicted": 45,
+     "matched": 40
+    },
+    {
+     "field": "L2-2-D.png",
+     "polarity": "dark",
+     "truth": 46,
+     "predicted": 69,
+     "matched": 24
+    },
+    {
+     "field": "L2-3-B.png",
+     "polarity": "dark",
+     "truth": 51,
+     "predicted": 49,
+     "matched": 31
+    },
+    {
+     "field": "L3-elite-3-A.png",
+     "polarity": "dark",
+     "truth": 28,
+     "predicted": 23,
+     "matched": 22
+    },
+    {
+     "field": "L3-elite-3-B.png",
+     "polarity": "dark",
+     "truth": 11,
+     "predicted": 10,
+     "matched": 10
+    },
+    {
+     "field": "L3-elite-3-C.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 7,
+     "matched": 6
+    },
+    {
+     "field": "L3-elite-3-D.png",
+     "polarity": "dark",
+     "truth": 11,
+     "predicted": 17,
+     "matched": 11
+    },
+    {
+     "field": "L3-elite-4-D.png",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 8,
+     "matched": 0
+    },
+    {
+     "field": "L3-elite-5-D.png",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 3,
+     "matched": 0
+    },
+    {
+     "field": "L3-elite-9-C.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 15,
+     "matched": 0
+    },
+    {
+     "field": "octahedra_opt_solution_1_A.png",
+     "polarity": "dark",
+     "truth": 57,
+     "predicted": 22,
+     "matched": 3
+    },
+    {
+     "field": "octahedra_opt_solution_1_B.png",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 15,
+     "matched": 1
+    },
+    {
+     "field": "octahedra_opt_solution_1_C.png",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 2,
+     "matched": 0
+    },
+    {
+     "field": "octahedra_opt_solution_1_D.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 4,
+     "matched": 0
+    },
+    {
+     "field": "octahedra_opt_solution_2_B.png",
+     "polarity": "dark",
+     "truth": 29,
+     "predicted": 17,
+     "matched": 7
+    },
+    {
+     "field": "octahedra_opt_solution_3_D.png",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 27,
+     "matched": 0
+    }
+   ],
+   "imagej-A": [
+    {
+     "field": "L1-1-D.png",
+     "polarity": "dark",
+     "truth": 190,
+     "predicted": 237,
+     "matched": 189
+    },
+    {
+     "field": "L1-3-B.png",
+     "polarity": "dark",
+     "truth": 120,
+     "predicted": 203,
+     "matched": 86
+    },
+    {
+     "field": "L1-3-C.png",
+     "polarity": "dark",
+     "truth": 82,
+     "predicted": 162,
+     "matched": 69
+    },
+    {
+     "field": "L1-3-D.png",
+     "polarity": "dark",
+     "truth": 114,
+     "predicted": 232,
+     "matched": 86
+    },
+    {
+     "field": "L1-4-C.png",
+     "polarity": "dark",
+     "truth": 111,
+     "predicted": 345,
+     "matched": 65
+    },
+    {
+     "field": "L1-4-D.png",
+     "polarity": "dark",
+     "truth": 46,
+     "predicted": 191,
+     "matched": 9
+    },
+    {
+     "field": "L2-1-D.png",
+     "polarity": "dark",
+     "truth": 40,
+     "predicted": 93,
+     "matched": 19
+    },
+    {
+     "field": "L2-11-2-A.png",
+     "polarity": "dark",
+     "truth": 71,
+     "predicted": 84,
+     "matched": 48
+    },
+    {
+     "field": "L2-12-2-D.png",
+     "polarity": "dark",
+     "truth": 42,
+     "predicted": 48,
+     "matched": 41
+    },
+    {
+     "field": "L2-2-D.png",
+     "polarity": "dark",
+     "truth": 46,
+     "predicted": 326,
+     "matched": 13
+    },
+    {
+     "field": "L2-3-B.png",
+     "polarity": "dark",
+     "truth": 51,
+     "predicted": 142,
+     "matched": 38
+    },
+    {
+     "field": "L3-elite-3-A.png",
+     "polarity": "dark",
+     "truth": 28,
+     "predicted": 29,
+     "matched": 28
+    },
+    {
+     "field": "L3-elite-3-B.png",
+     "polarity": "dark",
+     "truth": 11,
+     "predicted": 12,
+     "matched": 11
+    },
+    {
+     "field": "L3-elite-3-C.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 10,
+     "matched": 7
+    },
+    {
+     "field": "L3-elite-3-D.png",
+     "polarity": "dark",
+     "truth": 11,
+     "predicted": 25,
+     "matched": 11
+    },
+    {
+     "field": "L3-elite-4-D.png",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 11,
+     "matched": 4
+    },
+    {
+     "field": "L3-elite-5-D.png",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 7,
+     "matched": 3
+    },
+    {
+     "field": "L3-elite-9-C.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 42,
+     "matched": 5
+    },
+    {
+     "field": "octahedra_opt_solution_1_A.png",
+     "polarity": "dark",
+     "truth": 57,
+     "predicted": 67,
+     "matched": 47
+    },
+    {
+     "field": "octahedra_opt_solution_1_B.png",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 27,
+     "matched": 9
+    },
+    {
+     "field": "octahedra_opt_solution_1_C.png",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 14,
+     "matched": 9
+    },
+    {
+     "field": "octahedra_opt_solution_1_D.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 13,
+     "matched": 5
+    },
+    {
+     "field": "octahedra_opt_solution_2_B.png",
+     "polarity": "dark",
+     "truth": 29,
+     "predicted": 47,
+     "matched": 29
+    },
+    {
+     "field": "octahedra_opt_solution_3_D.png",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 51,
+     "matched": 2
+    }
+   ],
+   "imagej-A-auto": [
+    {
+     "field": "L1-1-D.png",
+     "polarity": "dark",
+     "truth": 190,
+     "predicted": 237,
+     "matched": 189
+    },
+    {
+     "field": "L1-3-B.png",
+     "polarity": "dark",
+     "truth": 120,
+     "predicted": 203,
+     "matched": 86
+    },
+    {
+     "field": "L1-3-C.png",
+     "polarity": "dark",
+     "truth": 82,
+     "predicted": 162,
+     "matched": 69
+    },
+    {
+     "field": "L1-3-D.png",
+     "polarity": "dark",
+     "truth": 114,
+     "predicted": 232,
+     "matched": 86
+    },
+    {
+     "field": "L1-4-C.png",
+     "polarity": "bright",
+     "truth": 111,
+     "predicted": 149,
+     "matched": 0
+    },
+    {
+     "field": "L1-4-D.png",
+     "polarity": "dark",
+     "truth": 46,
+     "predicted": 191,
+     "matched": 9
+    },
+    {
+     "field": "L2-1-D.png",
+     "polarity": "bright",
+     "truth": 40,
+     "predicted": 171,
+     "matched": 0
+    },
+    {
+     "field": "L2-11-2-A.png",
+     "polarity": "bright",
+     "truth": 71,
+     "predicted": 178,
+     "matched": 0
+    },
+    {
+     "field": "L2-12-2-D.png",
+     "polarity": "bright",
+     "truth": 42,
+     "predicted": 36,
+     "matched": 0
+    },
+    {
+     "field": "L2-2-D.png",
+     "polarity": "bright",
+     "truth": 46,
+     "predicted": 299,
+     "matched": 1
+    },
+    {
+     "field": "L2-3-B.png",
+     "polarity": "bright",
+     "truth": 51,
+     "predicted": 110,
+     "matched": 0
+    },
+    {
+     "field": "L3-elite-3-A.png",
+     "polarity": "dark",
+     "truth": 28,
+     "predicted": 29,
+     "matched": 28
+    },
+    {
+     "field": "L3-elite-3-B.png",
+     "polarity": "dark",
+     "truth": 11,
+     "predicted": 12,
+     "matched": 11
+    },
+    {
+     "field": "L3-elite-3-C.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 10,
+     "matched": 7
+    },
+    {
+     "field": "L3-elite-3-D.png",
+     "polarity": "dark",
+     "truth": 11,
+     "predicted": 25,
+     "matched": 11
+    },
+    {
+     "field": "L3-elite-4-D.png",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 11,
+     "matched": 4
+    },
+    {
+     "field": "L3-elite-5-D.png",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 7,
+     "matched": 3
+    },
+    {
+     "field": "L3-elite-9-C.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 42,
+     "matched": 5
+    },
+    {
+     "field": "octahedra_opt_solution_1_A.png",
+     "polarity": "dark",
+     "truth": 57,
+     "predicted": 67,
+     "matched": 47
+    },
+    {
+     "field": "octahedra_opt_solution_1_B.png",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 27,
+     "matched": 9
+    },
+    {
+     "field": "octahedra_opt_solution_1_C.png",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 14,
+     "matched": 9
+    },
+    {
+     "field": "octahedra_opt_solution_1_D.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 13,
+     "matched": 5
+    },
+    {
+     "field": "octahedra_opt_solution_2_B.png",
+     "polarity": "bright",
+     "truth": 29,
+     "predicted": 125,
+     "matched": 1
+    },
+    {
+     "field": "octahedra_opt_solution_3_D.png",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 51,
+     "matched": 2
+    }
+   ],
+   "imagej-B": [
+    {
+     "field": "L1-1-D.png",
+     "polarity": "dark",
+     "truth": 190,
+     "predicted": 243,
+     "matched": 186
+    },
+    {
+     "field": "L1-3-B.png",
+     "polarity": "dark",
+     "truth": 120,
+     "predicted": 200,
+     "matched": 87
+    },
+    {
+     "field": "L1-3-C.png",
+     "polarity": "dark",
+     "truth": 82,
+     "predicted": 197,
+     "matched": 67
+    },
+    {
+     "field": "L1-3-D.png",
+     "polarity": "dark",
+     "truth": 114,
+     "predicted": 254,
+     "matched": 81
+    },
+    {
+     "field": "L1-4-C.png",
+     "polarity": "dark",
+     "truth": 111,
+     "predicted": 376,
+     "matched": 58
+    },
+    {
+     "field": "L1-4-D.png",
+     "polarity": "dark",
+     "truth": 46,
+     "predicted": 207,
+     "matched": 8
+    },
+    {
+     "field": "L2-1-D.png",
+     "polarity": "dark",
+     "truth": 40,
+     "predicted": 110,
+     "matched": 9
+    },
+    {
+     "field": "L2-11-2-A.png",
+     "polarity": "dark",
+     "truth": 71,
+     "predicted": 86,
+     "matched": 57
+    },
+    {
+     "field": "L2-12-2-D.png",
+     "polarity": "dark",
+     "truth": 42,
+     "predicted": 54,
+     "matched": 40
+    },
+    {
+     "field": "L2-2-D.png",
+     "polarity": "dark",
+     "truth": 46,
+     "predicted": 331,
+     "matched": 3
+    },
+    {
+     "field": "L2-3-B.png",
+     "polarity": "dark",
+     "truth": 51,
+     "predicted": 141,
+     "matched": 39
+    },
+    {
+     "field": "L3-elite-3-A.png",
+     "polarity": "dark",
+     "truth": 28,
+     "predicted": 32,
+     "matched": 27
+    },
+    {
+     "field": "L3-elite-3-B.png",
+     "polarity": "dark",
+     "truth": 11,
+     "predicted": 12,
+     "matched": 11
+    },
+    {
+     "field": "L3-elite-3-C.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 8,
+     "matched": 7
+    },
+    {
+     "field": "L3-elite-3-D.png",
+     "polarity": "dark",
+     "truth": 11,
+     "predicted": 64,
+     "matched": 11
+    },
+    {
+     "field": "L3-elite-4-D.png",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 48,
+     "matched": 3
+    },
+    {
+     "field": "L3-elite-5-D.png",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 53,
+     "matched": 1
+    },
+    {
+     "field": "L3-elite-9-C.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 41,
+     "matched": 4
+    },
+    {
+     "field": "octahedra_opt_solution_1_A.png",
+     "polarity": "dark",
+     "truth": 57,
+     "predicted": 68,
+     "matched": 48
+    },
+    {
+     "field": "octahedra_opt_solution_1_B.png",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 35,
+     "matched": 11
+    },
+    {
+     "field": "octahedra_opt_solution_1_C.png",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 15,
+     "matched": 9
+    },
+    {
+     "field": "octahedra_opt_solution_1_D.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 16,
+     "matched": 7
+    },
+    {
+     "field": "octahedra_opt_solution_2_B.png",
+     "polarity": "dark",
+     "truth": 29,
+     "predicted": 46,
+     "matched": 26
+    },
+    {
+     "field": "octahedra_opt_solution_3_D.png",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 62,
+     "matched": 5
+    }
+   ],
+   "imagej-B-auto": [
+    {
+     "field": "L1-1-D.png",
+     "polarity": "dark",
+     "truth": 190,
+     "predicted": 243,
+     "matched": 186
+    },
+    {
+     "field": "L1-3-B.png",
+     "polarity": "dark",
+     "truth": 120,
+     "predicted": 200,
+     "matched": 87
+    },
+    {
+     "field": "L1-3-C.png",
+     "polarity": "dark",
+     "truth": 82,
+     "predicted": 197,
+     "matched": 67
+    },
+    {
+     "field": "L1-3-D.png",
+     "polarity": "dark",
+     "truth": 114,
+     "predicted": 254,
+     "matched": 81
+    },
+    {
+     "field": "L1-4-C.png",
+     "polarity": "bright",
+     "truth": 111,
+     "predicted": 150,
+     "matched": 0
+    },
+    {
+     "field": "L1-4-D.png",
+     "polarity": "dark",
+     "truth": 46,
+     "predicted": 207,
+     "matched": 8
+    },
+    {
+     "field": "L2-1-D.png",
+     "polarity": "bright",
+     "truth": 40,
+     "predicted": 176,
+     "matched": 0
+    },
+    {
+     "field": "L2-11-2-A.png",
+     "polarity": "bright",
+     "truth": 71,
+     "predicted": 179,
+     "matched": 0
+    },
+    {
+     "field": "L2-12-2-D.png",
+     "polarity": "bright",
+     "truth": 42,
+     "predicted": 31,
+     "matched": 0
+    },
+    {
+     "field": "L2-2-D.png",
+     "polarity": "bright",
+     "truth": 46,
+     "predicted": 249,
+     "matched": 0
+    },
+    {
+     "field": "L2-3-B.png",
+     "polarity": "bright",
+     "truth": 51,
+     "predicted": 102,
+     "matched": 0
+    },
+    {
+     "field": "L3-elite-3-A.png",
+     "polarity": "dark",
+     "truth": 28,
+     "predicted": 32,
+     "matched": 27
+    },
+    {
+     "field": "L3-elite-3-B.png",
+     "polarity": "dark",
+     "truth": 11,
+     "predicted": 12,
+     "matched": 11
+    },
+    {
+     "field": "L3-elite-3-C.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 8,
+     "matched": 7
+    },
+    {
+     "field": "L3-elite-3-D.png",
+     "polarity": "dark",
+     "truth": 11,
+     "predicted": 64,
+     "matched": 11
+    },
+    {
+     "field": "L3-elite-4-D.png",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 48,
+     "matched": 3
+    },
+    {
+     "field": "L3-elite-5-D.png",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 53,
+     "matched": 1
+    },
+    {
+     "field": "L3-elite-9-C.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 41,
+     "matched": 4
+    },
+    {
+     "field": "octahedra_opt_solution_1_A.png",
+     "polarity": "dark",
+     "truth": 57,
+     "predicted": 68,
+     "matched": 48
+    },
+    {
+     "field": "octahedra_opt_solution_1_B.png",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 35,
+     "matched": 11
+    },
+    {
+     "field": "octahedra_opt_solution_1_C.png",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 15,
+     "matched": 9
+    },
+    {
+     "field": "octahedra_opt_solution_1_D.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 16,
+     "matched": 7
+    },
+    {
+     "field": "octahedra_opt_solution_2_B.png",
+     "polarity": "bright",
+     "truth": 29,
+     "predicted": 131,
+     "matched": 1
+    },
+    {
+     "field": "octahedra_opt_solution_3_D.png",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 62,
+     "matched": 5
+    }
+   ],
+   "imagej-C": [
+    {
+     "field": "L1-1-D.png",
+     "polarity": "dark",
+     "truth": 190,
+     "predicted": 231,
+     "matched": 188
+    },
+    {
+     "field": "L1-3-B.png",
+     "polarity": "dark",
+     "truth": 120,
+     "predicted": 185,
+     "matched": 85
+    },
+    {
+     "field": "L1-3-C.png",
+     "polarity": "dark",
+     "truth": 82,
+     "predicted": 155,
+     "matched": 63
+    },
+    {
+     "field": "L1-3-D.png",
+     "polarity": "dark",
+     "truth": 114,
+     "predicted": 199,
+     "matched": 85
+    },
+    {
+     "field": "L1-4-C.png",
+     "polarity": "dark",
+     "truth": 111,
+     "predicted": 278,
+     "matched": 64
+    },
+    {
+     "field": "L1-4-D.png",
+     "polarity": "dark",
+     "truth": 46,
+     "predicted": 162,
+     "matched": 9
+    },
+    {
+     "field": "L2-1-D.png",
+     "polarity": "dark",
+     "truth": 40,
+     "predicted": 126,
+     "matched": 16
+    },
+    {
+     "field": "L2-11-2-A.png",
+     "polarity": "dark",
+     "truth": 71,
+     "predicted": 86,
+     "matched": 56
+    },
+    {
+     "field": "L2-12-2-D.png",
+     "polarity": "dark",
+     "truth": 42,
+     "predicted": 50,
+     "matched": 40
+    },
+    {
+     "field": "L2-2-D.png",
+     "polarity": "dark",
+     "truth": 46,
+     "predicted": 256,
+     "matched": 10
+    },
+    {
+     "field": "L2-3-B.png",
+     "polarity": "dark",
+     "truth": 51,
+     "predicted": 136,
+     "matched": 36
+    },
+    {
+     "field": "L3-elite-3-A.png",
+     "polarity": "dark",
+     "truth": 28,
+     "predicted": 30,
+     "matched": 27
+    },
+    {
+     "field": "L3-elite-3-B.png",
+     "polarity": "dark",
+     "truth": 11,
+     "predicted": 11,
+     "matched": 11
+    },
+    {
+     "field": "L3-elite-3-C.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 7,
+     "matched": 7
+    },
+    {
+     "field": "L3-elite-3-D.png",
+     "polarity": "dark",
+     "truth": 11,
+     "predicted": 35,
+     "matched": 11
+    },
+    {
+     "field": "L3-elite-4-D.png",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 26,
+     "matched": 3
+    },
+    {
+     "field": "L3-elite-5-D.png",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 36,
+     "matched": 1
+    },
+    {
+     "field": "L3-elite-9-C.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 34,
+     "matched": 4
+    },
+    {
+     "field": "octahedra_opt_solution_1_A.png",
+     "polarity": "dark",
+     "truth": 57,
+     "predicted": 65,
+     "matched": 47
+    },
+    {
+     "field": "octahedra_opt_solution_1_B.png",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 28,
+     "matched": 10
+    },
+    {
+     "field": "octahedra_opt_solution_1_C.png",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 14,
+     "matched": 9
+    },
+    {
+     "field": "octahedra_opt_solution_1_D.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 12,
+     "matched": 5
+    },
+    {
+     "field": "octahedra_opt_solution_2_B.png",
+     "polarity": "dark",
+     "truth": 29,
+     "predicted": 45,
+     "matched": 26
+    },
+    {
+     "field": "octahedra_opt_solution_3_D.png",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 45,
+     "matched": 6
+    }
+   ],
+   "imagej-C-auto": [
+    {
+     "field": "L1-1-D.png",
+     "polarity": "dark",
+     "truth": 190,
+     "predicted": 231,
+     "matched": 188
+    },
+    {
+     "field": "L1-3-B.png",
+     "polarity": "dark",
+     "truth": 120,
+     "predicted": 185,
+     "matched": 85
+    },
+    {
+     "field": "L1-3-C.png",
+     "polarity": "dark",
+     "truth": 82,
+     "predicted": 155,
+     "matched": 63
+    },
+    {
+     "field": "L1-3-D.png",
+     "polarity": "dark",
+     "truth": 114,
+     "predicted": 199,
+     "matched": 85
+    },
+    {
+     "field": "L1-4-C.png",
+     "polarity": "bright",
+     "truth": 111,
+     "predicted": 101,
+     "matched": 0
+    },
+    {
+     "field": "L1-4-D.png",
+     "polarity": "dark",
+     "truth": 46,
+     "predicted": 162,
+     "matched": 9
+    },
+    {
+     "field": "L2-1-D.png",
+     "polarity": "bright",
+     "truth": 40,
+     "predicted": 132,
+     "matched": 0
+    },
+    {
+     "field": "L2-11-2-A.png",
+     "polarity": "bright",
+     "truth": 71,
+     "predicted": 166,
+     "matched": 0
+    },
+    {
+     "field": "L2-12-2-D.png",
+     "polarity": "bright",
+     "truth": 42,
+     "predicted": 32,
+     "matched": 0
+    },
+    {
+     "field": "L2-2-D.png",
+     "polarity": "bright",
+     "truth": 46,
+     "predicted": 166,
+     "matched": 0
+    },
+    {
+     "field": "L2-3-B.png",
+     "polarity": "bright",
+     "truth": 51,
+     "predicted": 80,
+     "matched": 0
+    },
+    {
+     "field": "L3-elite-3-A.png",
+     "polarity": "dark",
+     "truth": 28,
+     "predicted": 30,
+     "matched": 27
+    },
+    {
+     "field": "L3-elite-3-B.png",
+     "polarity": "dark",
+     "truth": 11,
+     "predicted": 11,
+     "matched": 11
+    },
+    {
+     "field": "L3-elite-3-C.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 7,
+     "matched": 7
+    },
+    {
+     "field": "L3-elite-3-D.png",
+     "polarity": "dark",
+     "truth": 11,
+     "predicted": 35,
+     "matched": 11
+    },
+    {
+     "field": "L3-elite-4-D.png",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 26,
+     "matched": 3
+    },
+    {
+     "field": "L3-elite-5-D.png",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 36,
+     "matched": 1
+    },
+    {
+     "field": "L3-elite-9-C.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 34,
+     "matched": 4
+    },
+    {
+     "field": "octahedra_opt_solution_1_A.png",
+     "polarity": "dark",
+     "truth": 57,
+     "predicted": 65,
+     "matched": 47
+    },
+    {
+     "field": "octahedra_opt_solution_1_B.png",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 28,
+     "matched": 10
+    },
+    {
+     "field": "octahedra_opt_solution_1_C.png",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 14,
+     "matched": 9
+    },
+    {
+     "field": "octahedra_opt_solution_1_D.png",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 12,
+     "matched": 5
+    },
+    {
+     "field": "octahedra_opt_solution_2_B.png",
+     "polarity": "bright",
+     "truth": 29,
+     "predicted": 107,
+     "matched": 1
+    },
+    {
+     "field": "octahedra_opt_solution_3_D.png",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 45,
+     "matched": 6
+    }
+   ]
+  },
+  "emps": {
+   "otsu+split": [
+    {
+     "field": "ddffc403e3",
+     "polarity": "bright",
+     "truth": 35,
+     "predicted": 42,
+     "matched": 4
+    },
+    {
+     "field": "4d951b622f",
+     "polarity": "dark",
+     "truth": 5,
+     "predicted": 9,
+     "matched": 4
+    },
+    {
+     "field": "0384c4e782",
+     "polarity": "dark",
+     "truth": 5,
+     "predicted": 39,
+     "matched": 0
+    },
+    {
+     "field": "9246d32fe0",
+     "polarity": "dark",
+     "truth": 48,
+     "predicted": 110,
+     "matched": 29
+    },
+    {
+     "field": "22d5aab090",
+     "polarity": "dark",
+     "truth": 60,
+     "predicted": 132,
+     "matched": 32
+    },
+    {
+     "field": "c61a50a061",
+     "polarity": "bright",
+     "truth": 125,
+     "predicted": 121,
+     "matched": 99
+    },
+    {
+     "field": "60c63e2383",
+     "polarity": "dark",
+     "truth": 159,
+     "predicted": 1,
+     "matched": 0
+    },
+    {
+     "field": "f77a745ba2",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 1,
+     "matched": 1
+    },
+    {
+     "field": "4e13b5c5f8",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 9,
+     "matched": 7
+    },
+    {
+     "field": "5a25d179cc",
+     "polarity": "bright",
+     "truth": 4,
+     "predicted": 5,
+     "matched": 4
+    },
+    {
+     "field": "ffae2f363e",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 1,
+     "matched": 1
+    },
+    {
+     "field": "e2d9d3d783",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 1,
+     "matched": 0
+    },
+    {
+     "field": "40afb05b44",
+     "polarity": "bright",
+     "truth": 72,
+     "predicted": 15,
+     "matched": 7
+    },
+    {
+     "field": "516b2f0aa8",
+     "polarity": "dark",
+     "truth": 18,
+     "predicted": 14,
+     "matched": 13
+    },
+    {
+     "field": "c0fcfec15c",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 3,
+     "matched": 1
+    },
+    {
+     "field": "a880175367",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 13,
+     "matched": 8
+    },
+    {
+     "field": "e7187b91bf",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 1,
+     "matched": 1
+    },
+    {
+     "field": "257e44104b",
+     "polarity": "dark",
+     "truth": 20,
+     "predicted": 26,
+     "matched": 20
+    },
+    {
+     "field": "2d6f268052",
+     "polarity": "dark",
+     "truth": 14,
+     "predicted": 17,
+     "matched": 7
+    },
+    {
+     "field": "f28b702df5",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 9,
+     "matched": 6
+    },
+    {
+     "field": "8f9db31734",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 2,
+     "matched": 2
+    },
+    {
+     "field": "b78bdee5d3",
+     "polarity": "bright",
+     "truth": 6,
+     "predicted": 2,
+     "matched": 0
+    },
+    {
+     "field": "a2883fc6eb",
+     "polarity": "dark",
+     "truth": 65,
+     "predicted": 67,
+     "matched": 63
+    },
+    {
+     "field": "bc1fe886af",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 3,
+     "matched": 1
+    },
+    {
+     "field": "728f55aed4",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 4,
+     "matched": 0
+    },
+    {
+     "field": "99eb4bad25",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 4,
+     "matched": 2
+    },
+    {
+     "field": "39b3a6db5e",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 3,
+     "matched": 1
+    },
+    {
+     "field": "cc87926397",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 24,
+     "matched": 16
+    },
+    {
+     "field": "dbbbce5020",
+     "polarity": "dark",
+     "truth": 16,
+     "predicted": 19,
+     "matched": 16
+    },
+    {
+     "field": "c1cccb3332",
+     "polarity": "dark",
+     "truth": 15,
+     "predicted": 14,
+     "matched": 12
+    },
+    {
+     "field": "cf703078f2",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 12,
+     "matched": 7
+    },
+    {
+     "field": "f98c5fb82a",
+     "polarity": "dark",
+     "truth": 45,
+     "predicted": 49,
+     "matched": 45
+    },
+    {
+     "field": "cecb19b837",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 4,
+     "matched": 1
+    },
+    {
+     "field": "90615b870a",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 4,
+     "matched": 1
+    },
+    {
+     "field": "17f1cecc7a",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 4,
+     "matched": 1
+    },
+    {
+     "field": "d5e8abb61d",
+     "polarity": "dark",
+     "truth": 69,
+     "predicted": 26,
+     "matched": 17
+    },
+    {
+     "field": "83afcabd95",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 5,
+     "matched": 4
+    },
+    {
+     "field": "b1fc590830",
+     "polarity": "bright",
+     "truth": 2,
+     "predicted": 1,
+     "matched": 0
+    },
+    {
+     "field": "e59a1a493e",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 2,
+     "matched": 0
+    },
+    {
+     "field": "b9deddff33",
+     "polarity": "dark",
+     "truth": 30,
+     "predicted": 20,
+     "matched": 16
+    },
+    {
+     "field": "3f97a9e821",
+     "polarity": "dark",
+     "truth": 65,
+     "predicted": 48,
+     "matched": 37
+    },
+    {
+     "field": "fc2851e6d3",
+     "polarity": "dark",
+     "truth": 29,
+     "predicted": 28,
+     "matched": 22
+    },
+    {
+     "field": "132788669c",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 14,
+     "matched": 12
+    },
+    {
+     "field": "5f42a8d4a9",
+     "polarity": "dark",
+     "truth": 73,
+     "predicted": 54,
+     "matched": 49
+    },
+    {
+     "field": "04dbda93f9",
+     "polarity": "dark",
+     "truth": 32,
+     "predicted": 1,
+     "matched": 0
+    },
+    {
+     "field": "2fb8fe344c",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 1,
+     "matched": 1
+    },
+    {
+     "field": "8bf3782470",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 10,
+     "matched": 8
+    },
+    {
+     "field": "fff35f80e1",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 24,
+     "matched": 1
+    },
+    {
+     "field": "a1e18db01a",
+     "polarity": "bright",
+     "truth": 8,
+     "predicted": 10,
+     "matched": 2
+    },
+    {
+     "field": "d28fb3e471",
+     "polarity": "bright",
+     "truth": 13,
+     "predicted": 15,
+     "matched": 12
+    },
+    {
+     "field": "923cab32ee",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 4,
+     "matched": 4
+    },
+    {
+     "field": "986f86c3b5",
+     "polarity": "dark",
+     "truth": 10,
+     "predicted": 11,
+     "matched": 10
+    },
+    {
+     "field": "d54e727066",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 3,
+     "matched": 3
+    },
+    {
+     "field": "7c5501d292",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 9,
+     "matched": 9
+    },
+    {
+     "field": "cb13cb5f85",
+     "polarity": "dark",
+     "truth": 2,
+     "predicted": 2,
+     "matched": 2
+    },
+    {
+     "field": "5a65f9eba2",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 1,
+     "matched": 0
+    },
+    {
+     "field": "87429394b0",
+     "polarity": "bright",
+     "truth": 8,
+     "predicted": 10,
+     "matched": 8
+    },
+    {
+     "field": "c294fece54",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 3,
+     "matched": 3
+    },
+    {
+     "field": "8136144eaf",
+     "polarity": "dark",
+     "truth": 10,
+     "predicted": 10,
+     "matched": 10
+    },
+    {
+     "field": "724248a877",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 3,
+     "matched": 3
+    },
+    {
+     "field": "345fb7ab68",
+     "polarity": "bright",
+     "truth": 5,
+     "predicted": 27,
+     "matched": 5
+    },
+    {
+     "field": "4bafa92eec",
+     "polarity": "dark",
+     "truth": 12,
+     "predicted": 22,
+     "matched": 3
+    },
+    {
+     "field": "b2f6f1bbf9",
+     "polarity": "dark",
+     "truth": 12,
+     "predicted": 5,
+     "matched": 5
+    },
+    {
+     "field": "f29baed81b",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 9,
+     "matched": 0
+    },
+    {
+     "field": "a562af31ea",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 18,
+     "matched": 0
+    },
+    {
+     "field": "3d103080e6",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 35,
+     "matched": 5
+    },
+    {
+     "field": "627acee9c4",
+     "polarity": "dark",
+     "truth": 53,
+     "predicted": 56,
+     "matched": 48
+    },
+    {
+     "field": "e8e39c913a",
+     "polarity": "dark",
+     "truth": 32,
+     "predicted": 34,
+     "matched": 31
+    },
+    {
+     "field": "34f4fb273d",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 2,
+     "matched": 0
+    },
+    {
+     "field": "2181ebb330",
+     "polarity": "bright",
+     "truth": 6,
+     "predicted": 9,
+     "matched": 5
+    },
+    {
+     "field": "bcab6454cf",
+     "polarity": "bright",
+     "truth": 20,
+     "predicted": 1,
+     "matched": 0
+    },
+    {
+     "field": "98a18b7db9",
+     "polarity": "dark",
+     "truth": 41,
+     "predicted": 1,
+     "matched": 0
+    },
+    {
+     "field": "8dffc01cc2",
+     "polarity": "bright",
+     "truth": 66,
+     "predicted": 58,
+     "matched": 18
+    },
+    {
+     "field": "c0ba8a65a5",
+     "polarity": "bright",
+     "truth": 5,
+     "predicted": 9,
+     "matched": 0
+    },
+    {
+     "field": "d83980d44e",
+     "polarity": "dark",
+     "truth": 80,
+     "predicted": 89,
+     "matched": 52
+    },
+    {
+     "field": "53025d5189",
+     "polarity": "dark",
+     "truth": 31,
+     "predicted": 37,
+     "matched": 31
+    },
+    {
+     "field": "391ef00939",
+     "polarity": "dark",
+     "truth": 43,
+     "predicted": 18,
+     "matched": 10
+    },
+    {
+     "field": "31121ca5cf",
+     "polarity": "dark",
+     "truth": 68,
+     "predicted": 30,
+     "matched": 16
+    },
+    {
+     "field": "3b18ef9b73",
+     "polarity": "bright",
+     "truth": 28,
+     "predicted": 13,
+     "matched": 10
+    },
+    {
+     "field": "208b16bbb7",
+     "polarity": "bright",
+     "truth": 16,
+     "predicted": 13,
+     "matched": 5
+    },
+    {
+     "field": "2387be5eaf",
+     "polarity": "bright",
+     "truth": 2,
+     "predicted": 185,
+     "matched": 2
+    },
+    {
+     "field": "39b0dc1f52",
+     "polarity": "bright",
+     "truth": 55,
+     "predicted": 36,
+     "matched": 8
+    },
+    {
+     "field": "b5ba9813a4",
+     "polarity": "dark",
+     "truth": 20,
+     "predicted": 25,
+     "matched": 16
+    },
+    {
+     "field": "294049f7a8",
+     "polarity": "bright",
+     "truth": 63,
+     "predicted": 71,
+     "matched": 58
+    },
+    {
+     "field": "8c22d1acd5",
+     "polarity": "bright",
+     "truth": 10,
+     "predicted": 1,
+     "matched": 0
+    },
+    {
+     "field": "e493a405ad",
+     "polarity": "dark",
+     "truth": 169,
+     "predicted": 101,
+     "matched": 93
+    },
+    {
+     "field": "3d1937b05c",
+     "polarity": "bright",
+     "truth": 43,
+     "predicted": 50,
+     "matched": 37
+    },
+    {
+     "field": "e49ed62b0b",
+     "polarity": "bright",
+     "truth": 37,
+     "predicted": 36,
+     "matched": 36
+    },
+    {
+     "field": "6fe6ed78ab",
+     "polarity": "bright",
+     "truth": 7,
+     "predicted": 17,
+     "matched": 2
+    },
+    {
+     "field": "70345dfad1",
+     "polarity": "bright",
+     "truth": 45,
+     "predicted": 65,
+     "matched": 20
+    },
+    {
+     "field": "f24b8804c9",
+     "polarity": "dark",
+     "truth": 25,
+     "predicted": 26,
+     "matched": 14
+    },
+    {
+     "field": "b95828224e",
+     "polarity": "bright",
+     "truth": 22,
+     "predicted": 12,
+     "matched": 12
+    },
+    {
+     "field": "f7fa7d1729",
+     "polarity": "dark",
+     "truth": 16,
+     "predicted": 24,
+     "matched": 12
+    },
+    {
+     "field": "2cd773d930",
+     "polarity": "dark",
+     "truth": 87,
+     "predicted": 1,
+     "matched": 0
+    },
+    {
+     "field": "96c772f28b",
+     "polarity": "bright",
+     "truth": 25,
+     "predicted": 8,
+     "matched": 3
+    },
+    {
+     "field": "84a6330bdb",
+     "polarity": "bright",
+     "truth": 62,
+     "predicted": 65,
+     "matched": 58
+    },
+    {
+     "field": "a8e3f32537",
+     "polarity": "bright",
+     "truth": 54,
+     "predicted": 59,
+     "matched": 6
+    },
+    {
+     "field": "ae843e9fc0",
+     "polarity": "bright",
+     "truth": 27,
+     "predicted": 17,
+     "matched": 10
+    },
+    {
+     "field": "c363833ad2",
+     "polarity": "bright",
+     "truth": 30,
+     "predicted": 35,
+     "matched": 21
+    }
+   ],
+   "real-v2+split": [
+    {
+     "field": "ddffc403e3",
+     "polarity": "bright",
+     "truth": 35,
+     "predicted": 164,
+     "matched": 1
+    },
+    {
+     "field": "4d951b622f",
+     "polarity": "dark",
+     "truth": 5,
+     "predicted": 411,
+     "matched": 0
+    },
+    {
+     "field": "0384c4e782",
+     "polarity": "dark",
+     "truth": 5,
+     "predicted": 480,
+     "matched": 0
+    },
+    {
+     "field": "9246d32fe0",
+     "polarity": "dark",
+     "truth": 48,
+     "predicted": 824,
+     "matched": 2
+    },
+    {
+     "field": "22d5aab090",
+     "polarity": "dark",
+     "truth": 60,
+     "predicted": 833,
+     "matched": 1
+    },
+    {
+     "field": "c61a50a061",
+     "polarity": "bright",
+     "truth": 125,
+     "predicted": 210,
+     "matched": 9
+    },
+    {
+     "field": "60c63e2383",
+     "polarity": "dark",
+     "truth": 159,
+     "predicted": 2,
+     "matched": 0
+    },
+    {
+     "field": "f77a745ba2",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 3,
+     "matched": 1
+    },
+    {
+     "field": "4e13b5c5f8",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 7,
+     "matched": 7
+    },
+    {
+     "field": "5a25d179cc",
+     "polarity": "bright",
+     "truth": 4,
+     "predicted": 4,
+     "matched": 4
+    },
+    {
+     "field": "ffae2f363e",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 1,
+     "matched": 1
+    },
+    {
+     "field": "e2d9d3d783",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 3,
+     "matched": 0
+    },
+    {
+     "field": "40afb05b44",
+     "polarity": "bright",
+     "truth": 72,
+     "predicted": 35,
+     "matched": 12
+    },
+    {
+     "field": "516b2f0aa8",
+     "polarity": "dark",
+     "truth": 18,
+     "predicted": 15,
+     "matched": 14
+    },
+    {
+     "field": "c0fcfec15c",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 4,
+     "matched": 4
+    },
+    {
+     "field": "a880175367",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 12,
+     "matched": 8
+    },
+    {
+     "field": "e7187b91bf",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 3,
+     "matched": 1
+    },
+    {
+     "field": "257e44104b",
+     "polarity": "dark",
+     "truth": 20,
+     "predicted": 25,
+     "matched": 19
+    },
+    {
+     "field": "2d6f268052",
+     "polarity": "dark",
+     "truth": 14,
+     "predicted": 18,
+     "matched": 10
+    },
+    {
+     "field": "f28b702df5",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 6,
+     "matched": 6
+    },
+    {
+     "field": "8f9db31734",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 3,
+     "matched": 2
+    },
+    {
+     "field": "b78bdee5d3",
+     "polarity": "bright",
+     "truth": 6,
+     "predicted": 6,
+     "matched": 0
+    },
+    {
+     "field": "a2883fc6eb",
+     "polarity": "dark",
+     "truth": 65,
+     "predicted": 61,
+     "matched": 58
+    },
+    {
+     "field": "bc1fe886af",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 29,
+     "matched": 0
+    },
+    {
+     "field": "728f55aed4",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 36,
+     "matched": 0
+    },
+    {
+     "field": "99eb4bad25",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 9,
+     "matched": 1
+    },
+    {
+     "field": "39b3a6db5e",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 4,
+     "matched": 1
+    },
+    {
+     "field": "cc87926397",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 16,
+     "matched": 16
+    },
+    {
+     "field": "dbbbce5020",
+     "polarity": "dark",
+     "truth": 16,
+     "predicted": 16,
+     "matched": 16
+    },
+    {
+     "field": "c1cccb3332",
+     "polarity": "dark",
+     "truth": 15,
+     "predicted": 12,
+     "matched": 12
+    },
+    {
+     "field": "cf703078f2",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 12,
+     "matched": 6
+    },
+    {
+     "field": "f98c5fb82a",
+     "polarity": "dark",
+     "truth": 45,
+     "predicted": 45,
+     "matched": 45
+    },
+    {
+     "field": "cecb19b837",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 6,
+     "matched": 1
+    },
+    {
+     "field": "90615b870a",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 5,
+     "matched": 1
+    },
+    {
+     "field": "17f1cecc7a",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 6,
+     "matched": 1
+    },
+    {
+     "field": "d5e8abb61d",
+     "polarity": "dark",
+     "truth": 69,
+     "predicted": 63,
+     "matched": 61
+    },
+    {
+     "field": "83afcabd95",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 5,
+     "matched": 4
+    },
+    {
+     "field": "b1fc590830",
+     "polarity": "bright",
+     "truth": 2,
+     "predicted": 3,
+     "matched": 1
+    },
+    {
+     "field": "e59a1a493e",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 2,
+     "matched": 0
+    },
+    {
+     "field": "b9deddff33",
+     "polarity": "dark",
+     "truth": 30,
+     "predicted": 30,
+     "matched": 29
+    },
+    {
+     "field": "3f97a9e821",
+     "polarity": "dark",
+     "truth": 65,
+     "predicted": 79,
+     "matched": 52
+    },
+    {
+     "field": "fc2851e6d3",
+     "polarity": "dark",
+     "truth": 29,
+     "predicted": 33,
+     "matched": 27
+    },
+    {
+     "field": "132788669c",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 16,
+     "matched": 16
+    },
+    {
+     "field": "5f42a8d4a9",
+     "polarity": "dark",
+     "truth": 73,
+     "predicted": 83,
+     "matched": 61
+    },
+    {
+     "field": "04dbda93f9",
+     "polarity": "dark",
+     "truth": 32,
+     "predicted": 48,
+     "matched": 31
+    },
+    {
+     "field": "2fb8fe344c",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 1,
+     "matched": 1
+    },
+    {
+     "field": "8bf3782470",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 9,
+     "matched": 8
+    },
+    {
+     "field": "fff35f80e1",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 126,
+     "matched": 0
+    },
+    {
+     "field": "a1e18db01a",
+     "polarity": "bright",
+     "truth": 8,
+     "predicted": 37,
+     "matched": 5
+    },
+    {
+     "field": "d28fb3e471",
+     "polarity": "bright",
+     "truth": 13,
+     "predicted": 24,
+     "matched": 13
+    },
+    {
+     "field": "923cab32ee",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 4,
+     "matched": 4
+    },
+    {
+     "field": "986f86c3b5",
+     "polarity": "dark",
+     "truth": 10,
+     "predicted": 11,
+     "matched": 10
+    },
+    {
+     "field": "d54e727066",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 4,
+     "matched": 4
+    },
+    {
+     "field": "7c5501d292",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 9,
+     "matched": 9
+    },
+    {
+     "field": "cb13cb5f85",
+     "polarity": "dark",
+     "truth": 2,
+     "predicted": 2,
+     "matched": 2
+    },
+    {
+     "field": "5a65f9eba2",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 2,
+     "matched": 1
+    },
+    {
+     "field": "87429394b0",
+     "polarity": "bright",
+     "truth": 8,
+     "predicted": 8,
+     "matched": 7
+    },
+    {
+     "field": "c294fece54",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 3,
+     "matched": 3
+    },
+    {
+     "field": "8136144eaf",
+     "polarity": "dark",
+     "truth": 10,
+     "predicted": 10,
+     "matched": 10
+    },
+    {
+     "field": "724248a877",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 4,
+     "matched": 4
+    },
+    {
+     "field": "345fb7ab68",
+     "polarity": "bright",
+     "truth": 5,
+     "predicted": 38,
+     "matched": 0
+    },
+    {
+     "field": "4bafa92eec",
+     "polarity": "dark",
+     "truth": 12,
+     "predicted": 21,
+     "matched": 3
+    },
+    {
+     "field": "b2f6f1bbf9",
+     "polarity": "dark",
+     "truth": 12,
+     "predicted": 12,
+     "matched": 6
+    },
+    {
+     "field": "f29baed81b",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 25,
+     "matched": 0
+    },
+    {
+     "field": "a562af31ea",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 41,
+     "matched": 0
+    },
+    {
+     "field": "3d103080e6",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 101,
+     "matched": 1
+    },
+    {
+     "field": "627acee9c4",
+     "polarity": "dark",
+     "truth": 53,
+     "predicted": 59,
+     "matched": 51
+    },
+    {
+     "field": "e8e39c913a",
+     "polarity": "dark",
+     "truth": 32,
+     "predicted": 33,
+     "matched": 31
+    },
+    {
+     "field": "34f4fb273d",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 10,
+     "matched": 2
+    },
+    {
+     "field": "2181ebb330",
+     "polarity": "bright",
+     "truth": 6,
+     "predicted": 25,
+     "matched": 6
+    },
+    {
+     "field": "bcab6454cf",
+     "polarity": "bright",
+     "truth": 20,
+     "predicted": 10,
+     "matched": 3
+    },
+    {
+     "field": "98a18b7db9",
+     "polarity": "dark",
+     "truth": 41,
+     "predicted": 1,
+     "matched": 0
+    },
+    {
+     "field": "8dffc01cc2",
+     "polarity": "bright",
+     "truth": 66,
+     "predicted": 82,
+     "matched": 30
+    },
+    {
+     "field": "c0ba8a65a5",
+     "polarity": "bright",
+     "truth": 5,
+     "predicted": 31,
+     "matched": 1
+    },
+    {
+     "field": "d83980d44e",
+     "polarity": "dark",
+     "truth": 80,
+     "predicted": 99,
+     "matched": 47
+    },
+    {
+     "field": "53025d5189",
+     "polarity": "dark",
+     "truth": 31,
+     "predicted": 33,
+     "matched": 31
+    },
+    {
+     "field": "391ef00939",
+     "polarity": "dark",
+     "truth": 43,
+     "predicted": 27,
+     "matched": 17
+    },
+    {
+     "field": "31121ca5cf",
+     "polarity": "dark",
+     "truth": 68,
+     "predicted": 56,
+     "matched": 46
+    },
+    {
+     "field": "3b18ef9b73",
+     "polarity": "bright",
+     "truth": 28,
+     "predicted": 18,
+     "matched": 16
+    },
+    {
+     "field": "208b16bbb7",
+     "polarity": "bright",
+     "truth": 16,
+     "predicted": 19,
+     "matched": 14
+    },
+    {
+     "field": "2387be5eaf",
+     "polarity": "bright",
+     "truth": 2,
+     "predicted": 330,
+     "matched": 2
+    },
+    {
+     "field": "39b0dc1f52",
+     "polarity": "bright",
+     "truth": 55,
+     "predicted": 85,
+     "matched": 25
+    },
+    {
+     "field": "b5ba9813a4",
+     "polarity": "dark",
+     "truth": 20,
+     "predicted": 28,
+     "matched": 18
+    },
+    {
+     "field": "294049f7a8",
+     "polarity": "bright",
+     "truth": 63,
+     "predicted": 64,
+     "matched": 59
+    },
+    {
+     "field": "8c22d1acd5",
+     "polarity": "bright",
+     "truth": 10,
+     "predicted": 6,
+     "matched": 2
+    },
+    {
+     "field": "e493a405ad",
+     "polarity": "dark",
+     "truth": 169,
+     "predicted": 219,
+     "matched": 161
+    },
+    {
+     "field": "3d1937b05c",
+     "polarity": "bright",
+     "truth": 43,
+     "predicted": 64,
+     "matched": 40
+    },
+    {
+     "field": "e49ed62b0b",
+     "polarity": "bright",
+     "truth": 37,
+     "predicted": 37,
+     "matched": 37
+    },
+    {
+     "field": "6fe6ed78ab",
+     "polarity": "bright",
+     "truth": 7,
+     "predicted": 75,
+     "matched": 1
+    },
+    {
+     "field": "70345dfad1",
+     "polarity": "bright",
+     "truth": 45,
+     "predicted": 139,
+     "matched": 4
+    },
+    {
+     "field": "f24b8804c9",
+     "polarity": "dark",
+     "truth": 25,
+     "predicted": 38,
+     "matched": 21
+    },
+    {
+     "field": "b95828224e",
+     "polarity": "bright",
+     "truth": 22,
+     "predicted": 9,
+     "matched": 9
+    },
+    {
+     "field": "f7fa7d1729",
+     "polarity": "dark",
+     "truth": 16,
+     "predicted": 36,
+     "matched": 16
+    },
+    {
+     "field": "2cd773d930",
+     "polarity": "dark",
+     "truth": 87,
+     "predicted": 4,
+     "matched": 0
+    },
+    {
+     "field": "96c772f28b",
+     "polarity": "bright",
+     "truth": 25,
+     "predicted": 11,
+     "matched": 4
+    },
+    {
+     "field": "84a6330bdb",
+     "polarity": "bright",
+     "truth": 62,
+     "predicted": 69,
+     "matched": 59
+    },
+    {
+     "field": "a8e3f32537",
+     "polarity": "bright",
+     "truth": 54,
+     "predicted": 126,
+     "matched": 5
+    },
+    {
+     "field": "ae843e9fc0",
+     "polarity": "bright",
+     "truth": 27,
+     "predicted": 20,
+     "matched": 18
+    },
+    {
+     "field": "c363833ad2",
+     "polarity": "bright",
+     "truth": 30,
+     "predicted": 46,
+     "matched": 27
+    }
+   ],
+   "otsu-2.0": [
+    {
+     "field": "ddffc403e3",
+     "polarity": "bright",
+     "truth": 35,
+     "predicted": 12,
+     "matched": 0
+    },
+    {
+     "field": "4d951b622f",
+     "polarity": "dark",
+     "truth": 5,
+     "predicted": 19,
+     "matched": 1
+    },
+    {
+     "field": "0384c4e782",
+     "polarity": "dark",
+     "truth": 5,
+     "predicted": 40,
+     "matched": 4
+    },
+    {
+     "field": "9246d32fe0",
+     "polarity": "dark",
+     "truth": 48,
+     "predicted": 97,
+     "matched": 15
+    },
+    {
+     "field": "22d5aab090",
+     "polarity": "dark",
+     "truth": 60,
+     "predicted": 72,
+     "matched": 45
+    },
+    {
+     "field": "c61a50a061",
+     "polarity": "bright",
+     "truth": 125,
+     "predicted": 116,
+     "matched": 80
+    },
+    {
+     "field": "60c63e2383",
+     "polarity": "dark",
+     "truth": 159,
+     "predicted": 4,
+     "matched": 0
+    },
+    {
+     "field": "f77a745ba2",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 1,
+     "matched": 1
+    },
+    {
+     "field": "4e13b5c5f8",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 9,
+     "matched": 7
+    },
+    {
+     "field": "5a25d179cc",
+     "polarity": "bright",
+     "truth": 4,
+     "predicted": 28,
+     "matched": 3
+    },
+    {
+     "field": "ffae2f363e",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 9,
+     "matched": 1
+    },
+    {
+     "field": "e2d9d3d783",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 11,
+     "matched": 0
+    },
+    {
+     "field": "40afb05b44",
+     "polarity": "bright",
+     "truth": 72,
+     "predicted": 34,
+     "matched": 4
+    },
+    {
+     "field": "516b2f0aa8",
+     "polarity": "dark",
+     "truth": 18,
+     "predicted": 7,
+     "matched": 1
+    },
+    {
+     "field": "c0fcfec15c",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 9,
+     "matched": 1
+    },
+    {
+     "field": "a880175367",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 10,
+     "matched": 3
+    },
+    {
+     "field": "e7187b91bf",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 6,
+     "matched": 1
+    },
+    {
+     "field": "257e44104b",
+     "polarity": "dark",
+     "truth": 20,
+     "predicted": 27,
+     "matched": 20
+    },
+    {
+     "field": "2d6f268052",
+     "polarity": "dark",
+     "truth": 14,
+     "predicted": 15,
+     "matched": 7
+    },
+    {
+     "field": "f28b702df5",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 12,
+     "matched": 6
+    },
+    {
+     "field": "8f9db31734",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 6,
+     "matched": 2
+    },
+    {
+     "field": "b78bdee5d3",
+     "polarity": "bright",
+     "truth": 6,
+     "predicted": 1,
+     "matched": 0
+    },
+    {
+     "field": "a2883fc6eb",
+     "polarity": "dark",
+     "truth": 65,
+     "predicted": 49,
+     "matched": 37
+    },
+    {
+     "field": "bc1fe886af",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 10,
+     "matched": 1
+    },
+    {
+     "field": "728f55aed4",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 9,
+     "matched": 1
+    },
+    {
+     "field": "99eb4bad25",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 8,
+     "matched": 0
+    },
+    {
+     "field": "39b3a6db5e",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 14,
+     "matched": 1
+    },
+    {
+     "field": "cc87926397",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 24,
+     "matched": 16
+    },
+    {
+     "field": "dbbbce5020",
+     "polarity": "dark",
+     "truth": 16,
+     "predicted": 16,
+     "matched": 11
+    },
+    {
+     "field": "c1cccb3332",
+     "polarity": "dark",
+     "truth": 15,
+     "predicted": 15,
+     "matched": 12
+    },
+    {
+     "field": "cf703078f2",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 18,
+     "matched": 2
+    },
+    {
+     "field": "f98c5fb82a",
+     "polarity": "dark",
+     "truth": 45,
+     "predicted": 49,
+     "matched": 45
+    },
+    {
+     "field": "cecb19b837",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 11,
+     "matched": 1
+    },
+    {
+     "field": "90615b870a",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 10,
+     "matched": 1
+    },
+    {
+     "field": "17f1cecc7a",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 7,
+     "matched": 1
+    },
+    {
+     "field": "d5e8abb61d",
+     "polarity": "dark",
+     "truth": 69,
+     "predicted": 10,
+     "matched": 0
+    },
+    {
+     "field": "83afcabd95",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 6,
+     "matched": 4
+    },
+    {
+     "field": "b1fc590830",
+     "polarity": "bright",
+     "truth": 2,
+     "predicted": 44,
+     "matched": 0
+    },
+    {
+     "field": "e59a1a493e",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 38,
+     "matched": 0
+    },
+    {
+     "field": "b9deddff33",
+     "polarity": "dark",
+     "truth": 30,
+     "predicted": 10,
+     "matched": 2
+    },
+    {
+     "field": "3f97a9e821",
+     "polarity": "dark",
+     "truth": 65,
+     "predicted": 25,
+     "matched": 18
+    },
+    {
+     "field": "fc2851e6d3",
+     "polarity": "dark",
+     "truth": 29,
+     "predicted": 28,
+     "matched": 17
+    },
+    {
+     "field": "132788669c",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 13,
+     "matched": 7
+    },
+    {
+     "field": "5f42a8d4a9",
+     "polarity": "dark",
+     "truth": 73,
+     "predicted": 29,
+     "matched": 22
+    },
+    {
+     "field": "04dbda93f9",
+     "polarity": "dark",
+     "truth": 32,
+     "predicted": 34,
+     "matched": 15
+    },
+    {
+     "field": "2fb8fe344c",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 7,
+     "matched": 1
+    },
+    {
+     "field": "8bf3782470",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 8,
+     "matched": 6
+    },
+    {
+     "field": "fff35f80e1",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 25,
+     "matched": 2
+    },
+    {
+     "field": "a1e18db01a",
+     "polarity": "bright",
+     "truth": 8,
+     "predicted": 16,
+     "matched": 2
+    },
+    {
+     "field": "d28fb3e471",
+     "polarity": "bright",
+     "truth": 13,
+     "predicted": 18,
+     "matched": 10
+    },
+    {
+     "field": "923cab32ee",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 4,
+     "matched": 4
+    },
+    {
+     "field": "986f86c3b5",
+     "polarity": "dark",
+     "truth": 10,
+     "predicted": 20,
+     "matched": 8
+    },
+    {
+     "field": "d54e727066",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 36,
+     "matched": 3
+    },
+    {
+     "field": "7c5501d292",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 8,
+     "matched": 8
+    },
+    {
+     "field": "cb13cb5f85",
+     "polarity": "dark",
+     "truth": 2,
+     "predicted": 2,
+     "matched": 2
+    },
+    {
+     "field": "5a65f9eba2",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 3,
+     "matched": 0
+    },
+    {
+     "field": "87429394b0",
+     "polarity": "bright",
+     "truth": 8,
+     "predicted": 13,
+     "matched": 2
+    },
+    {
+     "field": "c294fece54",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 12,
+     "matched": 3
+    },
+    {
+     "field": "8136144eaf",
+     "polarity": "dark",
+     "truth": 10,
+     "predicted": 13,
+     "matched": 2
+    },
+    {
+     "field": "724248a877",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 46,
+     "matched": 3
+    },
+    {
+     "field": "345fb7ab68",
+     "polarity": "bright",
+     "truth": 5,
+     "predicted": 24,
+     "matched": 5
+    },
+    {
+     "field": "4bafa92eec",
+     "polarity": "dark",
+     "truth": 12,
+     "predicted": 16,
+     "matched": 0
+    },
+    {
+     "field": "b2f6f1bbf9",
+     "polarity": "dark",
+     "truth": 12,
+     "predicted": 15,
+     "matched": 4
+    },
+    {
+     "field": "f29baed81b",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 9,
+     "matched": 0
+    },
+    {
+     "field": "a562af31ea",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 15,
+     "matched": 0
+    },
+    {
+     "field": "3d103080e6",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 16,
+     "matched": 7
+    },
+    {
+     "field": "627acee9c4",
+     "polarity": "dark",
+     "truth": 53,
+     "predicted": 56,
+     "matched": 48
+    },
+    {
+     "field": "e8e39c913a",
+     "polarity": "dark",
+     "truth": 32,
+     "predicted": 34,
+     "matched": 31
+    },
+    {
+     "field": "34f4fb273d",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 5,
+     "matched": 0
+    },
+    {
+     "field": "2181ebb330",
+     "polarity": "bright",
+     "truth": 6,
+     "predicted": 8,
+     "matched": 5
+    },
+    {
+     "field": "bcab6454cf",
+     "polarity": "bright",
+     "truth": 20,
+     "predicted": 9,
+     "matched": 0
+    },
+    {
+     "field": "98a18b7db9",
+     "polarity": "dark",
+     "truth": 41,
+     "predicted": 5,
+     "matched": 1
+    },
+    {
+     "field": "8dffc01cc2",
+     "polarity": "bright",
+     "truth": 66,
+     "predicted": 53,
+     "matched": 15
+    },
+    {
+     "field": "c0ba8a65a5",
+     "polarity": "bright",
+     "truth": 5,
+     "predicted": 9,
+     "matched": 1
+    },
+    {
+     "field": "d83980d44e",
+     "polarity": "dark",
+     "truth": 80,
+     "predicted": 73,
+     "matched": 52
+    },
+    {
+     "field": "53025d5189",
+     "polarity": "dark",
+     "truth": 31,
+     "predicted": 37,
+     "matched": 31
+    },
+    {
+     "field": "391ef00939",
+     "polarity": "dark",
+     "truth": 43,
+     "predicted": 17,
+     "matched": 5
+    },
+    {
+     "field": "31121ca5cf",
+     "polarity": "dark",
+     "truth": 68,
+     "predicted": 18,
+     "matched": 5
+    },
+    {
+     "field": "3b18ef9b73",
+     "polarity": "bright",
+     "truth": 28,
+     "predicted": 12,
+     "matched": 4
+    },
+    {
+     "field": "208b16bbb7",
+     "polarity": "bright",
+     "truth": 16,
+     "predicted": 13,
+     "matched": 3
+    },
+    {
+     "field": "2387be5eaf",
+     "polarity": "bright",
+     "truth": 2,
+     "predicted": 163,
+     "matched": 2
+    },
+    {
+     "field": "39b0dc1f52",
+     "polarity": "bright",
+     "truth": 55,
+     "predicted": 40,
+     "matched": 8
+    },
+    {
+     "field": "b5ba9813a4",
+     "polarity": "dark",
+     "truth": 20,
+     "predicted": 32,
+     "matched": 17
+    },
+    {
+     "field": "294049f7a8",
+     "polarity": "bright",
+     "truth": 63,
+     "predicted": 60,
+     "matched": 30
+    },
+    {
+     "field": "8c22d1acd5",
+     "polarity": "bright",
+     "truth": 10,
+     "predicted": 11,
+     "matched": 0
+    },
+    {
+     "field": "e493a405ad",
+     "polarity": "dark",
+     "truth": 169,
+     "predicted": 125,
+     "matched": 115
+    },
+    {
+     "field": "3d1937b05c",
+     "polarity": "bright",
+     "truth": 43,
+     "predicted": 48,
+     "matched": 37
+    },
+    {
+     "field": "e49ed62b0b",
+     "polarity": "bright",
+     "truth": 37,
+     "predicted": 28,
+     "matched": 24
+    },
+    {
+     "field": "6fe6ed78ab",
+     "polarity": "bright",
+     "truth": 7,
+     "predicted": 29,
+     "matched": 6
+    },
+    {
+     "field": "70345dfad1",
+     "polarity": "bright",
+     "truth": 45,
+     "predicted": 40,
+     "matched": 19
+    },
+    {
+     "field": "f24b8804c9",
+     "polarity": "dark",
+     "truth": 25,
+     "predicted": 24,
+     "matched": 15
+    },
+    {
+     "field": "b95828224e",
+     "polarity": "bright",
+     "truth": 22,
+     "predicted": 19,
+     "matched": 18
+    },
+    {
+     "field": "f7fa7d1729",
+     "polarity": "dark",
+     "truth": 16,
+     "predicted": 22,
+     "matched": 11
+    },
+    {
+     "field": "2cd773d930",
+     "polarity": "dark",
+     "truth": 87,
+     "predicted": 48,
+     "matched": 41
+    },
+    {
+     "field": "96c772f28b",
+     "polarity": "bright",
+     "truth": 25,
+     "predicted": 32,
+     "matched": 2
+    },
+    {
+     "field": "84a6330bdb",
+     "polarity": "bright",
+     "truth": 62,
+     "predicted": 66,
+     "matched": 58
+    },
+    {
+     "field": "a8e3f32537",
+     "polarity": "bright",
+     "truth": 54,
+     "predicted": 58,
+     "matched": 4
+    },
+    {
+     "field": "ae843e9fc0",
+     "polarity": "bright",
+     "truth": 27,
+     "predicted": 11,
+     "matched": 2
+    },
+    {
+     "field": "c363833ad2",
+     "polarity": "bright",
+     "truth": 30,
+     "predicted": 28,
+     "matched": 21
+    }
+   ],
+   "imagej-A": [
+    {
+     "field": "ddffc403e3",
+     "polarity": "bright",
+     "truth": 35,
+     "predicted": 81,
+     "matched": 16
+    },
+    {
+     "field": "4d951b622f",
+     "polarity": "dark",
+     "truth": 5,
+     "predicted": 74,
+     "matched": 5
+    },
+    {
+     "field": "0384c4e782",
+     "polarity": "dark",
+     "truth": 5,
+     "predicted": 156,
+     "matched": 3
+    },
+    {
+     "field": "9246d32fe0",
+     "polarity": "dark",
+     "truth": 48,
+     "predicted": 312,
+     "matched": 39
+    },
+    {
+     "field": "22d5aab090",
+     "polarity": "dark",
+     "truth": 60,
+     "predicted": 201,
+     "matched": 30
+    },
+    {
+     "field": "c61a50a061",
+     "polarity": "bright",
+     "truth": 125,
+     "predicted": 174,
+     "matched": 108
+    },
+    {
+     "field": "60c63e2383",
+     "polarity": "dark",
+     "truth": 159,
+     "predicted": 7,
+     "matched": 0
+    },
+    {
+     "field": "f77a745ba2",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 23,
+     "matched": 1
+    },
+    {
+     "field": "4e13b5c5f8",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 9,
+     "matched": 7
+    },
+    {
+     "field": "5a25d179cc",
+     "polarity": "bright",
+     "truth": 4,
+     "predicted": 47,
+     "matched": 4
+    },
+    {
+     "field": "ffae2f363e",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 14,
+     "matched": 1
+    },
+    {
+     "field": "e2d9d3d783",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 26,
+     "matched": 0
+    },
+    {
+     "field": "40afb05b44",
+     "polarity": "bright",
+     "truth": 72,
+     "predicted": 96,
+     "matched": 12
+    },
+    {
+     "field": "516b2f0aa8",
+     "polarity": "dark",
+     "truth": 18,
+     "predicted": 19,
+     "matched": 9
+    },
+    {
+     "field": "c0fcfec15c",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 15,
+     "matched": 4
+    },
+    {
+     "field": "a880175367",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 16,
+     "matched": 8
+    },
+    {
+     "field": "e7187b91bf",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 11,
+     "matched": 1
+    },
+    {
+     "field": "257e44104b",
+     "polarity": "dark",
+     "truth": 20,
+     "predicted": 41,
+     "matched": 13
+    },
+    {
+     "field": "2d6f268052",
+     "polarity": "dark",
+     "truth": 14,
+     "predicted": 20,
+     "matched": 11
+    },
+    {
+     "field": "f28b702df5",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 15,
+     "matched": 6
+    },
+    {
+     "field": "8f9db31734",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 16,
+     "matched": 2
+    },
+    {
+     "field": "b78bdee5d3",
+     "polarity": "bright",
+     "truth": 6,
+     "predicted": 12,
+     "matched": 1
+    },
+    {
+     "field": "a2883fc6eb",
+     "polarity": "dark",
+     "truth": 65,
+     "predicted": 76,
+     "matched": 65
+    },
+    {
+     "field": "bc1fe886af",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 56,
+     "matched": 0
+    },
+    {
+     "field": "728f55aed4",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 52,
+     "matched": 0
+    },
+    {
+     "field": "99eb4bad25",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 40,
+     "matched": 0
+    },
+    {
+     "field": "39b3a6db5e",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 26,
+     "matched": 1
+    },
+    {
+     "field": "cc87926397",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 31,
+     "matched": 17
+    },
+    {
+     "field": "dbbbce5020",
+     "polarity": "dark",
+     "truth": 16,
+     "predicted": 23,
+     "matched": 16
+    },
+    {
+     "field": "c1cccb3332",
+     "polarity": "dark",
+     "truth": 15,
+     "predicted": 22,
+     "matched": 15
+    },
+    {
+     "field": "cf703078f2",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 89,
+     "matched": 7
+    },
+    {
+     "field": "f98c5fb82a",
+     "polarity": "dark",
+     "truth": 45,
+     "predicted": 52,
+     "matched": 45
+    },
+    {
+     "field": "cecb19b837",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 4,
+     "matched": 1
+    },
+    {
+     "field": "90615b870a",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 4,
+     "matched": 1
+    },
+    {
+     "field": "17f1cecc7a",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 4,
+     "matched": 1
+    },
+    {
+     "field": "d5e8abb61d",
+     "polarity": "dark",
+     "truth": 69,
+     "predicted": 23,
+     "matched": 7
+    },
+    {
+     "field": "83afcabd95",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 6,
+     "matched": 4
+    },
+    {
+     "field": "b1fc590830",
+     "polarity": "bright",
+     "truth": 2,
+     "predicted": 71,
+     "matched": 0
+    },
+    {
+     "field": "e59a1a493e",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 65,
+     "matched": 0
+    },
+    {
+     "field": "b9deddff33",
+     "polarity": "dark",
+     "truth": 30,
+     "predicted": 37,
+     "matched": 25
+    },
+    {
+     "field": "3f97a9e821",
+     "polarity": "dark",
+     "truth": 65,
+     "predicted": 93,
+     "matched": 40
+    },
+    {
+     "field": "fc2851e6d3",
+     "polarity": "dark",
+     "truth": 29,
+     "predicted": 47,
+     "matched": 26
+    },
+    {
+     "field": "132788669c",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 24,
+     "matched": 10
+    },
+    {
+     "field": "5f42a8d4a9",
+     "polarity": "dark",
+     "truth": 73,
+     "predicted": 101,
+     "matched": 51
+    },
+    {
+     "field": "04dbda93f9",
+     "polarity": "dark",
+     "truth": 32,
+     "predicted": 80,
+     "matched": 22
+    },
+    {
+     "field": "2fb8fe344c",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 11,
+     "matched": 1
+    },
+    {
+     "field": "8bf3782470",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 9,
+     "matched": 8
+    },
+    {
+     "field": "fff35f80e1",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 59,
+     "matched": 2
+    },
+    {
+     "field": "a1e18db01a",
+     "polarity": "bright",
+     "truth": 8,
+     "predicted": 18,
+     "matched": 2
+    },
+    {
+     "field": "d28fb3e471",
+     "polarity": "bright",
+     "truth": 13,
+     "predicted": 48,
+     "matched": 5
+    },
+    {
+     "field": "923cab32ee",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 4,
+     "matched": 4
+    },
+    {
+     "field": "986f86c3b5",
+     "polarity": "dark",
+     "truth": 10,
+     "predicted": 20,
+     "matched": 10
+    },
+    {
+     "field": "d54e727066",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 73,
+     "matched": 4
+    },
+    {
+     "field": "7c5501d292",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 10,
+     "matched": 9
+    },
+    {
+     "field": "cb13cb5f85",
+     "polarity": "dark",
+     "truth": 2,
+     "predicted": 2,
+     "matched": 2
+    },
+    {
+     "field": "5a65f9eba2",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 278,
+     "matched": 1
+    },
+    {
+     "field": "87429394b0",
+     "polarity": "bright",
+     "truth": 8,
+     "predicted": 21,
+     "matched": 8
+    },
+    {
+     "field": "c294fece54",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 16,
+     "matched": 3
+    },
+    {
+     "field": "8136144eaf",
+     "polarity": "dark",
+     "truth": 10,
+     "predicted": 23,
+     "matched": 10
+    },
+    {
+     "field": "724248a877",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 192,
+     "matched": 3
+    },
+    {
+     "field": "345fb7ab68",
+     "polarity": "bright",
+     "truth": 5,
+     "predicted": 34,
+     "matched": 4
+    },
+    {
+     "field": "4bafa92eec",
+     "polarity": "dark",
+     "truth": 12,
+     "predicted": 45,
+     "matched": 3
+    },
+    {
+     "field": "b2f6f1bbf9",
+     "polarity": "dark",
+     "truth": 12,
+     "predicted": 25,
+     "matched": 7
+    },
+    {
+     "field": "f29baed81b",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 22,
+     "matched": 0
+    },
+    {
+     "field": "a562af31ea",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 34,
+     "matched": 0
+    },
+    {
+     "field": "3d103080e6",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 44,
+     "matched": 7
+    },
+    {
+     "field": "627acee9c4",
+     "polarity": "dark",
+     "truth": 53,
+     "predicted": 60,
+     "matched": 51
+    },
+    {
+     "field": "e8e39c913a",
+     "polarity": "dark",
+     "truth": 32,
+     "predicted": 35,
+     "matched": 31
+    },
+    {
+     "field": "34f4fb273d",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 21,
+     "matched": 0
+    },
+    {
+     "field": "2181ebb330",
+     "polarity": "bright",
+     "truth": 6,
+     "predicted": 23,
+     "matched": 3
+    },
+    {
+     "field": "bcab6454cf",
+     "polarity": "bright",
+     "truth": 20,
+     "predicted": 9,
+     "matched": 0
+    },
+    {
+     "field": "98a18b7db9",
+     "polarity": "dark",
+     "truth": 41,
+     "predicted": 4,
+     "matched": 0
+    },
+    {
+     "field": "8dffc01cc2",
+     "polarity": "bright",
+     "truth": 66,
+     "predicted": 102,
+     "matched": 22
+    },
+    {
+     "field": "c0ba8a65a5",
+     "polarity": "bright",
+     "truth": 5,
+     "predicted": 51,
+     "matched": 0
+    },
+    {
+     "field": "d83980d44e",
+     "polarity": "dark",
+     "truth": 80,
+     "predicted": 111,
+     "matched": 56
+    },
+    {
+     "field": "53025d5189",
+     "polarity": "dark",
+     "truth": 31,
+     "predicted": 172,
+     "matched": 31
+    },
+    {
+     "field": "391ef00939",
+     "polarity": "dark",
+     "truth": 43,
+     "predicted": 45,
+     "matched": 30
+    },
+    {
+     "field": "31121ca5cf",
+     "polarity": "dark",
+     "truth": 68,
+     "predicted": 73,
+     "matched": 62
+    },
+    {
+     "field": "3b18ef9b73",
+     "polarity": "bright",
+     "truth": 28,
+     "predicted": 28,
+     "matched": 22
+    },
+    {
+     "field": "208b16bbb7",
+     "polarity": "bright",
+     "truth": 16,
+     "predicted": 59,
+     "matched": 5
+    },
+    {
+     "field": "2387be5eaf",
+     "polarity": "bright",
+     "truth": 2,
+     "predicted": 304,
+     "matched": 1
+    },
+    {
+     "field": "39b0dc1f52",
+     "polarity": "bright",
+     "truth": 55,
+     "predicted": 81,
+     "matched": 9
+    },
+    {
+     "field": "b5ba9813a4",
+     "polarity": "dark",
+     "truth": 20,
+     "predicted": 284,
+     "matched": 17
+    },
+    {
+     "field": "294049f7a8",
+     "polarity": "bright",
+     "truth": 63,
+     "predicted": 81,
+     "matched": 61
+    },
+    {
+     "field": "8c22d1acd5",
+     "polarity": "bright",
+     "truth": 10,
+     "predicted": 21,
+     "matched": 0
+    },
+    {
+     "field": "e493a405ad",
+     "polarity": "dark",
+     "truth": 169,
+     "predicted": 106,
+     "matched": 99
+    },
+    {
+     "field": "3d1937b05c",
+     "polarity": "bright",
+     "truth": 43,
+     "predicted": 51,
+     "matched": 38
+    },
+    {
+     "field": "e49ed62b0b",
+     "polarity": "bright",
+     "truth": 37,
+     "predicted": 41,
+     "matched": 36
+    },
+    {
+     "field": "6fe6ed78ab",
+     "polarity": "bright",
+     "truth": 7,
+     "predicted": 32,
+     "matched": 5
+    },
+    {
+     "field": "70345dfad1",
+     "polarity": "bright",
+     "truth": 45,
+     "predicted": 106,
+     "matched": 25
+    },
+    {
+     "field": "f24b8804c9",
+     "polarity": "dark",
+     "truth": 25,
+     "predicted": 27,
+     "matched": 15
+    },
+    {
+     "field": "b95828224e",
+     "polarity": "bright",
+     "truth": 22,
+     "predicted": 23,
+     "matched": 21
+    },
+    {
+     "field": "f7fa7d1729",
+     "polarity": "dark",
+     "truth": 16,
+     "predicted": 28,
+     "matched": 13
+    },
+    {
+     "field": "2cd773d930",
+     "polarity": "dark",
+     "truth": 87,
+     "predicted": 68,
+     "matched": 53
+    },
+    {
+     "field": "96c772f28b",
+     "polarity": "bright",
+     "truth": 25,
+     "predicted": 46,
+     "matched": 14
+    },
+    {
+     "field": "84a6330bdb",
+     "polarity": "bright",
+     "truth": 62,
+     "predicted": 71,
+     "matched": 58
+    },
+    {
+     "field": "a8e3f32537",
+     "polarity": "bright",
+     "truth": 54,
+     "predicted": 168,
+     "matched": 8
+    },
+    {
+     "field": "ae843e9fc0",
+     "polarity": "bright",
+     "truth": 27,
+     "predicted": 36,
+     "matched": 21
+    },
+    {
+     "field": "c363833ad2",
+     "polarity": "bright",
+     "truth": 30,
+     "predicted": 79,
+     "matched": 16
+    }
+   ],
+   "imagej-A-auto": [
+    {
+     "field": "ddffc403e3",
+     "polarity": "bright",
+     "truth": 35,
+     "predicted": 81,
+     "matched": 16
+    },
+    {
+     "field": "4d951b622f",
+     "polarity": "dark",
+     "truth": 5,
+     "predicted": 74,
+     "matched": 5
+    },
+    {
+     "field": "0384c4e782",
+     "polarity": "dark",
+     "truth": 5,
+     "predicted": 156,
+     "matched": 3
+    },
+    {
+     "field": "9246d32fe0",
+     "polarity": "bright",
+     "truth": 48,
+     "predicted": 50,
+     "matched": 0
+    },
+    {
+     "field": "22d5aab090",
+     "polarity": "dark",
+     "truth": 60,
+     "predicted": 201,
+     "matched": 30
+    },
+    {
+     "field": "c61a50a061",
+     "polarity": "dark",
+     "truth": 125,
+     "predicted": 41,
+     "matched": 1
+    },
+    {
+     "field": "60c63e2383",
+     "polarity": "bright",
+     "truth": 159,
+     "predicted": 14,
+     "matched": 0
+    },
+    {
+     "field": "f77a745ba2",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 23,
+     "matched": 1
+    },
+    {
+     "field": "4e13b5c5f8",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 9,
+     "matched": 7
+    },
+    {
+     "field": "5a25d179cc",
+     "polarity": "bright",
+     "truth": 4,
+     "predicted": 47,
+     "matched": 4
+    },
+    {
+     "field": "ffae2f363e",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 1,
+     "matched": 1
+    },
+    {
+     "field": "e2d9d3d783",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 26,
+     "matched": 0
+    },
+    {
+     "field": "40afb05b44",
+     "polarity": "bright",
+     "truth": 72,
+     "predicted": 96,
+     "matched": 12
+    },
+    {
+     "field": "516b2f0aa8",
+     "polarity": "dark",
+     "truth": 18,
+     "predicted": 19,
+     "matched": 9
+    },
+    {
+     "field": "c0fcfec15c",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 15,
+     "matched": 4
+    },
+    {
+     "field": "a880175367",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 16,
+     "matched": 8
+    },
+    {
+     "field": "e7187b91bf",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 11,
+     "matched": 1
+    },
+    {
+     "field": "257e44104b",
+     "polarity": "dark",
+     "truth": 20,
+     "predicted": 41,
+     "matched": 13
+    },
+    {
+     "field": "2d6f268052",
+     "polarity": "dark",
+     "truth": 14,
+     "predicted": 20,
+     "matched": 11
+    },
+    {
+     "field": "f28b702df5",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 15,
+     "matched": 6
+    },
+    {
+     "field": "8f9db31734",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 31,
+     "matched": 0
+    },
+    {
+     "field": "b78bdee5d3",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 32,
+     "matched": 0
+    },
+    {
+     "field": "a2883fc6eb",
+     "polarity": "bright",
+     "truth": 65,
+     "predicted": 22,
+     "matched": 1
+    },
+    {
+     "field": "bc1fe886af",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 56,
+     "matched": 0
+    },
+    {
+     "field": "728f55aed4",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 52,
+     "matched": 0
+    },
+    {
+     "field": "99eb4bad25",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 40,
+     "matched": 0
+    },
+    {
+     "field": "39b3a6db5e",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 26,
+     "matched": 1
+    },
+    {
+     "field": "cc87926397",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 31,
+     "matched": 17
+    },
+    {
+     "field": "dbbbce5020",
+     "polarity": "dark",
+     "truth": 16,
+     "predicted": 23,
+     "matched": 16
+    },
+    {
+     "field": "c1cccb3332",
+     "polarity": "dark",
+     "truth": 15,
+     "predicted": 22,
+     "matched": 15
+    },
+    {
+     "field": "cf703078f2",
+     "polarity": "bright",
+     "truth": 8,
+     "predicted": 209,
+     "matched": 0
+    },
+    {
+     "field": "f98c5fb82a",
+     "polarity": "dark",
+     "truth": 45,
+     "predicted": 52,
+     "matched": 45
+    },
+    {
+     "field": "cecb19b837",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 4,
+     "matched": 1
+    },
+    {
+     "field": "90615b870a",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 4,
+     "matched": 1
+    },
+    {
+     "field": "17f1cecc7a",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 4,
+     "matched": 1
+    },
+    {
+     "field": "d5e8abb61d",
+     "polarity": "bright",
+     "truth": 69,
+     "predicted": 1,
+     "matched": 0
+    },
+    {
+     "field": "83afcabd95",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 6,
+     "matched": 4
+    },
+    {
+     "field": "b1fc590830",
+     "polarity": "dark",
+     "truth": 2,
+     "predicted": 5,
+     "matched": 0
+    },
+    {
+     "field": "e59a1a493e",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 12,
+     "matched": 0
+    },
+    {
+     "field": "b9deddff33",
+     "polarity": "bright",
+     "truth": 30,
+     "predicted": 58,
+     "matched": 0
+    },
+    {
+     "field": "3f97a9e821",
+     "polarity": "bright",
+     "truth": 65,
+     "predicted": 96,
+     "matched": 1
+    },
+    {
+     "field": "fc2851e6d3",
+     "polarity": "bright",
+     "truth": 29,
+     "predicted": 39,
+     "matched": 0
+    },
+    {
+     "field": "132788669c",
+     "polarity": "bright",
+     "truth": 17,
+     "predicted": 30,
+     "matched": 1
+    },
+    {
+     "field": "5f42a8d4a9",
+     "polarity": "bright",
+     "truth": 73,
+     "predicted": 115,
+     "matched": 1
+    },
+    {
+     "field": "04dbda93f9",
+     "polarity": "dark",
+     "truth": 32,
+     "predicted": 80,
+     "matched": 22
+    },
+    {
+     "field": "2fb8fe344c",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 11,
+     "matched": 1
+    },
+    {
+     "field": "8bf3782470",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 9,
+     "matched": 8
+    },
+    {
+     "field": "fff35f80e1",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 59,
+     "matched": 2
+    },
+    {
+     "field": "a1e18db01a",
+     "polarity": "bright",
+     "truth": 8,
+     "predicted": 18,
+     "matched": 2
+    },
+    {
+     "field": "d28fb3e471",
+     "polarity": "bright",
+     "truth": 13,
+     "predicted": 48,
+     "matched": 5
+    },
+    {
+     "field": "923cab32ee",
+     "polarity": "bright",
+     "truth": 4,
+     "predicted": 3,
+     "matched": 1
+    },
+    {
+     "field": "986f86c3b5",
+     "polarity": "dark",
+     "truth": 10,
+     "predicted": 20,
+     "matched": 10
+    },
+    {
+     "field": "d54e727066",
+     "polarity": "bright",
+     "truth": 4,
+     "predicted": 123,
+     "matched": 0
+    },
+    {
+     "field": "7c5501d292",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 10,
+     "matched": 9
+    },
+    {
+     "field": "cb13cb5f85",
+     "polarity": "dark",
+     "truth": 2,
+     "predicted": 2,
+     "matched": 2
+    },
+    {
+     "field": "5a65f9eba2",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 176,
+     "matched": 0
+    },
+    {
+     "field": "87429394b0",
+     "polarity": "bright",
+     "truth": 8,
+     "predicted": 21,
+     "matched": 8
+    },
+    {
+     "field": "c294fece54",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 16,
+     "matched": 3
+    },
+    {
+     "field": "8136144eaf",
+     "polarity": "dark",
+     "truth": 10,
+     "predicted": 23,
+     "matched": 10
+    },
+    {
+     "field": "724248a877",
+     "polarity": "bright",
+     "truth": 6,
+     "predicted": 91,
+     "matched": 1
+    },
+    {
+     "field": "345fb7ab68",
+     "polarity": "bright",
+     "truth": 5,
+     "predicted": 34,
+     "matched": 4
+    },
+    {
+     "field": "4bafa92eec",
+     "polarity": "dark",
+     "truth": 12,
+     "predicted": 45,
+     "matched": 3
+    },
+    {
+     "field": "b2f6f1bbf9",
+     "polarity": "dark",
+     "truth": 12,
+     "predicted": 25,
+     "matched": 7
+    },
+    {
+     "field": "f29baed81b",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 22,
+     "matched": 0
+    },
+    {
+     "field": "a562af31ea",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 34,
+     "matched": 0
+    },
+    {
+     "field": "3d103080e6",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 44,
+     "matched": 7
+    },
+    {
+     "field": "627acee9c4",
+     "polarity": "dark",
+     "truth": 53,
+     "predicted": 60,
+     "matched": 51
+    },
+    {
+     "field": "e8e39c913a",
+     "polarity": "dark",
+     "truth": 32,
+     "predicted": 35,
+     "matched": 31
+    },
+    {
+     "field": "34f4fb273d",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 21,
+     "matched": 0
+    },
+    {
+     "field": "2181ebb330",
+     "polarity": "bright",
+     "truth": 6,
+     "predicted": 23,
+     "matched": 3
+    },
+    {
+     "field": "bcab6454cf",
+     "polarity": "bright",
+     "truth": 20,
+     "predicted": 9,
+     "matched": 0
+    },
+    {
+     "field": "98a18b7db9",
+     "polarity": "bright",
+     "truth": 41,
+     "predicted": 33,
+     "matched": 1
+    },
+    {
+     "field": "8dffc01cc2",
+     "polarity": "bright",
+     "truth": 66,
+     "predicted": 102,
+     "matched": 22
+    },
+    {
+     "field": "c0ba8a65a5",
+     "polarity": "bright",
+     "truth": 5,
+     "predicted": 51,
+     "matched": 0
+    },
+    {
+     "field": "d83980d44e",
+     "polarity": "dark",
+     "truth": 80,
+     "predicted": 111,
+     "matched": 56
+    },
+    {
+     "field": "53025d5189",
+     "polarity": "dark",
+     "truth": 31,
+     "predicted": 172,
+     "matched": 31
+    },
+    {
+     "field": "391ef00939",
+     "polarity": "dark",
+     "truth": 43,
+     "predicted": 45,
+     "matched": 30
+    },
+    {
+     "field": "31121ca5cf",
+     "polarity": "dark",
+     "truth": 68,
+     "predicted": 73,
+     "matched": 62
+    },
+    {
+     "field": "3b18ef9b73",
+     "polarity": "bright",
+     "truth": 28,
+     "predicted": 28,
+     "matched": 22
+    },
+    {
+     "field": "208b16bbb7",
+     "polarity": "bright",
+     "truth": 16,
+     "predicted": 59,
+     "matched": 5
+    },
+    {
+     "field": "2387be5eaf",
+     "polarity": "bright",
+     "truth": 2,
+     "predicted": 304,
+     "matched": 1
+    },
+    {
+     "field": "39b0dc1f52",
+     "polarity": "bright",
+     "truth": 55,
+     "predicted": 81,
+     "matched": 9
+    },
+    {
+     "field": "b5ba9813a4",
+     "polarity": "dark",
+     "truth": 20,
+     "predicted": 284,
+     "matched": 17
+    },
+    {
+     "field": "294049f7a8",
+     "polarity": "bright",
+     "truth": 63,
+     "predicted": 81,
+     "matched": 61
+    },
+    {
+     "field": "8c22d1acd5",
+     "polarity": "dark",
+     "truth": 10,
+     "predicted": 12,
+     "matched": 0
+    },
+    {
+     "field": "e493a405ad",
+     "polarity": "dark",
+     "truth": 169,
+     "predicted": 106,
+     "matched": 99
+    },
+    {
+     "field": "3d1937b05c",
+     "polarity": "bright",
+     "truth": 43,
+     "predicted": 51,
+     "matched": 38
+    },
+    {
+     "field": "e49ed62b0b",
+     "polarity": "dark",
+     "truth": 37,
+     "predicted": 19,
+     "matched": 1
+    },
+    {
+     "field": "6fe6ed78ab",
+     "polarity": "bright",
+     "truth": 7,
+     "predicted": 32,
+     "matched": 5
+    },
+    {
+     "field": "70345dfad1",
+     "polarity": "bright",
+     "truth": 45,
+     "predicted": 106,
+     "matched": 25
+    },
+    {
+     "field": "f24b8804c9",
+     "polarity": "dark",
+     "truth": 25,
+     "predicted": 27,
+     "matched": 15
+    },
+    {
+     "field": "b95828224e",
+     "polarity": "bright",
+     "truth": 22,
+     "predicted": 23,
+     "matched": 21
+    },
+    {
+     "field": "f7fa7d1729",
+     "polarity": "dark",
+     "truth": 16,
+     "predicted": 28,
+     "matched": 13
+    },
+    {
+     "field": "2cd773d930",
+     "polarity": "bright",
+     "truth": 87,
+     "predicted": 38,
+     "matched": 0
+    },
+    {
+     "field": "96c772f28b",
+     "polarity": "bright",
+     "truth": 25,
+     "predicted": 46,
+     "matched": 14
+    },
+    {
+     "field": "84a6330bdb",
+     "polarity": "bright",
+     "truth": 62,
+     "predicted": 71,
+     "matched": 58
+    },
+    {
+     "field": "a8e3f32537",
+     "polarity": "bright",
+     "truth": 54,
+     "predicted": 168,
+     "matched": 8
+    },
+    {
+     "field": "ae843e9fc0",
+     "polarity": "bright",
+     "truth": 27,
+     "predicted": 36,
+     "matched": 21
+    },
+    {
+     "field": "c363833ad2",
+     "polarity": "bright",
+     "truth": 30,
+     "predicted": 79,
+     "matched": 16
+    }
+   ],
+   "imagej-B": [
+    {
+     "field": "ddffc403e3",
+     "polarity": "bright",
+     "truth": 35,
+     "predicted": 25,
+     "matched": 6
+    },
+    {
+     "field": "4d951b622f",
+     "polarity": "dark",
+     "truth": 5,
+     "predicted": 40,
+     "matched": 5
+    },
+    {
+     "field": "0384c4e782",
+     "polarity": "dark",
+     "truth": 5,
+     "predicted": 179,
+     "matched": 4
+    },
+    {
+     "field": "9246d32fe0",
+     "polarity": "dark",
+     "truth": 48,
+     "predicted": 84,
+     "matched": 15
+    },
+    {
+     "field": "22d5aab090",
+     "polarity": "dark",
+     "truth": 60,
+     "predicted": 193,
+     "matched": 50
+    },
+    {
+     "field": "c61a50a061",
+     "polarity": "bright",
+     "truth": 125,
+     "predicted": 179,
+     "matched": 105
+    },
+    {
+     "field": "60c63e2383",
+     "polarity": "dark",
+     "truth": 159,
+     "predicted": 62,
+     "matched": 1
+    },
+    {
+     "field": "f77a745ba2",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 32,
+     "matched": 1
+    },
+    {
+     "field": "4e13b5c5f8",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 9,
+     "matched": 7
+    },
+    {
+     "field": "5a25d179cc",
+     "polarity": "bright",
+     "truth": 4,
+     "predicted": 43,
+     "matched": 4
+    },
+    {
+     "field": "ffae2f363e",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 14,
+     "matched": 1
+    },
+    {
+     "field": "e2d9d3d783",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 25,
+     "matched": 0
+    },
+    {
+     "field": "40afb05b44",
+     "polarity": "bright",
+     "truth": 72,
+     "predicted": 69,
+     "matched": 10
+    },
+    {
+     "field": "516b2f0aa8",
+     "polarity": "dark",
+     "truth": 18,
+     "predicted": 19,
+     "matched": 9
+    },
+    {
+     "field": "c0fcfec15c",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 15,
+     "matched": 4
+    },
+    {
+     "field": "a880175367",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 16,
+     "matched": 8
+    },
+    {
+     "field": "e7187b91bf",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 12,
+     "matched": 0
+    },
+    {
+     "field": "257e44104b",
+     "polarity": "dark",
+     "truth": 20,
+     "predicted": 37,
+     "matched": 17
+    },
+    {
+     "field": "2d6f268052",
+     "polarity": "dark",
+     "truth": 14,
+     "predicted": 21,
+     "matched": 13
+    },
+    {
+     "field": "f28b702df5",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 15,
+     "matched": 6
+    },
+    {
+     "field": "8f9db31734",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 17,
+     "matched": 1
+    },
+    {
+     "field": "b78bdee5d3",
+     "polarity": "bright",
+     "truth": 6,
+     "predicted": 27,
+     "matched": 0
+    },
+    {
+     "field": "a2883fc6eb",
+     "polarity": "dark",
+     "truth": 65,
+     "predicted": 103,
+     "matched": 55
+    },
+    {
+     "field": "bc1fe886af",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 56,
+     "matched": 0
+    },
+    {
+     "field": "728f55aed4",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 46,
+     "matched": 0
+    },
+    {
+     "field": "99eb4bad25",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 42,
+     "matched": 0
+    },
+    {
+     "field": "39b3a6db5e",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 19,
+     "matched": 1
+    },
+    {
+     "field": "cc87926397",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 32,
+     "matched": 17
+    },
+    {
+     "field": "dbbbce5020",
+     "polarity": "dark",
+     "truth": 16,
+     "predicted": 22,
+     "matched": 10
+    },
+    {
+     "field": "c1cccb3332",
+     "polarity": "dark",
+     "truth": 15,
+     "predicted": 19,
+     "matched": 15
+    },
+    {
+     "field": "cf703078f2",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 29,
+     "matched": 6
+    },
+    {
+     "field": "f98c5fb82a",
+     "polarity": "dark",
+     "truth": 45,
+     "predicted": 53,
+     "matched": 43
+    },
+    {
+     "field": "cecb19b837",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 6,
+     "matched": 1
+    },
+    {
+     "field": "90615b870a",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 5,
+     "matched": 1
+    },
+    {
+     "field": "17f1cecc7a",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 7,
+     "matched": 1
+    },
+    {
+     "field": "d5e8abb61d",
+     "polarity": "dark",
+     "truth": 69,
+     "predicted": 25,
+     "matched": 8
+    },
+    {
+     "field": "83afcabd95",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 6,
+     "matched": 4
+    },
+    {
+     "field": "b1fc590830",
+     "polarity": "bright",
+     "truth": 2,
+     "predicted": 60,
+     "matched": 1
+    },
+    {
+     "field": "e59a1a493e",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 81,
+     "matched": 3
+    },
+    {
+     "field": "b9deddff33",
+     "polarity": "dark",
+     "truth": 30,
+     "predicted": 40,
+     "matched": 24
+    },
+    {
+     "field": "3f97a9e821",
+     "polarity": "dark",
+     "truth": 65,
+     "predicted": 88,
+     "matched": 36
+    },
+    {
+     "field": "fc2851e6d3",
+     "polarity": "dark",
+     "truth": 29,
+     "predicted": 48,
+     "matched": 24
+    },
+    {
+     "field": "132788669c",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 27,
+     "matched": 8
+    },
+    {
+     "field": "5f42a8d4a9",
+     "polarity": "dark",
+     "truth": 73,
+     "predicted": 112,
+     "matched": 46
+    },
+    {
+     "field": "04dbda93f9",
+     "polarity": "dark",
+     "truth": 32,
+     "predicted": 41,
+     "matched": 24
+    },
+    {
+     "field": "2fb8fe344c",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 11,
+     "matched": 1
+    },
+    {
+     "field": "8bf3782470",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 10,
+     "matched": 8
+    },
+    {
+     "field": "fff35f80e1",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 20,
+     "matched": 3
+    },
+    {
+     "field": "a1e18db01a",
+     "polarity": "bright",
+     "truth": 8,
+     "predicted": 25,
+     "matched": 2
+    },
+    {
+     "field": "d28fb3e471",
+     "polarity": "bright",
+     "truth": 13,
+     "predicted": 44,
+     "matched": 6
+    },
+    {
+     "field": "923cab32ee",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 5,
+     "matched": 3
+    },
+    {
+     "field": "986f86c3b5",
+     "polarity": "dark",
+     "truth": 10,
+     "predicted": 20,
+     "matched": 8
+    },
+    {
+     "field": "d54e727066",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 50,
+     "matched": 3
+    },
+    {
+     "field": "7c5501d292",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 11,
+     "matched": 8
+    },
+    {
+     "field": "cb13cb5f85",
+     "polarity": "dark",
+     "truth": 2,
+     "predicted": 2,
+     "matched": 2
+    },
+    {
+     "field": "5a65f9eba2",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 31,
+     "matched": 1
+    },
+    {
+     "field": "87429394b0",
+     "polarity": "bright",
+     "truth": 8,
+     "predicted": 21,
+     "matched": 8
+    },
+    {
+     "field": "c294fece54",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 16,
+     "matched": 3
+    },
+    {
+     "field": "8136144eaf",
+     "polarity": "dark",
+     "truth": 10,
+     "predicted": 24,
+     "matched": 10
+    },
+    {
+     "field": "724248a877",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 235,
+     "matched": 2
+    },
+    {
+     "field": "345fb7ab68",
+     "polarity": "bright",
+     "truth": 5,
+     "predicted": 30,
+     "matched": 5
+    },
+    {
+     "field": "4bafa92eec",
+     "polarity": "dark",
+     "truth": 12,
+     "predicted": 29,
+     "matched": 9
+    },
+    {
+     "field": "b2f6f1bbf9",
+     "polarity": "dark",
+     "truth": 12,
+     "predicted": 24,
+     "matched": 7
+    },
+    {
+     "field": "f29baed81b",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 49,
+     "matched": 0
+    },
+    {
+     "field": "a562af31ea",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 27,
+     "matched": 1
+    },
+    {
+     "field": "3d103080e6",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 22,
+     "matched": 4
+    },
+    {
+     "field": "627acee9c4",
+     "polarity": "dark",
+     "truth": 53,
+     "predicted": 56,
+     "matched": 51
+    },
+    {
+     "field": "e8e39c913a",
+     "polarity": "dark",
+     "truth": 32,
+     "predicted": 35,
+     "matched": 28
+    },
+    {
+     "field": "34f4fb273d",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 19,
+     "matched": 0
+    },
+    {
+     "field": "2181ebb330",
+     "polarity": "bright",
+     "truth": 6,
+     "predicted": 19,
+     "matched": 6
+    },
+    {
+     "field": "bcab6454cf",
+     "polarity": "bright",
+     "truth": 20,
+     "predicted": 7,
+     "matched": 0
+    },
+    {
+     "field": "98a18b7db9",
+     "polarity": "dark",
+     "truth": 41,
+     "predicted": 22,
+     "matched": 16
+    },
+    {
+     "field": "8dffc01cc2",
+     "polarity": "bright",
+     "truth": 66,
+     "predicted": 118,
+     "matched": 14
+    },
+    {
+     "field": "c0ba8a65a5",
+     "polarity": "bright",
+     "truth": 5,
+     "predicted": 49,
+     "matched": 0
+    },
+    {
+     "field": "d83980d44e",
+     "polarity": "dark",
+     "truth": 80,
+     "predicted": 112,
+     "matched": 52
+    },
+    {
+     "field": "53025d5189",
+     "polarity": "dark",
+     "truth": 31,
+     "predicted": 159,
+     "matched": 31
+    },
+    {
+     "field": "391ef00939",
+     "polarity": "dark",
+     "truth": 43,
+     "predicted": 44,
+     "matched": 29
+    },
+    {
+     "field": "31121ca5cf",
+     "polarity": "dark",
+     "truth": 68,
+     "predicted": 75,
+     "matched": 61
+    },
+    {
+     "field": "3b18ef9b73",
+     "polarity": "bright",
+     "truth": 28,
+     "predicted": 23,
+     "matched": 15
+    },
+    {
+     "field": "208b16bbb7",
+     "polarity": "bright",
+     "truth": 16,
+     "predicted": 58,
+     "matched": 6
+    },
+    {
+     "field": "2387be5eaf",
+     "polarity": "bright",
+     "truth": 2,
+     "predicted": 320,
+     "matched": 1
+    },
+    {
+     "field": "39b0dc1f52",
+     "polarity": "bright",
+     "truth": 55,
+     "predicted": 63,
+     "matched": 35
+    },
+    {
+     "field": "b5ba9813a4",
+     "polarity": "dark",
+     "truth": 20,
+     "predicted": 179,
+     "matched": 6
+    },
+    {
+     "field": "294049f7a8",
+     "polarity": "bright",
+     "truth": 63,
+     "predicted": 92,
+     "matched": 63
+    },
+    {
+     "field": "8c22d1acd5",
+     "polarity": "bright",
+     "truth": 10,
+     "predicted": 78,
+     "matched": 6
+    },
+    {
+     "field": "e493a405ad",
+     "polarity": "dark",
+     "truth": 169,
+     "predicted": 297,
+     "matched": 137
+    },
+    {
+     "field": "3d1937b05c",
+     "polarity": "bright",
+     "truth": 43,
+     "predicted": 52,
+     "matched": 38
+    },
+    {
+     "field": "e49ed62b0b",
+     "polarity": "bright",
+     "truth": 37,
+     "predicted": 38,
+     "matched": 31
+    },
+    {
+     "field": "6fe6ed78ab",
+     "polarity": "bright",
+     "truth": 7,
+     "predicted": 32,
+     "matched": 4
+    },
+    {
+     "field": "70345dfad1",
+     "polarity": "bright",
+     "truth": 45,
+     "predicted": 107,
+     "matched": 25
+    },
+    {
+     "field": "f24b8804c9",
+     "polarity": "dark",
+     "truth": 25,
+     "predicted": 29,
+     "matched": 16
+    },
+    {
+     "field": "b95828224e",
+     "polarity": "bright",
+     "truth": 22,
+     "predicted": 22,
+     "matched": 21
+    },
+    {
+     "field": "f7fa7d1729",
+     "polarity": "dark",
+     "truth": 16,
+     "predicted": 26,
+     "matched": 10
+    },
+    {
+     "field": "2cd773d930",
+     "polarity": "dark",
+     "truth": 87,
+     "predicted": 82,
+     "matched": 62
+    },
+    {
+     "field": "96c772f28b",
+     "polarity": "bright",
+     "truth": 25,
+     "predicted": 51,
+     "matched": 14
+    },
+    {
+     "field": "84a6330bdb",
+     "polarity": "bright",
+     "truth": 62,
+     "predicted": 69,
+     "matched": 57
+    },
+    {
+     "field": "a8e3f32537",
+     "polarity": "bright",
+     "truth": 54,
+     "predicted": 163,
+     "matched": 8
+    },
+    {
+     "field": "ae843e9fc0",
+     "polarity": "bright",
+     "truth": 27,
+     "predicted": 35,
+     "matched": 21
+    },
+    {
+     "field": "c363833ad2",
+     "polarity": "bright",
+     "truth": 30,
+     "predicted": 53,
+     "matched": 21
+    }
+   ],
+   "imagej-B-auto": [
+    {
+     "field": "ddffc403e3",
+     "polarity": "bright",
+     "truth": 35,
+     "predicted": 25,
+     "matched": 6
+    },
+    {
+     "field": "4d951b622f",
+     "polarity": "dark",
+     "truth": 5,
+     "predicted": 40,
+     "matched": 5
+    },
+    {
+     "field": "0384c4e782",
+     "polarity": "dark",
+     "truth": 5,
+     "predicted": 179,
+     "matched": 4
+    },
+    {
+     "field": "9246d32fe0",
+     "polarity": "bright",
+     "truth": 48,
+     "predicted": 104,
+     "matched": 0
+    },
+    {
+     "field": "22d5aab090",
+     "polarity": "dark",
+     "truth": 60,
+     "predicted": 193,
+     "matched": 50
+    },
+    {
+     "field": "c61a50a061",
+     "polarity": "dark",
+     "truth": 125,
+     "predicted": 53,
+     "matched": 1
+    },
+    {
+     "field": "60c63e2383",
+     "polarity": "bright",
+     "truth": 159,
+     "predicted": 15,
+     "matched": 0
+    },
+    {
+     "field": "f77a745ba2",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 32,
+     "matched": 1
+    },
+    {
+     "field": "4e13b5c5f8",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 9,
+     "matched": 7
+    },
+    {
+     "field": "5a25d179cc",
+     "polarity": "bright",
+     "truth": 4,
+     "predicted": 43,
+     "matched": 4
+    },
+    {
+     "field": "ffae2f363e",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 41,
+     "matched": 0
+    },
+    {
+     "field": "e2d9d3d783",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 25,
+     "matched": 0
+    },
+    {
+     "field": "40afb05b44",
+     "polarity": "bright",
+     "truth": 72,
+     "predicted": 69,
+     "matched": 10
+    },
+    {
+     "field": "516b2f0aa8",
+     "polarity": "dark",
+     "truth": 18,
+     "predicted": 19,
+     "matched": 9
+    },
+    {
+     "field": "c0fcfec15c",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 15,
+     "matched": 4
+    },
+    {
+     "field": "a880175367",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 16,
+     "matched": 8
+    },
+    {
+     "field": "e7187b91bf",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 12,
+     "matched": 0
+    },
+    {
+     "field": "257e44104b",
+     "polarity": "dark",
+     "truth": 20,
+     "predicted": 37,
+     "matched": 17
+    },
+    {
+     "field": "2d6f268052",
+     "polarity": "dark",
+     "truth": 14,
+     "predicted": 21,
+     "matched": 13
+    },
+    {
+     "field": "f28b702df5",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 15,
+     "matched": 6
+    },
+    {
+     "field": "8f9db31734",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 85,
+     "matched": 0
+    },
+    {
+     "field": "b78bdee5d3",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 19,
+     "matched": 0
+    },
+    {
+     "field": "a2883fc6eb",
+     "polarity": "bright",
+     "truth": 65,
+     "predicted": 36,
+     "matched": 0
+    },
+    {
+     "field": "bc1fe886af",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 56,
+     "matched": 0
+    },
+    {
+     "field": "728f55aed4",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 46,
+     "matched": 0
+    },
+    {
+     "field": "99eb4bad25",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 42,
+     "matched": 0
+    },
+    {
+     "field": "39b3a6db5e",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 19,
+     "matched": 1
+    },
+    {
+     "field": "cc87926397",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 32,
+     "matched": 17
+    },
+    {
+     "field": "dbbbce5020",
+     "polarity": "dark",
+     "truth": 16,
+     "predicted": 22,
+     "matched": 10
+    },
+    {
+     "field": "c1cccb3332",
+     "polarity": "dark",
+     "truth": 15,
+     "predicted": 19,
+     "matched": 15
+    },
+    {
+     "field": "cf703078f2",
+     "polarity": "bright",
+     "truth": 8,
+     "predicted": 187,
+     "matched": 0
+    },
+    {
+     "field": "f98c5fb82a",
+     "polarity": "dark",
+     "truth": 45,
+     "predicted": 53,
+     "matched": 43
+    },
+    {
+     "field": "cecb19b837",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 6,
+     "matched": 1
+    },
+    {
+     "field": "90615b870a",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 5,
+     "matched": 1
+    },
+    {
+     "field": "17f1cecc7a",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 7,
+     "matched": 1
+    },
+    {
+     "field": "d5e8abb61d",
+     "polarity": "bright",
+     "truth": 69,
+     "predicted": 153,
+     "matched": 0
+    },
+    {
+     "field": "83afcabd95",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 6,
+     "matched": 4
+    },
+    {
+     "field": "b1fc590830",
+     "polarity": "dark",
+     "truth": 2,
+     "predicted": 8,
+     "matched": 0
+    },
+    {
+     "field": "e59a1a493e",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 13,
+     "matched": 0
+    },
+    {
+     "field": "b9deddff33",
+     "polarity": "bright",
+     "truth": 30,
+     "predicted": 41,
+     "matched": 1
+    },
+    {
+     "field": "3f97a9e821",
+     "polarity": "bright",
+     "truth": 65,
+     "predicted": 75,
+     "matched": 2
+    },
+    {
+     "field": "fc2851e6d3",
+     "polarity": "bright",
+     "truth": 29,
+     "predicted": 38,
+     "matched": 0
+    },
+    {
+     "field": "132788669c",
+     "polarity": "bright",
+     "truth": 17,
+     "predicted": 34,
+     "matched": 1
+    },
+    {
+     "field": "5f42a8d4a9",
+     "polarity": "bright",
+     "truth": 73,
+     "predicted": 59,
+     "matched": 1
+    },
+    {
+     "field": "04dbda93f9",
+     "polarity": "dark",
+     "truth": 32,
+     "predicted": 41,
+     "matched": 24
+    },
+    {
+     "field": "2fb8fe344c",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 11,
+     "matched": 1
+    },
+    {
+     "field": "8bf3782470",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 10,
+     "matched": 8
+    },
+    {
+     "field": "fff35f80e1",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 20,
+     "matched": 3
+    },
+    {
+     "field": "a1e18db01a",
+     "polarity": "bright",
+     "truth": 8,
+     "predicted": 25,
+     "matched": 2
+    },
+    {
+     "field": "d28fb3e471",
+     "polarity": "bright",
+     "truth": 13,
+     "predicted": 44,
+     "matched": 6
+    },
+    {
+     "field": "923cab32ee",
+     "polarity": "bright",
+     "truth": 4,
+     "predicted": 5,
+     "matched": 1
+    },
+    {
+     "field": "986f86c3b5",
+     "polarity": "dark",
+     "truth": 10,
+     "predicted": 20,
+     "matched": 8
+    },
+    {
+     "field": "d54e727066",
+     "polarity": "bright",
+     "truth": 4,
+     "predicted": 121,
+     "matched": 0
+    },
+    {
+     "field": "7c5501d292",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 11,
+     "matched": 8
+    },
+    {
+     "field": "cb13cb5f85",
+     "polarity": "dark",
+     "truth": 2,
+     "predicted": 2,
+     "matched": 2
+    },
+    {
+     "field": "5a65f9eba2",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 93,
+     "matched": 0
+    },
+    {
+     "field": "87429394b0",
+     "polarity": "bright",
+     "truth": 8,
+     "predicted": 21,
+     "matched": 8
+    },
+    {
+     "field": "c294fece54",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 16,
+     "matched": 3
+    },
+    {
+     "field": "8136144eaf",
+     "polarity": "dark",
+     "truth": 10,
+     "predicted": 24,
+     "matched": 10
+    },
+    {
+     "field": "724248a877",
+     "polarity": "bright",
+     "truth": 6,
+     "predicted": 201,
+     "matched": 0
+    },
+    {
+     "field": "345fb7ab68",
+     "polarity": "bright",
+     "truth": 5,
+     "predicted": 30,
+     "matched": 5
+    },
+    {
+     "field": "4bafa92eec",
+     "polarity": "dark",
+     "truth": 12,
+     "predicted": 29,
+     "matched": 9
+    },
+    {
+     "field": "b2f6f1bbf9",
+     "polarity": "dark",
+     "truth": 12,
+     "predicted": 24,
+     "matched": 7
+    },
+    {
+     "field": "f29baed81b",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 49,
+     "matched": 0
+    },
+    {
+     "field": "a562af31ea",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 27,
+     "matched": 1
+    },
+    {
+     "field": "3d103080e6",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 22,
+     "matched": 4
+    },
+    {
+     "field": "627acee9c4",
+     "polarity": "dark",
+     "truth": 53,
+     "predicted": 56,
+     "matched": 51
+    },
+    {
+     "field": "e8e39c913a",
+     "polarity": "dark",
+     "truth": 32,
+     "predicted": 35,
+     "matched": 28
+    },
+    {
+     "field": "34f4fb273d",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 19,
+     "matched": 0
+    },
+    {
+     "field": "2181ebb330",
+     "polarity": "bright",
+     "truth": 6,
+     "predicted": 19,
+     "matched": 6
+    },
+    {
+     "field": "bcab6454cf",
+     "polarity": "bright",
+     "truth": 20,
+     "predicted": 7,
+     "matched": 0
+    },
+    {
+     "field": "98a18b7db9",
+     "polarity": "bright",
+     "truth": 41,
+     "predicted": 37,
+     "matched": 0
+    },
+    {
+     "field": "8dffc01cc2",
+     "polarity": "bright",
+     "truth": 66,
+     "predicted": 118,
+     "matched": 14
+    },
+    {
+     "field": "c0ba8a65a5",
+     "polarity": "bright",
+     "truth": 5,
+     "predicted": 49,
+     "matched": 0
+    },
+    {
+     "field": "d83980d44e",
+     "polarity": "dark",
+     "truth": 80,
+     "predicted": 112,
+     "matched": 52
+    },
+    {
+     "field": "53025d5189",
+     "polarity": "dark",
+     "truth": 31,
+     "predicted": 159,
+     "matched": 31
+    },
+    {
+     "field": "391ef00939",
+     "polarity": "dark",
+     "truth": 43,
+     "predicted": 44,
+     "matched": 29
+    },
+    {
+     "field": "31121ca5cf",
+     "polarity": "dark",
+     "truth": 68,
+     "predicted": 75,
+     "matched": 61
+    },
+    {
+     "field": "3b18ef9b73",
+     "polarity": "bright",
+     "truth": 28,
+     "predicted": 23,
+     "matched": 15
+    },
+    {
+     "field": "208b16bbb7",
+     "polarity": "bright",
+     "truth": 16,
+     "predicted": 58,
+     "matched": 6
+    },
+    {
+     "field": "2387be5eaf",
+     "polarity": "bright",
+     "truth": 2,
+     "predicted": 320,
+     "matched": 1
+    },
+    {
+     "field": "39b0dc1f52",
+     "polarity": "bright",
+     "truth": 55,
+     "predicted": 63,
+     "matched": 35
+    },
+    {
+     "field": "b5ba9813a4",
+     "polarity": "dark",
+     "truth": 20,
+     "predicted": 179,
+     "matched": 6
+    },
+    {
+     "field": "294049f7a8",
+     "polarity": "bright",
+     "truth": 63,
+     "predicted": 92,
+     "matched": 63
+    },
+    {
+     "field": "8c22d1acd5",
+     "polarity": "dark",
+     "truth": 10,
+     "predicted": 10,
+     "matched": 1
+    },
+    {
+     "field": "e493a405ad",
+     "polarity": "dark",
+     "truth": 169,
+     "predicted": 297,
+     "matched": 137
+    },
+    {
+     "field": "3d1937b05c",
+     "polarity": "bright",
+     "truth": 43,
+     "predicted": 52,
+     "matched": 38
+    },
+    {
+     "field": "e49ed62b0b",
+     "polarity": "dark",
+     "truth": 37,
+     "predicted": 20,
+     "matched": 1
+    },
+    {
+     "field": "6fe6ed78ab",
+     "polarity": "bright",
+     "truth": 7,
+     "predicted": 32,
+     "matched": 4
+    },
+    {
+     "field": "70345dfad1",
+     "polarity": "bright",
+     "truth": 45,
+     "predicted": 107,
+     "matched": 25
+    },
+    {
+     "field": "f24b8804c9",
+     "polarity": "dark",
+     "truth": 25,
+     "predicted": 29,
+     "matched": 16
+    },
+    {
+     "field": "b95828224e",
+     "polarity": "bright",
+     "truth": 22,
+     "predicted": 22,
+     "matched": 21
+    },
+    {
+     "field": "f7fa7d1729",
+     "polarity": "dark",
+     "truth": 16,
+     "predicted": 26,
+     "matched": 10
+    },
+    {
+     "field": "2cd773d930",
+     "polarity": "bright",
+     "truth": 87,
+     "predicted": 14,
+     "matched": 0
+    },
+    {
+     "field": "96c772f28b",
+     "polarity": "bright",
+     "truth": 25,
+     "predicted": 51,
+     "matched": 14
+    },
+    {
+     "field": "84a6330bdb",
+     "polarity": "bright",
+     "truth": 62,
+     "predicted": 69,
+     "matched": 57
+    },
+    {
+     "field": "a8e3f32537",
+     "polarity": "bright",
+     "truth": 54,
+     "predicted": 163,
+     "matched": 8
+    },
+    {
+     "field": "ae843e9fc0",
+     "polarity": "bright",
+     "truth": 27,
+     "predicted": 35,
+     "matched": 21
+    },
+    {
+     "field": "c363833ad2",
+     "polarity": "bright",
+     "truth": 30,
+     "predicted": 53,
+     "matched": 21
+    }
+   ],
+   "imagej-C": [
+    {
+     "field": "ddffc403e3",
+     "polarity": "bright",
+     "truth": 35,
+     "predicted": 25,
+     "matched": 6
+    },
+    {
+     "field": "4d951b622f",
+     "polarity": "dark",
+     "truth": 5,
+     "predicted": 19,
+     "matched": 5
+    },
+    {
+     "field": "0384c4e782",
+     "polarity": "dark",
+     "truth": 5,
+     "predicted": 133,
+     "matched": 3
+    },
+    {
+     "field": "9246d32fe0",
+     "polarity": "dark",
+     "truth": 48,
+     "predicted": 63,
+     "matched": 27
+    },
+    {
+     "field": "22d5aab090",
+     "polarity": "dark",
+     "truth": 60,
+     "predicted": 108,
+     "matched": 57
+    },
+    {
+     "field": "c61a50a061",
+     "polarity": "bright",
+     "truth": 125,
+     "predicted": 157,
+     "matched": 100
+    },
+    {
+     "field": "60c63e2383",
+     "polarity": "dark",
+     "truth": 159,
+     "predicted": 270,
+     "matched": 1
+    },
+    {
+     "field": "f77a745ba2",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 27,
+     "matched": 1
+    },
+    {
+     "field": "4e13b5c5f8",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 9,
+     "matched": 7
+    },
+    {
+     "field": "5a25d179cc",
+     "polarity": "bright",
+     "truth": 4,
+     "predicted": 30,
+     "matched": 4
+    },
+    {
+     "field": "ffae2f363e",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 13,
+     "matched": 1
+    },
+    {
+     "field": "e2d9d3d783",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 22,
+     "matched": 0
+    },
+    {
+     "field": "40afb05b44",
+     "polarity": "bright",
+     "truth": 72,
+     "predicted": 51,
+     "matched": 11
+    },
+    {
+     "field": "516b2f0aa8",
+     "polarity": "dark",
+     "truth": 18,
+     "predicted": 17,
+     "matched": 9
+    },
+    {
+     "field": "c0fcfec15c",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 16,
+     "matched": 4
+    },
+    {
+     "field": "a880175367",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 15,
+     "matched": 8
+    },
+    {
+     "field": "e7187b91bf",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 12,
+     "matched": 1
+    },
+    {
+     "field": "257e44104b",
+     "polarity": "dark",
+     "truth": 20,
+     "predicted": 30,
+     "matched": 16
+    },
+    {
+     "field": "2d6f268052",
+     "polarity": "dark",
+     "truth": 14,
+     "predicted": 17,
+     "matched": 10
+    },
+    {
+     "field": "f28b702df5",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 11,
+     "matched": 6
+    },
+    {
+     "field": "8f9db31734",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 14,
+     "matched": 1
+    },
+    {
+     "field": "b78bdee5d3",
+     "polarity": "bright",
+     "truth": 6,
+     "predicted": 16,
+     "matched": 0
+    },
+    {
+     "field": "a2883fc6eb",
+     "polarity": "dark",
+     "truth": 65,
+     "predicted": 94,
+     "matched": 52
+    },
+    {
+     "field": "bc1fe886af",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 45,
+     "matched": 0
+    },
+    {
+     "field": "728f55aed4",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 44,
+     "matched": 0
+    },
+    {
+     "field": "99eb4bad25",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 39,
+     "matched": 0
+    },
+    {
+     "field": "39b3a6db5e",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 6,
+     "matched": 1
+    },
+    {
+     "field": "cc87926397",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 31,
+     "matched": 17
+    },
+    {
+     "field": "dbbbce5020",
+     "polarity": "dark",
+     "truth": 16,
+     "predicted": 19,
+     "matched": 9
+    },
+    {
+     "field": "c1cccb3332",
+     "polarity": "dark",
+     "truth": 15,
+     "predicted": 23,
+     "matched": 15
+    },
+    {
+     "field": "cf703078f2",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 21,
+     "matched": 6
+    },
+    {
+     "field": "f98c5fb82a",
+     "polarity": "dark",
+     "truth": 45,
+     "predicted": 51,
+     "matched": 44
+    },
+    {
+     "field": "cecb19b837",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 23,
+     "matched": 1
+    },
+    {
+     "field": "90615b870a",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 16,
+     "matched": 1
+    },
+    {
+     "field": "17f1cecc7a",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 14,
+     "matched": 1
+    },
+    {
+     "field": "d5e8abb61d",
+     "polarity": "dark",
+     "truth": 69,
+     "predicted": 17,
+     "matched": 1
+    },
+    {
+     "field": "83afcabd95",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 5,
+     "matched": 4
+    },
+    {
+     "field": "b1fc590830",
+     "polarity": "bright",
+     "truth": 2,
+     "predicted": 59,
+     "matched": 1
+    },
+    {
+     "field": "e59a1a493e",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 67,
+     "matched": 3
+    },
+    {
+     "field": "b9deddff33",
+     "polarity": "dark",
+     "truth": 30,
+     "predicted": 36,
+     "matched": 20
+    },
+    {
+     "field": "3f97a9e821",
+     "polarity": "dark",
+     "truth": 65,
+     "predicted": 58,
+     "matched": 30
+    },
+    {
+     "field": "fc2851e6d3",
+     "polarity": "dark",
+     "truth": 29,
+     "predicted": 56,
+     "matched": 19
+    },
+    {
+     "field": "132788669c",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 27,
+     "matched": 9
+    },
+    {
+     "field": "5f42a8d4a9",
+     "polarity": "dark",
+     "truth": 73,
+     "predicted": 107,
+     "matched": 32
+    },
+    {
+     "field": "04dbda93f9",
+     "polarity": "dark",
+     "truth": 32,
+     "predicted": 36,
+     "matched": 23
+    },
+    {
+     "field": "2fb8fe344c",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 8,
+     "matched": 1
+    },
+    {
+     "field": "8bf3782470",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 15,
+     "matched": 8
+    },
+    {
+     "field": "fff35f80e1",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 28,
+     "matched": 2
+    },
+    {
+     "field": "a1e18db01a",
+     "polarity": "bright",
+     "truth": 8,
+     "predicted": 23,
+     "matched": 6
+    },
+    {
+     "field": "d28fb3e471",
+     "polarity": "bright",
+     "truth": 13,
+     "predicted": 41,
+     "matched": 6
+    },
+    {
+     "field": "923cab32ee",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 3,
+     "matched": 3
+    },
+    {
+     "field": "986f86c3b5",
+     "polarity": "dark",
+     "truth": 10,
+     "predicted": 14,
+     "matched": 8
+    },
+    {
+     "field": "d54e727066",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 57,
+     "matched": 2
+    },
+    {
+     "field": "7c5501d292",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 8,
+     "matched": 8
+    },
+    {
+     "field": "cb13cb5f85",
+     "polarity": "dark",
+     "truth": 2,
+     "predicted": 2,
+     "matched": 2
+    },
+    {
+     "field": "5a65f9eba2",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 54,
+     "matched": 1
+    },
+    {
+     "field": "87429394b0",
+     "polarity": "bright",
+     "truth": 8,
+     "predicted": 22,
+     "matched": 8
+    },
+    {
+     "field": "c294fece54",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 15,
+     "matched": 3
+    },
+    {
+     "field": "8136144eaf",
+     "polarity": "dark",
+     "truth": 10,
+     "predicted": 21,
+     "matched": 10
+    },
+    {
+     "field": "724248a877",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 88,
+     "matched": 1
+    },
+    {
+     "field": "345fb7ab68",
+     "polarity": "bright",
+     "truth": 5,
+     "predicted": 31,
+     "matched": 5
+    },
+    {
+     "field": "4bafa92eec",
+     "polarity": "dark",
+     "truth": 12,
+     "predicted": 30,
+     "matched": 7
+    },
+    {
+     "field": "b2f6f1bbf9",
+     "polarity": "dark",
+     "truth": 12,
+     "predicted": 15,
+     "matched": 7
+    },
+    {
+     "field": "f29baed81b",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 17,
+     "matched": 0
+    },
+    {
+     "field": "a562af31ea",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 24,
+     "matched": 3
+    },
+    {
+     "field": "3d103080e6",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 25,
+     "matched": 9
+    },
+    {
+     "field": "627acee9c4",
+     "polarity": "dark",
+     "truth": 53,
+     "predicted": 58,
+     "matched": 50
+    },
+    {
+     "field": "e8e39c913a",
+     "polarity": "dark",
+     "truth": 32,
+     "predicted": 35,
+     "matched": 29
+    },
+    {
+     "field": "34f4fb273d",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 17,
+     "matched": 0
+    },
+    {
+     "field": "2181ebb330",
+     "polarity": "bright",
+     "truth": 6,
+     "predicted": 21,
+     "matched": 5
+    },
+    {
+     "field": "bcab6454cf",
+     "polarity": "bright",
+     "truth": 20,
+     "predicted": 4,
+     "matched": 0
+    },
+    {
+     "field": "98a18b7db9",
+     "polarity": "dark",
+     "truth": 41,
+     "predicted": 36,
+     "matched": 19
+    },
+    {
+     "field": "8dffc01cc2",
+     "polarity": "bright",
+     "truth": 66,
+     "predicted": 98,
+     "matched": 19
+    },
+    {
+     "field": "c0ba8a65a5",
+     "polarity": "bright",
+     "truth": 5,
+     "predicted": 24,
+     "matched": 1
+    },
+    {
+     "field": "d83980d44e",
+     "polarity": "dark",
+     "truth": 80,
+     "predicted": 72,
+     "matched": 38
+    },
+    {
+     "field": "53025d5189",
+     "polarity": "dark",
+     "truth": 31,
+     "predicted": 41,
+     "matched": 30
+    },
+    {
+     "field": "391ef00939",
+     "polarity": "dark",
+     "truth": 43,
+     "predicted": 41,
+     "matched": 27
+    },
+    {
+     "field": "31121ca5cf",
+     "polarity": "dark",
+     "truth": 68,
+     "predicted": 68,
+     "matched": 56
+    },
+    {
+     "field": "3b18ef9b73",
+     "polarity": "bright",
+     "truth": 28,
+     "predicted": 25,
+     "matched": 14
+    },
+    {
+     "field": "208b16bbb7",
+     "polarity": "bright",
+     "truth": 16,
+     "predicted": 41,
+     "matched": 4
+    },
+    {
+     "field": "2387be5eaf",
+     "polarity": "bright",
+     "truth": 2,
+     "predicted": 240,
+     "matched": 0
+    },
+    {
+     "field": "39b0dc1f52",
+     "polarity": "bright",
+     "truth": 55,
+     "predicted": 60,
+     "matched": 34
+    },
+    {
+     "field": "b5ba9813a4",
+     "polarity": "dark",
+     "truth": 20,
+     "predicted": 28,
+     "matched": 15
+    },
+    {
+     "field": "294049f7a8",
+     "polarity": "bright",
+     "truth": 63,
+     "predicted": 90,
+     "matched": 63
+    },
+    {
+     "field": "8c22d1acd5",
+     "polarity": "bright",
+     "truth": 10,
+     "predicted": 56,
+     "matched": 6
+    },
+    {
+     "field": "e493a405ad",
+     "polarity": "dark",
+     "truth": 169,
+     "predicted": 143,
+     "matched": 128
+    },
+    {
+     "field": "3d1937b05c",
+     "polarity": "bright",
+     "truth": 43,
+     "predicted": 51,
+     "matched": 39
+    },
+    {
+     "field": "e49ed62b0b",
+     "polarity": "bright",
+     "truth": 37,
+     "predicted": 36,
+     "matched": 31
+    },
+    {
+     "field": "6fe6ed78ab",
+     "polarity": "bright",
+     "truth": 7,
+     "predicted": 29,
+     "matched": 5
+    },
+    {
+     "field": "70345dfad1",
+     "polarity": "bright",
+     "truth": 45,
+     "predicted": 82,
+     "matched": 31
+    },
+    {
+     "field": "f24b8804c9",
+     "polarity": "dark",
+     "truth": 25,
+     "predicted": 29,
+     "matched": 16
+    },
+    {
+     "field": "b95828224e",
+     "polarity": "bright",
+     "truth": 22,
+     "predicted": 22,
+     "matched": 21
+    },
+    {
+     "field": "f7fa7d1729",
+     "polarity": "dark",
+     "truth": 16,
+     "predicted": 25,
+     "matched": 12
+    },
+    {
+     "field": "2cd773d930",
+     "polarity": "dark",
+     "truth": 87,
+     "predicted": 85,
+     "matched": 65
+    },
+    {
+     "field": "96c772f28b",
+     "polarity": "bright",
+     "truth": 25,
+     "predicted": 44,
+     "matched": 14
+    },
+    {
+     "field": "84a6330bdb",
+     "polarity": "bright",
+     "truth": 62,
+     "predicted": 65,
+     "matched": 57
+    },
+    {
+     "field": "a8e3f32537",
+     "polarity": "bright",
+     "truth": 54,
+     "predicted": 76,
+     "matched": 33
+    },
+    {
+     "field": "ae843e9fc0",
+     "polarity": "bright",
+     "truth": 27,
+     "predicted": 35,
+     "matched": 21
+    },
+    {
+     "field": "c363833ad2",
+     "polarity": "bright",
+     "truth": 30,
+     "predicted": 41,
+     "matched": 23
+    }
+   ],
+   "imagej-C-auto": [
+    {
+     "field": "ddffc403e3",
+     "polarity": "bright",
+     "truth": 35,
+     "predicted": 25,
+     "matched": 6
+    },
+    {
+     "field": "4d951b622f",
+     "polarity": "dark",
+     "truth": 5,
+     "predicted": 19,
+     "matched": 5
+    },
+    {
+     "field": "0384c4e782",
+     "polarity": "dark",
+     "truth": 5,
+     "predicted": 133,
+     "matched": 3
+    },
+    {
+     "field": "9246d32fe0",
+     "polarity": "bright",
+     "truth": 48,
+     "predicted": 77,
+     "matched": 1
+    },
+    {
+     "field": "22d5aab090",
+     "polarity": "dark",
+     "truth": 60,
+     "predicted": 108,
+     "matched": 57
+    },
+    {
+     "field": "c61a50a061",
+     "polarity": "dark",
+     "truth": 125,
+     "predicted": 69,
+     "matched": 4
+    },
+    {
+     "field": "60c63e2383",
+     "polarity": "bright",
+     "truth": 159,
+     "predicted": 15,
+     "matched": 0
+    },
+    {
+     "field": "f77a745ba2",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 27,
+     "matched": 1
+    },
+    {
+     "field": "4e13b5c5f8",
+     "polarity": "dark",
+     "truth": 7,
+     "predicted": 9,
+     "matched": 7
+    },
+    {
+     "field": "5a25d179cc",
+     "polarity": "bright",
+     "truth": 4,
+     "predicted": 30,
+     "matched": 4
+    },
+    {
+     "field": "ffae2f363e",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 30,
+     "matched": 0
+    },
+    {
+     "field": "e2d9d3d783",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 22,
+     "matched": 0
+    },
+    {
+     "field": "40afb05b44",
+     "polarity": "bright",
+     "truth": 72,
+     "predicted": 51,
+     "matched": 11
+    },
+    {
+     "field": "516b2f0aa8",
+     "polarity": "dark",
+     "truth": 18,
+     "predicted": 17,
+     "matched": 9
+    },
+    {
+     "field": "c0fcfec15c",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 16,
+     "matched": 4
+    },
+    {
+     "field": "a880175367",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 15,
+     "matched": 8
+    },
+    {
+     "field": "e7187b91bf",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 12,
+     "matched": 1
+    },
+    {
+     "field": "257e44104b",
+     "polarity": "dark",
+     "truth": 20,
+     "predicted": 30,
+     "matched": 16
+    },
+    {
+     "field": "2d6f268052",
+     "polarity": "dark",
+     "truth": 14,
+     "predicted": 17,
+     "matched": 10
+    },
+    {
+     "field": "f28b702df5",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 11,
+     "matched": 6
+    },
+    {
+     "field": "8f9db31734",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 52,
+     "matched": 0
+    },
+    {
+     "field": "b78bdee5d3",
+     "polarity": "dark",
+     "truth": 6,
+     "predicted": 18,
+     "matched": 0
+    },
+    {
+     "field": "a2883fc6eb",
+     "polarity": "bright",
+     "truth": 65,
+     "predicted": 77,
+     "matched": 0
+    },
+    {
+     "field": "bc1fe886af",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 45,
+     "matched": 0
+    },
+    {
+     "field": "728f55aed4",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 44,
+     "matched": 0
+    },
+    {
+     "field": "99eb4bad25",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 39,
+     "matched": 0
+    },
+    {
+     "field": "39b3a6db5e",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 6,
+     "matched": 1
+    },
+    {
+     "field": "cc87926397",
+     "polarity": "dark",
+     "truth": 17,
+     "predicted": 31,
+     "matched": 17
+    },
+    {
+     "field": "dbbbce5020",
+     "polarity": "dark",
+     "truth": 16,
+     "predicted": 19,
+     "matched": 9
+    },
+    {
+     "field": "c1cccb3332",
+     "polarity": "dark",
+     "truth": 15,
+     "predicted": 23,
+     "matched": 15
+    },
+    {
+     "field": "cf703078f2",
+     "polarity": "bright",
+     "truth": 8,
+     "predicted": 134,
+     "matched": 0
+    },
+    {
+     "field": "f98c5fb82a",
+     "polarity": "dark",
+     "truth": 45,
+     "predicted": 51,
+     "matched": 44
+    },
+    {
+     "field": "cecb19b837",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 23,
+     "matched": 1
+    },
+    {
+     "field": "90615b870a",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 16,
+     "matched": 1
+    },
+    {
+     "field": "17f1cecc7a",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 14,
+     "matched": 1
+    },
+    {
+     "field": "d5e8abb61d",
+     "polarity": "bright",
+     "truth": 69,
+     "predicted": 154,
+     "matched": 0
+    },
+    {
+     "field": "83afcabd95",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 5,
+     "matched": 4
+    },
+    {
+     "field": "b1fc590830",
+     "polarity": "dark",
+     "truth": 2,
+     "predicted": 38,
+     "matched": 1
+    },
+    {
+     "field": "e59a1a493e",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 24,
+     "matched": 0
+    },
+    {
+     "field": "b9deddff33",
+     "polarity": "bright",
+     "truth": 30,
+     "predicted": 38,
+     "matched": 0
+    },
+    {
+     "field": "3f97a9e821",
+     "polarity": "bright",
+     "truth": 65,
+     "predicted": 48,
+     "matched": 1
+    },
+    {
+     "field": "fc2851e6d3",
+     "polarity": "bright",
+     "truth": 29,
+     "predicted": 16,
+     "matched": 1
+    },
+    {
+     "field": "132788669c",
+     "polarity": "bright",
+     "truth": 17,
+     "predicted": 26,
+     "matched": 1
+    },
+    {
+     "field": "5f42a8d4a9",
+     "polarity": "bright",
+     "truth": 73,
+     "predicted": 59,
+     "matched": 1
+    },
+    {
+     "field": "04dbda93f9",
+     "polarity": "dark",
+     "truth": 32,
+     "predicted": 36,
+     "matched": 23
+    },
+    {
+     "field": "2fb8fe344c",
+     "polarity": "dark",
+     "truth": 1,
+     "predicted": 8,
+     "matched": 1
+    },
+    {
+     "field": "8bf3782470",
+     "polarity": "dark",
+     "truth": 8,
+     "predicted": 15,
+     "matched": 8
+    },
+    {
+     "field": "fff35f80e1",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 28,
+     "matched": 2
+    },
+    {
+     "field": "a1e18db01a",
+     "polarity": "bright",
+     "truth": 8,
+     "predicted": 23,
+     "matched": 6
+    },
+    {
+     "field": "d28fb3e471",
+     "polarity": "bright",
+     "truth": 13,
+     "predicted": 41,
+     "matched": 6
+    },
+    {
+     "field": "923cab32ee",
+     "polarity": "bright",
+     "truth": 4,
+     "predicted": 14,
+     "matched": 0
+    },
+    {
+     "field": "986f86c3b5",
+     "polarity": "dark",
+     "truth": 10,
+     "predicted": 14,
+     "matched": 8
+    },
+    {
+     "field": "d54e727066",
+     "polarity": "bright",
+     "truth": 4,
+     "predicted": 75,
+     "matched": 0
+    },
+    {
+     "field": "7c5501d292",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 8,
+     "matched": 8
+    },
+    {
+     "field": "cb13cb5f85",
+     "polarity": "dark",
+     "truth": 2,
+     "predicted": 2,
+     "matched": 2
+    },
+    {
+     "field": "5a65f9eba2",
+     "polarity": "bright",
+     "truth": 1,
+     "predicted": 53,
+     "matched": 0
+    },
+    {
+     "field": "87429394b0",
+     "polarity": "bright",
+     "truth": 8,
+     "predicted": 22,
+     "matched": 8
+    },
+    {
+     "field": "c294fece54",
+     "polarity": "dark",
+     "truth": 3,
+     "predicted": 15,
+     "matched": 3
+    },
+    {
+     "field": "8136144eaf",
+     "polarity": "dark",
+     "truth": 10,
+     "predicted": 21,
+     "matched": 10
+    },
+    {
+     "field": "724248a877",
+     "polarity": "bright",
+     "truth": 6,
+     "predicted": 87,
+     "matched": 0
+    },
+    {
+     "field": "345fb7ab68",
+     "polarity": "bright",
+     "truth": 5,
+     "predicted": 31,
+     "matched": 5
+    },
+    {
+     "field": "4bafa92eec",
+     "polarity": "dark",
+     "truth": 12,
+     "predicted": 30,
+     "matched": 7
+    },
+    {
+     "field": "b2f6f1bbf9",
+     "polarity": "dark",
+     "truth": 12,
+     "predicted": 15,
+     "matched": 7
+    },
+    {
+     "field": "f29baed81b",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 17,
+     "matched": 0
+    },
+    {
+     "field": "a562af31ea",
+     "polarity": "bright",
+     "truth": 3,
+     "predicted": 24,
+     "matched": 3
+    },
+    {
+     "field": "3d103080e6",
+     "polarity": "dark",
+     "truth": 9,
+     "predicted": 25,
+     "matched": 9
+    },
+    {
+     "field": "627acee9c4",
+     "polarity": "dark",
+     "truth": 53,
+     "predicted": 58,
+     "matched": 50
+    },
+    {
+     "field": "e8e39c913a",
+     "polarity": "dark",
+     "truth": 32,
+     "predicted": 35,
+     "matched": 29
+    },
+    {
+     "field": "34f4fb273d",
+     "polarity": "dark",
+     "truth": 4,
+     "predicted": 17,
+     "matched": 0
+    },
+    {
+     "field": "2181ebb330",
+     "polarity": "bright",
+     "truth": 6,
+     "predicted": 21,
+     "matched": 5
+    },
+    {
+     "field": "bcab6454cf",
+     "polarity": "bright",
+     "truth": 20,
+     "predicted": 4,
+     "matched": 0
+    },
+    {
+     "field": "98a18b7db9",
+     "polarity": "bright",
+     "truth": 41,
+     "predicted": 29,
+     "matched": 0
+    },
+    {
+     "field": "8dffc01cc2",
+     "polarity": "bright",
+     "truth": 66,
+     "predicted": 98,
+     "matched": 19
+    },
+    {
+     "field": "c0ba8a65a5",
+     "polarity": "bright",
+     "truth": 5,
+     "predicted": 24,
+     "matched": 1
+    },
+    {
+     "field": "d83980d44e",
+     "polarity": "dark",
+     "truth": 80,
+     "predicted": 72,
+     "matched": 38
+    },
+    {
+     "field": "53025d5189",
+     "polarity": "dark",
+     "truth": 31,
+     "predicted": 41,
+     "matched": 30
+    },
+    {
+     "field": "391ef00939",
+     "polarity": "dark",
+     "truth": 43,
+     "predicted": 41,
+     "matched": 27
+    },
+    {
+     "field": "31121ca5cf",
+     "polarity": "dark",
+     "truth": 68,
+     "predicted": 68,
+     "matched": 56
+    },
+    {
+     "field": "3b18ef9b73",
+     "polarity": "bright",
+     "truth": 28,
+     "predicted": 25,
+     "matched": 14
+    },
+    {
+     "field": "208b16bbb7",
+     "polarity": "bright",
+     "truth": 16,
+     "predicted": 41,
+     "matched": 4
+    },
+    {
+     "field": "2387be5eaf",
+     "polarity": "bright",
+     "truth": 2,
+     "predicted": 240,
+     "matched": 0
+    },
+    {
+     "field": "39b0dc1f52",
+     "polarity": "bright",
+     "truth": 55,
+     "predicted": 60,
+     "matched": 34
+    },
+    {
+     "field": "b5ba9813a4",
+     "polarity": "dark",
+     "truth": 20,
+     "predicted": 28,
+     "matched": 15
+    },
+    {
+     "field": "294049f7a8",
+     "polarity": "bright",
+     "truth": 63,
+     "predicted": 90,
+     "matched": 63
+    },
+    {
+     "field": "8c22d1acd5",
+     "polarity": "dark",
+     "truth": 10,
+     "predicted": 21,
+     "matched": 0
+    },
+    {
+     "field": "e493a405ad",
+     "polarity": "dark",
+     "truth": 169,
+     "predicted": 143,
+     "matched": 128
+    },
+    {
+     "field": "3d1937b05c",
+     "polarity": "bright",
+     "truth": 43,
+     "predicted": 51,
+     "matched": 39
+    },
+    {
+     "field": "e49ed62b0b",
+     "polarity": "dark",
+     "truth": 37,
+     "predicted": 19,
+     "matched": 1
+    },
+    {
+     "field": "6fe6ed78ab",
+     "polarity": "bright",
+     "truth": 7,
+     "predicted": 29,
+     "matched": 5
+    },
+    {
+     "field": "70345dfad1",
+     "polarity": "bright",
+     "truth": 45,
+     "predicted": 82,
+     "matched": 31
+    },
+    {
+     "field": "f24b8804c9",
+     "polarity": "dark",
+     "truth": 25,
+     "predicted": 29,
+     "matched": 16
+    },
+    {
+     "field": "b95828224e",
+     "polarity": "bright",
+     "truth": 22,
+     "predicted": 22,
+     "matched": 21
+    },
+    {
+     "field": "f7fa7d1729",
+     "polarity": "dark",
+     "truth": 16,
+     "predicted": 25,
+     "matched": 12
+    },
+    {
+     "field": "2cd773d930",
+     "polarity": "bright",
+     "truth": 87,
+     "predicted": 16,
+     "matched": 0
+    },
+    {
+     "field": "96c772f28b",
+     "polarity": "bright",
+     "truth": 25,
+     "predicted": 44,
+     "matched": 14
+    },
+    {
+     "field": "84a6330bdb",
+     "polarity": "bright",
+     "truth": 62,
+     "predicted": 65,
+     "matched": 57
+    },
+    {
+     "field": "a8e3f32537",
+     "polarity": "bright",
+     "truth": 54,
+     "predicted": 76,
+     "matched": 33
+    },
+    {
+     "field": "ae843e9fc0",
+     "polarity": "bright",
+     "truth": 27,
+     "predicted": 35,
+     "matched": 21
+    },
+    {
+     "field": "c363833ad2",
+     "polarity": "bright",
+     "truth": 30,
+     "predicted": 41,
+     "matched": 23
+    }
+   ]
+  }
+ },
+ "total_seconds": 2793.606153011322
+}

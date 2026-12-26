@@ -1,4 +1,4 @@
-# SEMLab developer tasks. `make check` must pass before every commit.
+# Nanoveris Studio developer tasks. `make check` must pass before every commit.
 PY ?= python
 NPX ?= npx
 

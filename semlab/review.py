@@ -1,4 +1,4 @@
-"""Read-only review of a trusted SEMLab NeXus export and its original source TIFF."""
+"""Read-only review of a trusted Nanoveris Studio (SEMLab) NeXus export and its original source TIFF."""
 
 import argparse
 from datetime import datetime, timezone
@@ -26,13 +26,31 @@ def equal(x, y):
     return x == y
 
 
+# What a numerical replay cannot show, per measurement: the independent check a reviewer still owes.
+GUIDANCE = {
+    "afm": "Verify Z against a step standard. Repeat with different plateau windows or levelling.",
+    "lattice": "Inspect harmonics and verify peak spacings with a reference crystal.",
+    "saed": "Check centre and the 1/d convention against a diffraction standard.",
+    "stereo": "Inspect the vertical residual and independently calibrate both tilts.",
+    "powders": "Inspect border choices and compare counts with hand-labelled fields.",
+    "fractions": "Inspect thresholds against an independent phase mask.",
+    "colloids": "Compare outlines with hand-annotated fields from the same microscope and check the pixel size with a calibration standard.",
+    "assembly": "Inspect the detected centres; order parameters inherit every missed or merged particle.",
+    "phases": "Confirm the camera or pixel calibration with a known crystal; a spacing match alone does not prove a phase.",
+    "terraces": "Verify Z against a step standard and inspect the levelling on the terraces used.",
+    "domains": "Repeat with another threshold and scan size; the period depends on both.",
+    "transport": "Measure the channel on the image yourself and check the pixel size with a calibration standard.",
+}
+CALIBRATED = ("powders", "fractions", "colloids", "assembly", "phases", "terraces", "domains", "transport")
+
+
 def review(nexus, source):
     source = Path(source)
     with h5py.File(nexus, "r") as f:
         saved = json.loads(f["entry/analysis/measurement_json"][()])
         record = saved["provenance"]
         tool = record["plugin"]
-        if tool not in ("afm", "saed", "lattice", "stereo", "powders", "fractions"):
+        if tool not in GUIDANCE:
             raise ValueError("Replay needs a self-contained image analysis; external text spectra cannot be reconstructed from their hashes.")
         params = dict(record["params"])
         original = params.pop("image")
@@ -47,7 +65,7 @@ def review(nexus, source):
         native, _, meta = server.load(image.request, original)
         raw = f["entry/data/raw"]
         checks = {"raw_pixels": raw.shape == native.shape and raw.dtype == native.dtype and np.array_equal(raw[:], native)}
-        if tool in ("powders", "fractions") and record.get("pixel_nm") != meta.get("pixel"):
+        if tool in CALIBRATED and record.get("pixel_nm") != meta.get("pixel"):
             raise ValueError("Workspace calibration differs from the original TIFF. Recreate calibration before comparison.")
         fresh = image.run(tool, **params)
         for name in ("unit", "value", "stats", "records"):
@@ -59,14 +77,6 @@ def review(nexus, source):
             for path, array in [("analysis/height", z), ("data/x", np.arange(z.shape[1]) * dx), ("data/y", np.arange(z.shape[0]) * dy)]:
                 data = f["entry/" + path]
                 checks[path] = data.attrs.get("units") == "nm" and data.shape == array.shape and bool(np.allclose(data[:], array, rtol=1e-6, atol=1e-8))
-        guidance = {
-            "afm": "Verify Z against a step standard. Repeat with different plateau windows or levelling.",
-            "lattice": "Inspect harmonics and verify peak spacings with a reference crystal.",
-            "saed": "Check centre and the 1/d convention against a diffraction standard.",
-            "stereo": "Inspect the vertical residual and independently calibrate both tilts.",
-            "powders": "Inspect border choices and compare counts with hand-labelled fields.",
-            "fractions": "Inspect thresholds against an independent phase mask.",
-        }
         return dict(
             utc=datetime.now(timezone.utc).isoformat(),
             plugin=tool,
@@ -80,7 +90,7 @@ def review(nexus, source):
             replay_software=fresh["provenance"]["software"],
             checks=checks,
             matched=all(checks.values()),
-            next_check=guidance[tool],
+            next_check=GUIDANCE[tool],
             scope="Numerical replay, not independent validation, authentication or a digital signature.",
         )
 

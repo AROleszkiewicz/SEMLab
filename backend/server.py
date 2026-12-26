@@ -15,7 +15,7 @@ from metrology import settings,data_height
 from fastapi import FastAPI,Request,UploadFile,File,Form
 from fastapi.responses import Response
 import report
-app=FastAPI(title='SEMLab',version='2.1.0-beta.1')
+app=FastAPI(title='Nanoveris Studio',version='2.1.0-beta.1')
 registry={p.stem:importlib.import_module('plugins.'+p.stem).run for p in (Path(__file__).parent/'plugins').glob('*.py')}
 root=Path(__file__).resolve().parent
 def parse_users(spec):
@@ -156,7 +156,7 @@ def map_array(req,n):
 def info(n,b):
  if n.lower().endswith(('.tif','.tiff')):
   with tifffile.TiffFile(io.BytesIO(b)) as t:kd=imports.kind(t);first=t.pages[0]
-  if kd=='colour' and max(first.shape)<=10000 and np.prod(first.shape[:2])<=16_000_000:
+  if kd=='colour' and max(first.shape)<=imports.SIDE and np.prod(first.shape[:2])<=imports.PLANE:
    with tifffile.TiffFile(io.BytesIO(b)) as t:kd='image' if imports.equal_channels(imports.channels_last(t.pages[0],t.pages[0].asarray())) is not None else kd
   if kd=='image':return dict(name=n,kind='image',**decode(b)[2])
   imports.frames(b,n,only=0);return dict(name=n,kind=kd)
@@ -286,7 +286,7 @@ def series_analysis(p:dict,req:Request):
   if len(pages)!=len(t.pages):fail('Export one uniform series first.')
   r,net=series.reduce_pages(pages,p)
  with path.open('rb') as f:digest=hashlib.file_digest(f,'sha256').hexdigest()
- r['provenance']=dict(software=app.version,sha256=digest,params=p)
+ r['provenance']=dict(software='Nanoveris Studio '+app.version,sha256=digest,params=p)
  if net is not None:
   out=new_name(req,Path(n).stem+'_net')
   log=[dict(do='spectrum',name='Sideband-subtracted counts',**{k:p[k] for k in ('start','step','peak','half')})]
@@ -329,7 +329,7 @@ def convert(p:dict,req:Request):
   st=imports.frames(b,n,ch);op=op if len(st)>1 else 'frame'
   a,d=imports.project(st,op,int(p.get('frame') or 0),p.get('first'),p.get('last'),p.get('aligned') is True)
  except (TypeError,ValueError) as e:fail(str(e) or 'Invalid conversion settings.')
- if a.shape[0]*a.shape[1]>process.MAX_PIXELS:fail('The result is larger than 16 megapixels.')
+ if a.shape[0]*a.shape[1]>process.MAX_PIXELS:fail('The result is larger than 4096 × 4096 pixels (16.8 megapixels).')
  if op in('mean','median','max','min') and st.dtype.kind in 'ui' and op!='mean' and not d.get('aligned'):a=np.rint(a).astype(st.dtype)
  fs=files(req);m=calibrated(req,n,library.info(f,sidecar(fs,n))) if n.lower().endswith(('.tif','.tiff')) else {}
  log=[dict(do='convert',name='Stack '+imports.OPS[op] if len(st)>1 else 'Grayscale conversion',**({k:v for k,v in d.items() if k!='op'} if len(st)>1 else {'channel':ch}))]
@@ -402,21 +402,23 @@ def upload(req:Request,file:UploadFile=File(...),folder:str|None=Form(None)):
      c=calibrations(req);c.update({k:v for k,raw_ in (inc.items() if isinstance(inc,dict) else []) if isinstance(k,str) and (v:=valid_cal(raw_))})
      (store(req)/'.calibration.json').write_text(json.dumps(c))
     return {'state':state}
-  if file.filename.lower().endswith(native.EXTENSIONS):
+  if native.reader(file.filename):
    # Native microscope files become calibrated TIFFs. The source file is named and hashed in each one, not kept.
-   planes=native.read(file.filename,b);stem=Path(file.filename).stem[:120];sha=hashlib.sha256(b).hexdigest();made=[]
+   # A numbered Nanoscope extension (.001) is part of the name: scans of one sample must not collide.
+   planes=native.planes(file.filename,b);numbered=re.fullmatch(r'\.\d{3}',Path(file.filename).suffix)
+   stem=(file.filename.replace('.','_') if numbered else Path(file.filename).stem)[:120];sha=hashlib.sha256(b).hexdigest();made=[];binned=0
    for pl in planes:
-    title=re.sub(r'[^\w .+-]','_',str(pl['title']))[:40].strip() or 'channel'
-    n=stem+('' if len(planes)==1 else ' - '+title)+'.tif'
+    title=re.sub(r'[^\w .+-]','_',str(pl['title']))[:40].strip() or 'channel';k=pl['binned'];binned=max(binned,k)
+    n=stem+('' if len(planes)==1 else ' - '+title)+('' if k==1 else f'_bin{k}')+'.tif'
     a=pl['data'];a=np.ascontiguousarray(a if a.dtype in (np.uint8,np.uint16) else a.astype(np.float32))
     if not np.isfinite(a).all():fail('The native file holds undefined values.')
     dx,dy=pl['dx_nm'],pl['dy_nm'];square=bool(dx and dy and abs(dx-dy)<=1e-3*dx)
     log=[dict(do='import',name='Native import',file=file.filename,channel=pl['title'],x_per_px=pl['axis_scale'][0],y_per_px=pl['axis_scale'][1],
-     axis_unit=pl['axis_units'][0] or 'none',value_unit=pl['z_unit'] or 'not recorded',sha256=sha)]
+     axis_unit=pl['axis_units'][0] or 'none',value_unit=pl['z_unit'] or 'not recorded',sha256=sha)]+([dict(do='bin',name='Bin pixels',factor=k)] if k>1 else [])
     put(req,n,process.tiff(a,dx if square and 1e-4<=dx<=1e7 else None,dict(source='File header of '+file.filename,**pl['meta']),[dict(name=file.filename,sha256=sha)],log),folder)
     made.append(n)
-   audit(req,'import',file=file.filename,sha256=sha,created=made)
-   return {'ok':True,'created':made}
+   audit(req,'import',file=file.filename,sha256=sha,created=made,binned=binned)
+   return {'ok':True,'created':made,'note':f'larger than 4096 × 4096 pixels, so {binned} × {binned} pixel blocks were averaged and the pixel size multiplied by {binned}' if binned>1 else None}
   put(req,file.filename,b,folder);return {'ok':True}
  except HTTPException:raise
  except Exception as e:fail('Could not read file: '+str(e)[:160])
@@ -425,7 +427,7 @@ def export_nexus(p:dict,req:Request):
  import exchange
  from plugins.afm import surface
  name=p.get('tool')
- if name not in ('afm','lattice','saed','stereo','powders','fractions','spectrum','lines'):fail('Choose a supported measurement.')
+ if name not in ('afm','lattice','saed','stereo','powders','fractions','spectrum','lines','colloids','assembly','phases','terraces','domains','transport'):fail('Choose a supported measurement.')
  q=p.get('params')
  if not isinstance(q,dict):fail('Measurement parameters required.')
  params=dict(q,image=p.get('image'))
@@ -501,7 +503,7 @@ def run_tool(name,p,req):
   for n in ns:
    if n==p['image']:continue
    x=load(req,n);size+=x[0].size
-   if size>48000000:fail('Use at most 48 million pixels across all fields.')
+   if size>12*imports.PLANE:fail('Use at most 200 million pixels across all fields (twelve 4096 × 4096 frames). The campaign tool has no such limit.')
    inputs[n]=x[2].get('sha256')
    p['_fields'].append((n,x))
  if p.get('reference'):
@@ -617,7 +619,7 @@ def export(kind:str,p:dict,req:Request):
     parts=[{'@id':quote(n),'@type':'File','name':n} for n in z.namelist()]
     graph=[{'@id':'ro-crate-metadata.json','@type':'CreativeWork','about':{'@id':'./'},'conformsTo':{'@id':'https://w3id.org/ro/crate/1.1'}},
            {'@id':'./','@type':'Dataset','name':workspace.project(store(req))['name'],'datePublished':date.today().isoformat(),
-            'description':'Local SEMLab image analysis project','license':'No licence granted by this export','hasPart':[{'@id':q['@id']} for q in parts]},*parts]
+            'description':'Local Nanoveris Studio image analysis project','license':'No licence granted by this export','hasPart':[{'@id':q['@id']} for q in parts]},*parts]
     z.writestr('ro-crate-metadata.json',json.dumps({'@context':'https://w3id.org/ro/crate/1.1/context','@graph':graph}))
   return Response(out.getvalue(),media_type='application/zip')
  if kind=='image':return image_copy(p,req)
@@ -635,7 +637,7 @@ class NoCacheStatic(StaticFiles):
  """Serve the UI with no-cache so a browser always revalidates after an upgrade."""
  async def get_response(self,path,scope):
   r=await super().get_response(path,scope);r.headers['Cache-Control']='no-cache';return r
-MAX_UPLOAD=64_000_000
+MAX_UPLOAD=300_000_000
 LOCAL_HOSTS={'127.0.0.1','localhost','::1','testserver'}
 @app.middleware('http')
 async def same_origin(request,call_next):
@@ -643,11 +645,11 @@ async def same_origin(request,call_next):
  Host check (desktop mode) blocks DNS-rebinding pages; Origin check blocks other sites from writing (deleting, uploading)."""
  from urllib.parse import urlsplit
  desktop=os.environ.get('SEMLAB_DESKTOP_KEY')
- if desktop and request.headers.get('x-semlab-desktop')!=desktop:return Response('Open this workspace in SEMLab Desktop.',status_code=403)
+ if desktop and request.headers.get('x-semlab-desktop')!=desktop:return Response('Open this workspace in Nanoveris Studio Desktop.',status_code=403)
  host=request.headers.get('host','')
  name=urlsplit('//'+host).hostname or ''
  extra={h.strip() for h in os.environ.get('SEMLAB_ALLOWED_HOSTS','').split(',') if h.strip()}
- if not users() and name not in LOCAL_HOSTS|extra:return Response('SEMLab only answers requests for this computer (127.0.0.1 or localhost).',status_code=403)
+ if not users() and name not in LOCAL_HOSTS|extra:return Response('Nanoveris Studio only answers requests for this computer (127.0.0.1 or localhost).',status_code=403)
  if request.method not in ('GET','HEAD','OPTIONS'):
   o=request.headers.get('origin')
   if o is not None and (o=='null' or urlsplit(o).netloc!=host):return Response('Cross-site request refused.',status_code=403)
@@ -663,7 +665,7 @@ async def accounts(request,call_next):
    try:u,_,pw=base64.b64decode(h[6:]).decode('utf-8').partition(':')
    except Exception:u=pw=''
    if u in us and hmac.compare_digest(us[u].encode(),pw.encode()):ok=u
-  if not ok:return Response('Sign in to SEMLab.',status_code=401,headers={'WWW-Authenticate':'Basic realm="SEMLab", charset="UTF-8"'})
+  if not ok:return Response('Sign in to Nanoveris Studio.',status_code=401,headers={'WWW-Authenticate':'Basic realm="Nanoveris Studio", charset="UTF-8"'})
   request.state.user=ok
  return await call_next(request)
 app.mount('/',NoCacheStatic(directory=root.parent/'dist',html=True),name='ui')

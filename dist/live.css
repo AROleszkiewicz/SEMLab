@@ -206,3 +206,5 @@ article:has(.wgraph),article:has(.wrecords .scrollbox){width:min(680px,95vw)}
 .review polygon{fill:transparent;stroke:#c8e820;stroke-width:1.5;vector-effect:non-scaling-stroke}.review polygon.flag{stroke:#ffad26}.review polygon:hover{fill:rgba(255,255,255,.18)}
 .review .mark{fill:none;stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-linecap:round;pointer-events:none}.review .mark.reject,.review .mark.cut{stroke:#ff4d4d}.review .mark.join{stroke:#4dd2ff}.review .mark.old{stroke-dasharray:4 3;opacity:.8}
 .reviewbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.reviewbar button{width:auto;margin:0}
+.kv.formats{margin:0 0 10px}.kv.formats p{font-size:13px}.kv.formats p span{min-width:72px;font-weight:600;color:var(--fg)}
+.cautions{border-left:3px solid #d9822b;background:rgba(217,130,43,.1);padding:8px 12px;margin:8px 0 12px;border-radius:0 6px 6px 0;font-size:13px;line-height:1.45}.cautions b{display:block;margin-bottom:4px}.cautions ul{margin:0;padding-left:18px}.cautions li+li{margin-top:5px}

@@ -35,7 +35,7 @@ def build(manifest, output, dx, dy):
             raise ValueError("Use TIFFs beside the manifest.")
         with tifffile.TiffFile(file) as t:
             plane = t.pages[0]
-            if len(t.pages) != 1 or len(plane.shape) != 2 or plane.dtype.kind not in "uif" or np.prod(plane.shape) > 16e6:
+            if len(t.pages) != 1 or len(plane.shape) != 2 or plane.dtype.kind not in "uif" or np.prod(plane.shape) > 4096 * 4096:
                 raise ValueError("Use one numerical grayscale plane up to 16 MP per tile.")
             h, w = plane.shape
         tiles.append((file, int(record["x"]), int(record["y"]), w, h))
