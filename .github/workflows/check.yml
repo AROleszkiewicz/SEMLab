@@ -15,13 +15,13 @@ jobs:
         with:
           python-version: '3.13'
       - name: Build portable app
-        run: python tools/build_windows.py --version 1.2 --out .
+        run: python tools/build_windows.py --version 2.0-beta --out .
       - name: Launch the extracted package and measure the demo
         shell: pwsh
         run: |
           $dest = Join-Path $env:RUNNER_TEMP 'SEMLab test'
-          python -m zipfile -e SEMLab-1.2-windows.zip "$dest"
-          $root = Join-Path $dest 'SEMLab-1.2-windows'
+          python -m zipfile -e SEMLab-2.0-beta-windows.zip "$dest"
+          $root = Join-Path $dest 'SEMLab-2.0-beta-windows'
           if (Test-Path "$root/app/backend/samples") { throw 'Private samples included' }
           if (Test-Path "$root/app/backend/storage") { throw 'Storage included' }
           $app = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c SEMLab.bat --no-browser --port 18723' -WorkingDirectory $root -NoNewWindow -PassThru
@@ -43,9 +43,42 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: SEMLab-Windows-portable
-          path: SEMLab-1.2-windows.zip
+          path: SEMLab-2.0-beta-windows.zip
           compression-level: 0
           retention-days: 14
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Assemble desktop installer
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'SEMLab test/SEMLab-2.0-beta-windows'
+          Remove-Item "$root/app/backend/storage","$root/app/backend/cache" -Recurse -Force -ErrorAction SilentlyContinue
+          Move-Item $root runtime
+          npm ci
+          if ($LASTEXITCODE) { throw 'npm ci failed' }
+          npm run installer
+      - name: Install, open a TIFF in the desktop window and measure
+        shell: pwsh
+        run: |
+          $dest = Join-Path $env:LOCALAPPDATA 'Programs/SEMLab'
+          $setup = Start-Process release/SEMLab-Setup.exe -ArgumentList "/S /D=$dest" -PassThru -Wait
+          if ($setup.ExitCode) { throw 'Installer failed' }
+          $file = Join-Path $env:RUNNER_TEMP 'Installer test.tif'
+          Copy-Item backend/demo/demo_particles.tif $file
+          $env:SEMLAB_INSTALL_TEST='1'
+          $proc = Start-Process "$dest/SEMLab.exe" -ArgumentList ('"'+$file+'"') -PassThru
+          if (!$proc.WaitForExit(120000) -or $proc.ExitCode -or !(Test-Path "$env:APPDATA/SEMLab/installer-test.txt")) {
+            Get-Content "$env:APPDATA/SEMLab/startup.log" -ErrorAction SilentlyContinue
+            throw 'Installed desktop smoke test failed'
+          }
+          Get-FileHash release/SEMLab-Setup.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SEMLab-Setup
+          path: release/SEMLab-Setup.exe
+          compression-level: 0
+          retention-days: 90
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 25

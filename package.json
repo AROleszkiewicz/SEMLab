@@ -1,21 +1,68 @@
 {
   "name": "semlab",
-  "version": "1.2.0",
-  "main": "index.js",
+  "version": "2.0.0-beta.1",
+  "main": "desktop/main.cjs",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "make check",
+    "installer": "electron-builder --win nsis --x64 --publish never"
   },
   "keywords": [],
-  "author": "",
+  "author": "SEMLab contributors",
   "license": "MIT",
-  "description": "",
+  "description": "Local microscopy analysis for SEM, TEM and AFM",
+  "build": {
+    "appId": "org.semlab.microscopy",
+    "productName": "SEMLab",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "desktop/*.cjs"
+    ],
+    "extraResources": [
+      {
+        "from": "runtime",
+        "to": "runtime"
+      }
+    ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "tif",
+          "tiff"
+        ],
+        "name": "TIFF microscopy image",
+        "role": "Viewer"
+      }
+    ],
+    "win": {
+      "icon": "desktop/icon.ico",
+      "artifactName": "SEMLab-Setup.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": false
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "AROleszkiewicz",
+      "repo": "SEMLab"
+    }
+  },
   "dependencies": {
+    "electron-updater": "6.8.11",
     "esbuild": "^0.28.2",
     "lucide-react": "^1.88.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "axe-core": "^4.14.1"
+    "axe-core": "^4.14.1",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
   }
 }

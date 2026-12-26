@@ -14,7 +14,7 @@ from metrology import settings,data_height
 from fastapi import FastAPI,Request,UploadFile,File,Form
 from fastapi.responses import Response
 import report
-app=FastAPI(title='SEMLab',version='1.2.0')
+app=FastAPI(title='SEMLab',version='2.0.0-beta.1')
 registry={p.stem:importlib.import_module('plugins.'+p.stem).run for p in (Path(__file__).parent/'plugins').glob('*.py')}
 root=Path(__file__).resolve().parent
 def parse_users(spec):
@@ -41,7 +41,7 @@ def is_image(n,p):
 def store(req):
  user=getattr(getattr(req,'state',None),'user',None)
  who=('user:'+user) if user else req.headers.get('x-visitor-id','local')   # with accounts, the login decides the workspace
- key=hashlib.sha256(who.encode()).hexdigest();d=root/'storage'/key;d.mkdir(parents=True,exist_ok=True);return d
+ key=hashlib.sha256(who.encode()).hexdigest();d=Path(os.environ.get('SEMLAB_DATA',root))/'storage'/key;d.mkdir(parents=True,exist_ok=True);return d
 def files(req):
  if getattr(req,'local_files',None) is not None:return dict(req.local_files)   # command line: files of a folder
  d=store(req);hidden=set(workspace.library(d)['hidden'])
@@ -553,6 +553,8 @@ async def same_origin(request,call_next):
  """Only this computer's browser tabs of SEMLab itself may use the API.
  Host check (desktop mode) blocks DNS-rebinding pages; Origin check blocks other sites from writing (deleting, uploading)."""
  from urllib.parse import urlsplit
+ desktop=os.environ.get('SEMLAB_DESKTOP_KEY')
+ if desktop and request.headers.get('x-semlab-desktop')!=desktop:return Response('Open this workspace in SEMLab Desktop.',status_code=403)
  host=request.headers.get('host','')
  name=urlsplit('//'+host).hostname or ''
  extra={h.strip() for h in os.environ.get('SEMLAB_ALLOWED_HOSTS','').split(',') if h.strip()}

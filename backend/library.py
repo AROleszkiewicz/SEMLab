@@ -21,7 +21,7 @@ import vendors
 import imports
 from core import decode
 
-CACHE_DIR = Path(__file__).resolve().parent / 'cache'
+CACHE_DIR = Path(os.environ.get('SEMLAB_DATA',Path(__file__).resolve().parent)) / 'cache'
 _meta, _thumbs, _arrays = {}, {}, OrderedDict()
 ARRAY_SLOTS = 4
 

@@ -6,3 +6,5 @@ backend/cache/
 .venv/
 *.zip
 .DS_Store
+/release/
+/runtime/

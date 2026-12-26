@@ -173,7 +173,15 @@ function App() {
   const fileRow = f => <div key={f.name} className={'filerow' + (fsel.includes(f.name) ? ' multi' : '')}>
     <button className={'file ' + (f.name === name ? 'selected' : '')} title={[f.name, f.folder && 'Folder: ' + f.folder, f.tags?.length && 'Tags: ' + f.tags.join(', '), f.note].filter(Boolean).join('\n') + '\nCtrl/⌘-click to select several'} onClick={e => pickFile(e, f)}><img loading="lazy" alt="" src={url('thumb?name=' + encodeURIComponent(f.name))} /><span>{f.starred && <Star className="starred" size={11} aria-label="starred" />}{f.name.replace('Group_2_', '')}<small>{f.magnification && f.magnification !== 'Not recorded' ? f.magnification : f.pixel ? sig(f.pixel) + ' nm/px' : 'uncalibrated'} · {f.width} × {f.height}</small>{f.tags?.length > 0 && <span className="tags">{f.tags.slice(0, 3).map(t => <span className="tag" key={t}>{t}</span>)}{f.tags.length > 3 && <span className="tag">+{f.tags.length - 3}</span>}</span>}</span></button>
     <button className="fmore" aria-label={'Organise ' + f.name} title="Rename, folder, tags, download or remove" onClick={() => openEdit(fsel.includes(f.name) && fsel.length > 1 ? fsel : [f.name])}><MoreHorizontal size={15} /></button></div>;
-  useEffect(() => { run(async () => { const fs = await catalog(); N(fs.find(f => f.kind === 'image')?.name || ''); J('Workspace ready'); }); }, []);
+  useEffect(() => { run(async () => {
+    const fs = await catalog(); N(fs.find(f => f.kind === 'image')?.name || ''); J('Workspace ready');
+    window.desktopImages?.listen(async n=>{
+      try {
+        const f=(await catalog()).find(item=>item.name===n);
+        if(f?.kind==='image') choose(n); else if(f) refFile(f);
+      } catch(err){ E(err.message); }
+    });
+  }); }, []);
   function choose(n) { N(n); A([]); V([1, 0, 0]); O(true); Sel([]); Dsel([]); Open(null); Hl(null); Nudge(I6); }
   function change(es) { H([...history.slice(-19), entries]); C([]); B(es); }
   function undo() { if (history.length) { C([...future, entries]); B(history.at(-1)); H(history.slice(0, -1)); } }
@@ -763,7 +771,7 @@ function App() {
         <div className="layer"><i />Original image<LockKeyhole size={12} /><div className="flex" /><Icon i={showOrig ? Eye : EyeOff} text="Toggle original image" fn={() => O(!showOrig)} /></div>
         <button className="assistant" onClick={() => { T('anomalies'); Insp('tools'); if (anom) Tab('anomalies'); else scan(); }}><Sparkles /><span>Analysis assistant<small>Flags irregularities and ranks causes</small></span><ChevronRight /></button></aside>
     </main>
-    <footer><span className="dot" />{busy ? 'Processing…' : msg}<div className="flex" />FastAPI workspace <b>·</b> SEMLab 1.2</footer>
+    <footer><span className="dot" />{busy ? 'Processing…' : msg}<div className="flex" />Local workspace <b>·</b> SEMLab 2.0 beta</footer>
 
     {modal && <div className="back" onClick={() => M('')}><article onClick={e => e.stopPropagation()}><div className="bar"><label>SEMLAB WORKSPACE</label><div className="flex" /><Icon i={X} text="Close" fn={() => M('')} /></div><h2>{modal}</h2>
       {modal === 'Organise files' && fed ? <><p>{fed.names.length > 1 ? `${fed.names.length} files: ${fed.names.slice(0, 4).join(', ')}${fed.names.length > 4 ? '…' : ''}` : fed.names[0]}{fed.sample ? ' · built-in sample (cannot be renamed; Move to Trash hides it)' : ''}</p>
