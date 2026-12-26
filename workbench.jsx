@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import { SvgPic } from './net.jsx';
+import { SvgPic, embedded } from './net.jsx';
 
 const modes = {
   colloids:['Nanocrystal size & shape','Measure projected particles, not grain boundaries. Use non-overlapping fields from one synthesis.'],
@@ -122,7 +122,7 @@ export function Details({entry:e,exchange,src,rerun,busy,audit}){
   return <>
     {e.kind==='colloids' && <Population e={e}/>}
     {e.kind==='colloids' && e.outlines && src && rerun && <Review key={e.id} e={e} src={src} rerun={rerun} busy={busy}/>}
-    {e.illustration && <figure><img style={{maxWidth:'100%',maxHeight:330}} src={e.illustration} alt={e.caption}/><figcaption>{e.caption}</figcaption></figure>}
+    {embedded(e.illustration) && <figure><img style={{maxWidth:'100%',maxHeight:330}} src={embedded(e.illustration)} alt={e.caption}/><figcaption>{e.caption}</figcaption></figure>}
     {exchange && e.provenance && ['afm','lattice','saed','stereo','powders','fractions','spectrum','lines','colloids','assembly','phases','terraces','domains','transport'].includes(e.tool) && <button className="outline" onClick={()=>exchange(e)}>Export raw plane + measurement (.nxs)</button>}
     {e.by_phase && <div className="scrollbox"><table><thead><tr>{['Phase','Matched','Worst deviation (%)','Zone axis','Chance per spacing'].map(k=><th key={k}>{k}</th>)}</tr></thead>
       <tbody>{e.by_phase.slice(0,12).map(p=><tr key={p.phase}><td>{p.phase}</td><td>{p.matched} of {p.of}</td><td>{p.worst_deviation_pct==null?'–':+p.worst_deviation_pct.toFixed(2)}</td><td>{p.zone_axis||'–'}</td><td>{+p.chance_match_per_spacing.toFixed(2)}</td></tr>)}</tbody></table></div>}
@@ -328,7 +328,7 @@ export function Volume({file,req,post,run,busy,ch,onSaved}){
     {r?.relative_diffusivity!=null && <p>Relative Z diffusivity {r.relative_diffusivity.toPrecision(4)} · tortuosity factor {r.tortuosity?.toPrecision(4)??'no path'}. Ideal dark-phase diffusion only.</p>}
     {r && <>{time?<p>{r.lowest?'Lowest adjacent correlation: '+r.lowest.previous_correlation.toFixed(4)+' into frame '+r.lowest.frame:'No varying pairs.'} Not a dose limit.</p>:<>
       <p>Dark volume {r.volume_pct.toFixed(2)}% · spanning Z {r.through_pct.toFixed(2)}% of all voxels (six neighbours).</p>
-      {['xz','yz'].map(k=><figure key={k}>{k.toUpperCase()} centre, stretched display<img alt={k+' slice'} style={{display:'block',width:'100%',height:60}} src={r[k]}/></figure>)}</>}
+      {['xz','yz'].map(k=><figure key={k}>{k.toUpperCase()} centre, stretched display<img alt={k+' slice'} style={{display:'block',width:'100%',height:60}} src={embedded(r[k])}/></figure>)}</>}
       <Plot rows={r.records} keys={['dark_pct']} x="frame" title="Dark fraction (%) vs frame"/>
       <button className="link" onClick={()=>csv(r.records)}>Download frame CSV</button></>}
   </details></>;

@@ -7,13 +7,61 @@
 // NV_FILES: a folder of files to import one by one (TIFF variants, instrument files). NV_BIG: one large image for
 // timing. Both are optional. NV_OUT receives report.json, every image an import created (as stored) and the exports.
 // Use a disposable desktop workspace: the run imports files and saves results.
-const { chromium } = require('playwright');
+// NV_BROWSER chooses the browser: chromium (the default), firefox or webkit.
+const playwright = require('playwright');
 const assert = require('node:assert/strict');
-const fs = require('node:fs'), path = require('node:path');
+const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
 
 const URL_ = process.env.URL || 'http://127.0.0.1:3000/index.html';
 const OUT = process.env.NV_OUT || 'browser-edition-out';
 const BOOT = Number(process.env.NV_BOOT_LIMIT || 240000);
+const ENGINE = process.env.NV_BROWSER || 'chromium';
+
+// The least ZIP handling this check needs: read one member of an archive, and write an archive of one member.
+const crc32 = (() => {
+  const t = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+  return b => { let c = 0xFFFFFFFF; for (const x of b) c = t[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+})();
+function unzipOne(b, name) {
+  const end = b.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  let at = b.readUInt32LE(end + 16);
+  for (let i = b.readUInt16LE(end + 10); i > 0; i--) {
+    const n = b.readUInt16LE(at + 28), local = b.readUInt32LE(at + 42);
+    if (b.subarray(at + 46, at + 46 + n).toString() === name) {
+      const start = local + 30 + b.readUInt16LE(local + 26) + b.readUInt16LE(local + 28), raw = b.subarray(start, start + b.readUInt32LE(at + 20));
+      return b.readUInt16LE(at + 10) === 8 ? zlib.inflateRawSync(raw) : raw;
+    }
+    at += 46 + n + b.readUInt16LE(at + 30) + b.readUInt16LE(at + 32);
+  }
+  throw new Error(name + ' is not in the archive');
+}
+function zipOne(name, data) {
+  const n = Buffer.from(name), head = Buffer.alloc(30), dir = Buffer.alloc(46), end = Buffer.alloc(22), crc = crc32(data);
+  head.writeUInt32LE(0x04034b50, 0); head.writeUInt16LE(20, 4); head.writeUInt32LE(crc, 14); head.writeUInt32LE(data.length, 18); head.writeUInt32LE(data.length, 22); head.writeUInt16LE(n.length, 26);
+  dir.writeUInt32LE(0x02014b50, 0); dir.writeUInt16LE(20, 4); dir.writeUInt16LE(20, 6); dir.writeUInt32LE(crc, 16); dir.writeUInt32LE(data.length, 20); dir.writeUInt32LE(data.length, 24); dir.writeUInt16LE(n.length, 28);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(1, 8); end.writeUInt16LE(1, 10); end.writeUInt32LE(46 + n.length, 12); end.writeUInt32LE(30 + n.length + data.length, 16);
+  return Buffer.concat([head, n, data, dir, n, end]);
+}
+
+// Asks for an address that is not the page's own, and notes what the browser says about it. The address ends in .invalid,
+// which never resolves, so nothing leaves this machine even where a request is let through. A refusal by the page's
+// policy is told apart from a failed lookup by the violation the browser reports. Runs in the page and in the engine's worker.
+const reach = async () => {
+  const seen = [], note = e => seen.push(e.violatedDirective + ' ' + e.blockedURI);
+  self.addEventListener('securitypolicyviolation', note);
+  const sent = await fetch('https://upload.invalid/probe', { method: 'POST', body: 'x' }).then(() => 'sent', () => 'not sent');
+  await new Promise(r => setTimeout(r, 300));
+  self.removeEventListener('securitypolicyviolation', note);
+  return { sent, refused_by_policy: seen.some(x => x.startsWith('connect-src') && x.includes('upload.invalid')), seen };
+};
+const remotePicture = async () => {
+  const seen = [], note = e => seen.push(e.violatedDirective + ' ' + e.blockedURI);
+  document.addEventListener('securitypolicyviolation', note);
+  const state = await new Promise(r => { const i = new Image(); i.onload = () => r('loaded'); i.onerror = () => r('not loaded'); i.src = 'https://picture.invalid/probe.png'; });
+  await new Promise(r => setTimeout(r, 300));
+  document.removeEventListener('securitypolicyviolation', note);
+  return { state, refused_by_policy: seen.some(x => x.startsWith('img-src') && x.includes('picture.invalid')), seen };
+};
 
 // Helpers that run inside the page. Requests take the route the interface takes: the engine in the page when
 // there is one, the server otherwise.
@@ -73,7 +121,8 @@ const KEEP = e => { const { size, imported, sample, sha256, ...rest } = e; retur
 (async () => {
   fs.mkdirSync(path.join(OUT, 'stored'), { recursive: true });
   const report = { url: URL_, files: [], console: [] };
-  const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
+  assert.ok(playwright[ENGINE], 'NV_BROWSER must be chromium, firefox or webkit');
+  const browser = await playwright[ENGINE].launch({ executablePath: (ENGINE === 'chromium' && process.env.CHROME) || undefined });
   let shown = null;
   try {
     let { context, p, seconds } = await open(browser, { width: 1440, height: 980 }, report);
@@ -82,7 +131,7 @@ const KEEP = e => { const { size, imported, sample, sha256, ...rest } = e; retur
     report.start_s = seconds;
     report.info = await p.evaluate(() => (window.__NV_BRIDGE__ ? window.__NV_BRIDGE__.info : null));
     report.edition = report.info ? 'browser' : 'desktop';
-    report.browser = browser.version();
+    report.browser = ENGINE + ' ' + browser.version();
     console.log(report.edition, 'edition ready after', seconds.toFixed(1), 's', report.info ? '(' + report.info.mode + ', ' + report.info.tools + ' tools, Python ' + report.info.python + ')' : '');
 
     // 1. Files, one by one: what the engine answers, what it creates, and the picture it would show.
@@ -178,7 +227,40 @@ const KEEP = e => { const { size, imported, sample, sha256, ...rest } = e; retur
     report.exports = withDemo ? exports : null;
     console.log('exports', withDemo ? JSON.stringify(exports) : 'skipped: ' + demo + ' is not in this workspace');
 
-    // 4. Theme, the About dialog and a phone-sized window (browser edition only for the last two).
+    // 4. A project file made by somebody else. Its results name pictures at an address of the author's choosing, which
+    // would tell that address who opened the file. Nothing in the page may point there afterwards.
+    if (exports.project) {
+      const state = JSON.parse(unzipOne(fs.readFileSync(path.join(OUT, 'project.semlab')), 'project.json').toString('utf8'));
+      assert.ok(state.entries.length > 0, 'the saved project holds no result to alter');
+      for (const e of state.entries) for (const k of ['overlay', 'spectrum', 'illustration']) e[k] = 'https://picture.invalid/' + k + '.png';
+      const crafted = path.join(OUT, 'crafted.semlab'), asked = [];
+      fs.writeFileSync(crafted, zipOne('project.json', Buffer.from(JSON.stringify(state))));
+      const watch = r => { if (r.url().includes('picture.invalid')) asked.push(r.url()); };
+      p.on('request', watch);
+      await viaButton(crafted);
+      await idle();
+      await p.waitForTimeout(1500);
+      const results = await p.evaluate(() => document.querySelectorAll('.liveimage image').length);
+      const pointing = await p.evaluate(() => Array.from(document.querySelectorAll('img, image, [style*="url("]')).map(e => (e.getAttribute('src') || '') + ' ' + (e.getAttribute('href') || '') + ' ' + (e.getAttribute('style') || '')).filter(a => a.includes('picture.invalid')));
+      p.off('request', watch);
+      fs.unlinkSync(crafted);
+      report.crafted_project = { entries: state.entries.length, pictures_on_the_image: results, elements_pointing_elsewhere: pointing, requests: asked };
+      console.log('project file with remote pictures', JSON.stringify(report.crafted_project));
+    }
+
+    // 5. What the page and its engine may reach (browser edition).
+    if (report.edition === 'browser') {
+      const workers = p.workers();
+      report.policy = {
+        declared: await p.evaluate(() => document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content || null),
+        page: await p.evaluate(reach),
+        engine: workers.length === 1 ? await workers[0].evaluate(reach).catch(e => ({ error: String(e && e.message || e) })) : { error: workers.length + ' workers' },
+        picture: await p.evaluate(remotePicture)
+      };
+      console.log('policy', JSON.stringify({ page: report.policy.page, engine: report.policy.engine, picture: report.policy.picture }));
+    }
+
+    // 6. Theme, the About dialog and a phone-sized window (browser edition only for the last two).
     const theme = () => p.evaluate(() => document.querySelector('.app').classList.contains('light'));
     const was = await theme();
     await p.getByRole('button', { name: 'Switch theme' }).click();
@@ -197,7 +279,22 @@ const KEEP = e => { const { size, imported, sample, sha256, ...rest } = e; retur
     // A server's refusal is also logged by the browser as a failed request. That is the refusal itself, not a fault.
     if (report.edition === 'desktop') report.console = report.console.filter(m => !/^Failed to load resource: the server responded with a status of 422/.test(m));
     fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 1));
+    // The probes of the policy are refused on purpose, and the browser logs each refusal as an error.
+    const probes = report.console.filter(m => /upload\.invalid|picture\.invalid/.test(m));
+    report.console = report.console.filter(m => !probes.includes(m));
+    fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 1));
     assert.deepEqual(report.console, [], 'errors in the browser console');
+    if (report.crafted_project) {
+      assert.deepEqual(report.crafted_project.elements_pointing_elsewhere, [], 'a picture in the page points at the address named in the project file');
+      assert.deepEqual(report.crafted_project.requests, [], 'the page asked for a picture at the address named in the project file');
+    }
+    if (report.policy) {
+      assert.ok(report.policy.declared, 'the page declares no content policy');
+      assert.ok(report.policy.page.refused_by_policy && report.policy.page.sent === 'not sent', 'the page could send to another address');
+      assert.ok(report.policy.picture.refused_by_policy && report.policy.picture.state === 'not loaded', 'the page could load a picture from another address');
+      // A worker started from memory or from an embedded address takes over the page's policy; one loaded from the site does not.
+      if (/memory|embedded/.test(report.info.mode)) assert.ok(report.policy.engine.refused_by_policy && report.policy.engine.sent === 'not sent', 'the engine could send to another address: ' + JSON.stringify(report.policy.engine));
+    }
     assert.ok(report.theme_switch, 'theme switch');
     if ('refusal_shown' in report) assert.ok(report.refusal_shown, 'the refusal was not shown in the interface');
     if (report.edition === 'browser') { assert.ok(report.about_opens, 'About dialog'); assert.ok(report.phone.fits, 'phone layout is wider than the window'); }

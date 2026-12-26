@@ -92,6 +92,27 @@ def test_manual_calibration(client):
         assert client.post('/api/calibrate', json=dict(image='plain.tif', pixel=bad)).status_code == 422
 
 
+def test_project_pictures_must_be_embedded(client):
+    """A project file from somebody else must not make the page fetch a picture from an address of its author's choosing."""
+    import io, json, zipfile
+    kept = 'data:image/png;base64,iVBORw0KGgo='
+    text = '1.70 12\n1.74 80\n1.78 15'
+    entries = [dict(id='a', image='plain.tif', overlay='https://example.org/o.png', spectrum='//example.org/s.png', illustration='http://example.org/i.png',
+                    preview='javascript:alert(1)', xz='ftp://example.org/x', yz=kept, note='see https://example.org/paper',
+                    params=dict(spectrum=text), provenance=dict(params=dict(spectrum='ab' * 32))),
+               dict(id='b', image='plain.tif', overlay=kept, spectrum=kept, value=3)]
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, 'w') as z:
+        z.writestr('project.json', json.dumps(dict(version=1, entries=entries)))
+    r = client.post('/api/import', files={'file': ('p.semlab', b.getvalue())})
+    assert r.status_code == 200
+    first, second = r.json()['state']['entries']
+    assert [first[k] for k in ('overlay', 'spectrum', 'illustration', 'preview', 'xz')] == [None] * 5 and first['yz'] == kept
+    assert first['note'] == 'see https://example.org/paper'                       # text is not a picture and stays
+    assert first['params'] == dict(spectrum=text) and first['provenance'] == dict(params=dict(spectrum='ab' * 32))   # a pasted spectrum and its hash stay
+    assert second == entries[1]
+
+
 def test_bad_calibration_in_project_is_ignored(client):
     import io, json, zipfile
     upload(client, 'plain.tif')

@@ -373,6 +373,16 @@ def put(req,n,b,fold=None):
   with p.open('xb') as f:f.write(b)
   p.chmod(0o444)
  if (store(req)/n).exists():workspace.stamp_import(store(req),n,fold)   # imported copies only (samples are read-only)
+PICTURES=('overlay','spectrum','illustration','preview','xz','yz')
+def embedded_only(state):
+ """An imported project may show only pictures that are embedded in it. A picture address that points elsewhere is dropped,
+ so that opening a project file from somebody else can never make the page fetch from an address of its author's choosing.
+ Only the fields of an entry that are shown as pictures are touched: a parameter of the same name (a pasted spectrum) is not."""
+ for e in state['entries']:
+  if isinstance(e,dict):
+   for k in PICTURES:
+    if isinstance(e.get(k),str) and not e[k].startswith('data:image/'):e[k]=None
+ return state
 @app.post('/api/import')
 def upload(req:Request,file:UploadFile=File(...),folder:str|None=Form(None)):
  b=file.file.read(MAX_UPLOAD+1)
@@ -402,7 +412,7 @@ def upload(req:Request,file:UploadFile=File(...),folder:str|None=Form(None)):
      except ValueError:inc={}
      c=calibrations(req);c.update({k:v for k,raw_ in (inc.items() if isinstance(inc,dict) else []) if isinstance(k,str) and (v:=valid_cal(raw_))})
      (store(req)/'.calibration.json').write_text(json.dumps(c))
-    return {'state':state}
+    return {'state':embedded_only(state)}
   if native.reader(file.filename):
    # Native microscope files become calibrated TIFFs. The source file is named and hashed in each one, not kept.
    # A numbered Nanoscope extension (.001) is part of the name: scans of one sample must not collide.

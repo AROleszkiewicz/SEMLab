@@ -32,6 +32,31 @@ ends in eight characters of a hash over every published file, so two builds with
 and the synthetic demo images. `backend/samples/`, `storage/`, `cache/` and the tests are never packed, and the build
 stops if a path from those folders is about to be included.
 
+## What the page may reach
+
+The built page carries a content policy (`POLICY` in `build.py`, written into `index.html` and recorded in
+`build.json`). The browser enforces it:
+
+- the page and its engine may connect only to the address the Python runtime is downloaded from
+  (`https://cdn.jsdelivr.net`);
+- pictures may come only from memory (`blob:` and `data:` addresses);
+- no form may be sent anywhere, and no frame, plug-in, font or media element may load from any address.
+
+A fault in the page or in the engine therefore cannot send an image to another address by any of these routes, and a
+file that a visitor opens cannot make the page fetch from an address of its author's choosing.
+
+What the policy does not do. Scripts and styles are not restricted, so that the page still loads on a host that serves
+it without an origin of its own. Links that a visitor clicks are not covered. The runtime's download address serves code
+that runs in the page: it is pinned to one version, but its files carry no integrity check.
+
+The engine's worker takes over the policy when it is started from memory or from an embedded address (the first, second
+and fourth of the four ways the page tries). When it is started from the site's own `worker.js` (the third way), it is
+governed by whatever policy the host sends with that file.
+
+`qa/browser-edition.js` checks all of this in a real browser: a request to another address is refused in the page and
+inside the worker, a picture from another address is refused, and a project file whose results name remote pictures
+leaves nothing in the page that points there.
+
 ## How it works
 
 | File | Role |

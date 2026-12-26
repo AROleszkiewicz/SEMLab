@@ -6,6 +6,9 @@ const bridge = (typeof window !== 'undefined' && window.__NV_BRIDGE__) || null;
 
 export const send = (u, o) => (bridge ? bridge.fetch(u, o) : fetch(u, o));
 export const picture = u => (bridge ? bridge.picture(u) : Promise.resolve(u));   // an address an image element can load
+// A picture kept in a result is embedded in it. Anything else is not shown, so that a project file from somebody else
+// can never make the page fetch from an address of its author's choosing.
+export const embedded = v => (typeof v === 'string' && v.startsWith('data:image/') ? v : undefined);
 
 function usePicture(u, lazy) {
   const [got, set] = useState(null), [turn, next] = useState(0), [seen, see] = useState(!lazy), at = useRef(null);

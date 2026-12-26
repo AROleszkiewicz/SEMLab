@@ -38,6 +38,13 @@ WHEELS = {
 PACKED = ["*.py", "plugins/*.py", "vendors/*.py", "models/*.json", "fonts/*", "demo/*"]
 NEVER = ("samples", "storage", "cache", "tests", "__pycache__")
 CHUNK = 3 * 1024 * 1024  # bytes of archive per text piece in engine.js
+# What the hosted page may reach, enforced by the browser. Scripts and styles are not restricted, so that the page still loads on a
+# host that serves it without an origin of its own; what is restricted is every way of fetching from or sending to another address.
+RUNTIME_ORIGIN = "https://" + PYODIDE.split("/")[2]
+POLICY = (
+    f"connect-src {RUNTIME_ORIGIN} blob: data:; img-src blob: data:; font-src 'none'; media-src 'none'; object-src 'none'; "
+    "frame-src 'none'; form-action 'none'; base-uri 'none'"
+)
 STORAGE_WORDS = ("local" + "Storage", "session" + "Storage", "indexed" + "DB")  # the hosted page must not use browser storage
 
 
@@ -119,13 +126,17 @@ def main():
     (out / "worker.js").write_text(worker, encoding="utf-8")
     boot = (WEB / "boot.js").read_text(encoding="utf-8").replace("__WORKER_SOURCE__", json.dumps(worker)).replace("__VERSION__", version)
     (out / "boot.js").write_text(boot, encoding="utf-8")
-    (out / "index.html").write_text((WEB / "index.html").read_text(encoding="utf-8").replace("__VERSION__", version), encoding="utf-8")
+    page = (WEB / "index.html").read_text(encoding="utf-8")
+    if page.count("__POLICY__") != 1:
+        raise SystemExit("index.html must carry the content policy exactly once.")
+    (out / "index.html").write_text(page.replace("__VERSION__", version).replace("__POLICY__", POLICY), encoding="utf-8")
     manifest = dict(
         product="Nanoveris Studio, browser edition",
         version=version,
         engine_sha256=hashlib.sha256(archive).hexdigest(),
         engine_files=len(engine_files()),
         pyodide=PYODIDE,
+        policy=POLICY,
         wheels={n: v[0] for n, v in WHEELS.items()},
     )
     (out / "build.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")
