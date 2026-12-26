@@ -18,6 +18,17 @@ let callPy = null;
 let chain = Promise.resolve();
 const say = (m, transfer) => self.postMessage(m, transfer || []);
 
+// A browser compiles each library on another thread and must then wake this worker. WebKit's Linux build sometimes does
+// not (seen in one start out of three or four), and the start then waits until something else happens to wake the
+// worker, which took from 20 seconds to more than four minutes. A timer that does nothing wakes it five times a second.
+// It runs only while the engine is starting or answering, so an idle tab stays idle.
+let pulse = 0, inFlight = 0;
+function working(on) {
+  inFlight = Math.max(0, inFlight + (on ? 1 : -1));
+  if (inFlight && !pulse) pulse = setInterval(() => {}, 200);
+  else if (!inFlight && pulse) { clearInterval(pulse); pulse = 0; }
+}
+
 async function boot(engine) {
   const began = Date.now();
   let done = 0;
@@ -91,9 +102,11 @@ async function call(m) {
 self.onmessage = (ev) => {
   const m = ev.data;
   if (m.type === 'boot') {
-    boot(m.engine).catch((e) => say({ type: 'failed', text: String((e && e.message) || e) }));
+    working(true);
+    boot(m.engine).catch((e) => say({ type: 'failed', text: String((e && e.message) || e) })).then(() => working(false));
   } else if (m.type === 'call') {
-    chain = chain.then(() => call(m));   // one request at a time: Python has a single thread
+    working(true);
+    chain = chain.then(() => call(m)).then(() => working(false), () => working(false));   // one request at a time: Python has a single thread
   }
 };
 

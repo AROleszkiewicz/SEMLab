@@ -75,6 +75,11 @@ from memory (`blob:` addresses), since there is no address a picture could be lo
 Some hosts show a page inside a locked-down frame that refuses the usual way of starting a worker. `boot.js` therefore
 tries four ways in turn and uses the first that works; `window.__NV_BRIDGE__.info.mode` names the one in use.
 
+While the engine starts or answers a request, the worker runs a timer that does nothing, five times a second. WebKit's
+Linux build sometimes failed to wake the worker after a library had been compiled, and a start then stood still for
+up to several minutes; the timer wakes it. If the start reports nothing for 45 seconds, the loading card says that the
+step is slow and offers to start again.
+
 The page does not use `localStorage`, `sessionStorage` or `IndexedDB` (the build fails if it would). Nothing is kept
 between visits: the workspace lives in memory and is gone when the tab is closed or reloaded.
 
@@ -136,7 +141,8 @@ python web/compare_runs.py out-browser out-desktop
 
 `NV_FILES` is a folder of files to import one by one (TIFF variants, instrument files) and `NV_BIG` one large image
 for timing; both are optional. The script records what each engine answers and creates, chooses files with the Import
-button, downloads every export and opens the page at phone width. `compare_runs.py` exits with 1 if the two engines
+button, downloads every export, opens the page at phone width, and holds one download back to see that the loading
+card says so. `NV_BROWSER=firefox` or `NV_BROWSER=webkit` runs it in another browser (Chromium is the default). `compare_runs.py` exits with 1 if the two engines
 disagree about any file: the answer, the catalogue entry, the picture on screen, or the pixels, description and scale
 tags of the stored TIFF. A file the browser edition refuses with the words "which the browser edition cannot read" is
 listed as a stated limit and is not counted as a disagreement.

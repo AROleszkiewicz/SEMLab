@@ -17,13 +17,25 @@
   var boot = $('nv-boot'), bar = $('nv-bar'), meter = $('nv-meter'), note = $('nv-note'), strip = $('nv-strip'), about = $('nv-about');
   var started = performance.now();
 
+  // A start that reports nothing for a while is nearly always a slow connection. Say so and offer to start again,
+  // rather than leave a bar that does not move. The words go away as soon as the start moves on.
+  var SLOW_AFTER = 45000, quiet = 0, slow = $('nv-slow');
+  function settled() { clearTimeout(quiet); slow.hidden = true; }
+  function heard() {
+    if (boot.classList.contains('nv-failed')) return;
+    if (!slow.hidden) $('nv-retry').hidden = true;
+    settled();
+    quiet = setTimeout(function () { slow.hidden = false; $('nv-retry').hidden = false; }, SLOW_AFTER);
+  }
   function progress(text, fraction) {
     var pct = Math.max(2, Math.round(fraction * 100));
     note.textContent = text;
     bar.style.width = pct + '%';
     meter.setAttribute('aria-valuenow', String(pct));
+    heard();
   }
   function failed(text) {
+    settled();
     boot.classList.add('nv-failed');
     meter.hidden = true;
     note.textContent = text;
@@ -127,7 +139,7 @@
     $('nv-facts').textContent = 'Engine ' + info.version + ' with ' + info.tools + ' tools on Python ' + info.python + '. This visit: ' + seconds + ' s to start (' + info.download_s.toFixed(1) + ' s downloading, ' + info.start_s.toFixed(1) + ' s starting). Build ' + VERSION + '.';
     var s = document.createElement('script');
     s.src = 'app.js?v=' + VERSION;
-    s.onload = function () { boot.hidden = true; strip.hidden = false; document.body.classList.add('nv-running'); };
+    s.onload = function () { settled(); boot.hidden = true; strip.hidden = false; document.body.classList.add('nv-running'); };
     s.onerror = function () { failed('The interface could not be loaded. Check the connection and try again.'); };
     document.body.appendChild(s);
   }

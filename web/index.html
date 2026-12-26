@@ -21,6 +21,7 @@
     <p class="nv-lead">Measurement for SEM, TEM and AFM images, running inside this browser tab.</p>
     <div id="nv-meter" class="nv-meter" role="progressbar" aria-label="Starting the analysis engine" aria-valuemin="0" aria-valuemax="100" aria-valuenow="2"><span id="nv-bar"></span></div>
     <p id="nv-note" class="nv-note" role="status" aria-live="polite">Preparing the analysis engine</p>
+    <p id="nv-slow" class="nv-slow" role="status" aria-live="polite" hidden>This step is taking longer than usual. A slow connection is the usual reason: one library can be 14 MB. Keep waiting, or start again: libraries already downloaded are normally not downloaded twice.</p>
     <button id="nv-retry" class="nv-button" type="button" hidden>Try again</button>
     <ul class="nv-points">
       <li><span class="nv-strong">Your images stay on this computer.</span> The engine runs in the tab, so files you open are read by your browser and are not uploaded.</li>

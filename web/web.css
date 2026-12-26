@@ -20,6 +20,8 @@ body{color:var(--nv-fg)}
 .nv-note{margin:12px 0 0;min-height:1.5em;font-variant-numeric:tabular-nums}
 .nv-card .nv-note{color:var(--nv-fg)}
 #nv-boot.nv-failed .nv-note{color:var(--nv-warn)}
+.nv-card .nv-slow{margin:8px 0 0;color:var(--nv-muted);font-size:14px}
+.nv-slow[hidden]{display:none}
 .nv-points{margin:24px 0 0;padding:20px 0 0;border-top:1px solid var(--nv-border);list-style:none;display:grid;gap:12px;color:var(--nv-muted);font-size:14px}
 .nv-points .nv-strong{color:var(--nv-fg);font-weight:600}
 .nv-foot{margin:20px 0 0;font-size:14px}

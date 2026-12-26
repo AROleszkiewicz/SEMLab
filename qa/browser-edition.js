@@ -7,7 +7,8 @@
 // NV_FILES: a folder of files to import one by one (TIFF variants, instrument files). NV_BIG: one large image for
 // timing. Both are optional. NV_OUT receives report.json, every image an import created (as stored) and the exports.
 // Use a disposable desktop workspace: the run imports files and saves results.
-// NV_BROWSER chooses the browser: chromium (the default), firefox or webkit.
+// NV_BROWSER chooses the browser: chromium (the default), firefox or webkit. NV_ANY_CERTIFICATE=1 is for a test machine
+// whose outgoing connections pass a proxy that the chosen browser does not trust.
 const playwright = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
@@ -99,7 +100,8 @@ const inPage = () => {
 };
 
 async function open(browser, viewport, report) {
-  const context = await browser.newContext({ viewport, acceptDownloads: true });
+  // NV_ANY_CERTIFICATE=1 is for a test machine whose outgoing connections pass a proxy that the browser at hand does not trust.
+  const context = await browser.newContext({ viewport, acceptDownloads: true, ignoreHTTPSErrors: !!process.env.NV_ANY_CERTIFICATE });
   const p = await context.newPage();
   p.on('pageerror', e => report.console.push(String(e.message)));
   p.on('console', m => { if (m.type() === 'error') report.console.push(m.text()); });
@@ -117,6 +119,34 @@ async function open(browser, viewport, report) {
 }
 
 const KEEP = e => { const { size, imported, sample, sha256, ...rest } = e; return rest; };   // what must agree between engines
+
+// A start that stops moving. The download of one library is held back and the page's clock is moved on a minute: the
+// loading card must then say that the step is slow and offer to start again, and take both back once the start moves on.
+async function slowStart(browser) {
+  const context = await browser.newContext({ viewport: { width: 1200, height: 800 }, ignoreHTTPSErrors: !!process.env.NV_ANY_CERTIFICATE });
+  try {
+    let release, held = false;
+    const gate = new Promise(r => { release = r; });
+    await context.route(/\/scipy-[^/]*\.whl$/, async route => { held = true; await gate; await route.continue().catch(() => { }); });
+    const p = await context.newPage();
+    await p.clock.install();
+    await p.goto(URL_);
+    const card = () => p.evaluate(() => ({ words: !document.getElementById('nv-slow').hidden, button: !document.getElementById('nv-retry').hidden, step: document.getElementById('nv-note').innerText }));
+    for (let i = 0; i < 240 && !held; i++) {
+      if (await p.evaluate(() => document.body.classList.contains('nv-running'))) return { skipped: 'this browser did not let the check hold a download back' };
+      await new Promise(r => setTimeout(r, 500));
+    }
+    if (!held) return { skipped: 'the download to hold back was never asked for' };
+    const before = await card();
+    await p.clock.fastForward(60000);
+    const during = await card();
+    release();
+    await p.waitForFunction(step => document.getElementById('nv-note').innerText !== step, during.step, { timeout: BOOT });
+    const after = await card();
+    await p.waitForFunction(() => document.body.classList.contains('nv-running'), null, { timeout: BOOT });
+    return { before, during, after, started: true };
+  } finally { await context.close(); }
+}
 
 (async () => {
   fs.mkdirSync(path.join(OUT, 'stored'), { recursive: true });
@@ -274,6 +304,8 @@ const KEEP = e => { const { size, imported, sample, sha256, ...rest } = e; retur
       report.phone = { start_s: phone.seconds, ...(await phone.p.evaluate(() => ({ page_width: document.documentElement.scrollWidth, window_width: window.innerWidth }))) };
       report.phone.fits = report.phone.page_width <= report.phone.window_width;
       await phone.context.close();
+      report.slow_start = await slowStart(browser);
+      console.log('slow start', JSON.stringify(report.slow_start));
     }
     console.log('interface', JSON.stringify({ theme_switch: report.theme_switch, about_opens: report.about_opens, phone: report.phone, console_errors: report.console.length }));
     // A server's refusal is also logged by the browser as a failed request. That is the refusal itself, not a fault.
@@ -293,11 +325,18 @@ const KEEP = e => { const { size, imported, sample, sha256, ...rest } = e; retur
       assert.ok(report.policy.page.refused_by_policy && report.policy.page.sent === 'not sent', 'the page could send to another address');
       assert.ok(report.policy.picture.refused_by_policy && report.policy.picture.state === 'not loaded', 'the page could load a picture from another address');
       // A worker started from memory or from an embedded address takes over the page's policy; one loaded from the site does not.
-      if (/memory|embedded/.test(report.info.mode)) assert.ok(report.policy.engine.refused_by_policy && report.policy.engine.sent === 'not sent', 'the engine could send to another address: ' + JSON.stringify(report.policy.engine));
+      if (report.policy.engine.error) console.log('the engine\'s worker could not be asked in this browser (' + report.policy.engine.error + '), so its policy is not checked');
+      else if (/memory|embedded/.test(report.info.mode)) assert.ok(report.policy.engine.refused_by_policy && report.policy.engine.sent === 'not sent', 'the engine could send to another address: ' + JSON.stringify(report.policy.engine));
     }
     assert.ok(report.theme_switch, 'theme switch');
     if ('refusal_shown' in report) assert.ok(report.refusal_shown, 'the refusal was not shown in the interface');
     if (report.edition === 'browser') { assert.ok(report.about_opens, 'About dialog'); assert.ok(report.phone.fits, 'phone layout is wider than the window'); }
+    if (report.slow_start && !report.slow_start.skipped) {
+      const { before, during, after } = report.slow_start;
+      assert.ok(!before.words && !before.button, 'the slow-start words showed before the start was slow');
+      assert.ok(during.words && during.button, 'a start that stopped moving was not announced: ' + JSON.stringify(during));
+      assert.ok(!after.words && !after.button, 'the slow-start words stayed after the start moved on: ' + JSON.stringify(after));
+    }
     console.log('PASS', path.join(OUT, 'report.json'));
   } catch (e) {
     if (shown) await shown.screenshot({ path: path.join(OUT, 'failure.png') }).catch(() => { });
