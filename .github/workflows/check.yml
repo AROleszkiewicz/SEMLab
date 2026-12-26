@@ -6,6 +6,46 @@ on:
 permissions:
   contents: read
 jobs:
+  portable-windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Build portable app
+        run: python tools/build_windows.py --version 1.2 --out .
+      - name: Launch the extracted package and measure the demo
+        shell: pwsh
+        run: |
+          $dest = Join-Path $env:RUNNER_TEMP 'SEMLab test'
+          python -m zipfile -e SEMLab-1.2-windows.zip "$dest"
+          $root = Join-Path $dest 'SEMLab-1.2-windows'
+          if (Test-Path "$root/app/backend/samples") { throw 'Private samples included' }
+          if (Test-Path "$root/app/backend/storage") { throw 'Storage included' }
+          $app = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c SEMLab.bat --no-browser --port 18723' -WorkingDirectory $root -NoNewWindow -PassThru
+          try {
+            $url = 'http://127.0.0.1:18723'
+            for ($i = 0; $i -lt 60; $i++) {
+              if ($app.HasExited) { throw 'SEMLab stopped before startup' }
+              try {
+                $home = Invoke-WebRequest "$url/" -TimeoutSec 3
+                if ($home.Content -match 'SEMLab') { break }
+              } catch { Start-Sleep -Seconds 1 }
+            }
+            $result = Invoke-RestMethod "$url/api/tool/powders" -Method Post -ContentType 'application/json' -Body '{"image":"demo_particles.tif"}'
+            if ($result.value -ne 160) { throw 'Demo measurement failed' }
+            Write-Output "Portable SEMLab measured $($result.value) particles."
+          } finally {
+            if (!$app.HasExited) { taskkill /PID $app.Id /T /F }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SEMLab-Windows-portable
+          path: SEMLab-1.2-windows.zip
+          compression-level: 0
+          retention-days: 14
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 25

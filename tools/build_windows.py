@@ -44,7 +44,8 @@ README = """SEMLab {version} for Windows (64-bit) - no installation needed
 1. Unzip this folder anywhere (for example Documents\\SEMLab). Do not run it from inside the zip.
 2. Double-click SEMLab.bat. Your browser opens SEMLab at http://127.0.0.1:8000
    (the next free port if 8000 is busy). Keep the black window open while you work; close it to stop SEMLab.
-3. Windows may show "Windows protected your PC" the first time: click "More info", then "Run anyway".
+3. If the browser does not open, copy the local address from the SEMLab window.
+   For future launches, make a desktop shortcut to SEMLab.bat. Do not move the batch file on its own.
 
 Share with colleagues on the same network: double-click SEMLab-share.bat, enter accounts as
 name:password pairs (e.g. aurelia:secret1,sam:secret2), and give each person the address it prints.
@@ -112,7 +113,7 @@ def main():
         app = dst / 'app'
         for part in ('backend', 'dist'):
             shutil.copytree(ROOT / part, app / part, ignore=lambda d, names: [n for n in names if n in APP_SKIP or n.endswith('.pyc')])
-        for f in ('README.md', 'USER_GUIDE.md', 'SHARING.md', 'CHANGELOG.md', 'PLUGINS.md', 'LICENSE'):
+        for f in ('README.md', 'USER_GUIDE.md', 'SHARING.md', 'CHANGELOG.md', 'PLUGINS.md', 'VALIDATION.md', 'MICROSCOPY_MODES.md', 'LICENSE'):
             if (ROOT / f).exists():
                 shutil.copy(ROOT / f, app / f)
         (dst / 'SEMLab.bat').write_bytes(BAT.replace('\n', '\r\n').encode())

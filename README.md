@@ -10,7 +10,9 @@ Press **W** for the [SEM Workbench](USER_GUIDE.md#10-sem-workbench-w): contacts 
 
 ## Start
 - **Windows, nothing installed**: unzip `SEMLab-<version>-windows.zip`, double-click `SEMLab.bat`.
-- **With Python 3.10+**: `start-semlab.bat` (Windows) or `./start-semlab.sh` (macOS/Linux). The first start installs the requirements into `.venv`.
+- **macOS:** with Python 3.11+ installed, double-click `SEMLab.command` in Finder. Alternatively, run `sh start-semlab.sh` in the project directory.
+- **Linux or Windows source checkout:** use `sh start-semlab.sh` (Linux) or double-click `start-semlab.bat` (Windows). Use Python 3.11+. Source launchers install dependencies on first use and when requirements change.
+- **Everyday use:** keep the launcher window open. If the browser doesn't open automatically, copy the address printed there. Close the launcher to stop SEMLab. On Windows, create a shortcut to the launcher rather than moving it.
 - **For colleagues / a lab server**: see [SHARING.md](SHARING.md).
 
 Then: [USER_GUIDE.md](USER_GUIDE.md) (how to do each task), [CHANGELOG.md](CHANGELOG.md) (what changed),

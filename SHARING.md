@@ -9,12 +9,12 @@ Results > Export > **Save whole project** writes one `.semlab` file. It holds th
 Send `SEMLab-<version>-windows.zip` (about 170 MB), or a link to it on the [GitHub releases page](https://github.com/AROleszkiewicz/SEMLab/releases). It contains its own Python, so nothing needs installing and no admin rights are needed.
 1. Unzip it anywhere (not inside the zip viewer).
 2. Double-click **SEMLab.bat**. The browser opens SEMLab at `http://127.0.0.1:8000`.
-3. The first time, Windows SmartScreen may say "Windows protected your PC": More info > Run anyway.
+3. Leave the window open. If necessary, copy the address it prints. Make a shortcut to the batch file for everyday use.
 
-Build it with `python tools/build_windows.py --version 1.0` (needs internet access to nuget.org and PyPI; runs on any OS).
+Build it with `python tools/build_windows.py --version 1.2` (needs internet access to nuget.org and PyPI; runs on any OS). On pull requests, the portable-windows job tests the extracted app and offers the ZIP as a temporary build artifact, not a published release.
 
 ## 3. macOS, Linux, or Windows with Python installed
-Clone or download the source from https://github.com/AROleszkiewicz/SEMLab (or unzip a source zip) and run `./start-semlab.sh` (macOS/Linux) or `start-semlab.bat` (Windows). The first start creates `.venv` and installs the requirements (Python 3.10 or newer); later starts take a few seconds.
+Clone or download the source from https://github.com/AROleszkiewicz/SEMLab (or unzip a source zip) and open `SEMLab.command` (macOS), run `sh start-semlab.sh` (Linux), or open `start-semlab.bat` (Windows). The first start creates `.venv` and installs the requirements (Python 3.11 or newer). Keep the folder intact.
 
 ## 4. One lab server for everyone
 Run SEMLab on one computer and let colleagues open it in their browser.

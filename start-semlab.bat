@@ -8,13 +8,22 @@ if not exist ".venv\Scripts\python.exe" (
   echo First start: creating .venv ...
   py -3 -m venv .venv 2>nul || python -m venv .venv
 )
-if not exist ".venv\semlab-installed-1.0" (
-  ".venv\Scripts\python.exe" -m pip install -q -r backend\requirements.txt || goto :fail
-  echo ok> ".venv\semlab-installed-1.0"
+if not exist ".venv\Scripts\python.exe" (
+  echo Install Python 3.11 or newer from python.org, then run this launcher again.
+  goto :fail
 )
+if not exist ".venv\semlab-requirements.txt" goto :install
+fc /b "backend\requirements.txt" ".venv\semlab-requirements.txt" >nul 2>&1
+if not errorlevel 1 goto :launch
+:install
+echo Installing SEMLab components. This requires internet access. Please wait...
+".venv\Scripts\python.exe" -m pip install -r backend\requirements.txt || goto :fail
+copy /y "backend\requirements.txt" ".venv\semlab-requirements.txt" >nul || goto :fail
+:launch
 ".venv\Scripts\python.exe" backend\launch.py %*
 if errorlevel 1 goto :fail
 exit /b 0
 :fail
 echo SEMLab could not start. See the message above.
 pause
+exit /b 1
