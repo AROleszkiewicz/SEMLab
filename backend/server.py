@@ -10,6 +10,7 @@ import process
 import eds_maps
 import vendors
 import workspace
+import native
 from metrology import settings,data_height
 from fastapi import FastAPI,Request,UploadFile,File,Form
 from fastapi.responses import Response
@@ -42,6 +43,36 @@ def store(req):
  user=getattr(getattr(req,'state',None),'user',None)
  who=('user:'+user) if user else req.headers.get('x-visitor-id','local')   # with accounts, the login decides the workspace
  key=hashlib.sha256(who.encode()).hexdigest();d=Path(os.environ.get('SEMLAB_DATA',root))/'storage'/key;d.mkdir(parents=True,exist_ok=True);return d
+import threading
+audit_lock=threading.Lock()
+def audit_digest(e):return hashlib.sha256(json.dumps({k:v for k,v in e.items() if k!='hash'},sort_keys=True,separators=(',',':'),default=str).encode()).hexdigest()
+def audit_read(path):
+ """Entries of the hash-chained analysis log, and the index of the first entry whose link fails (None when intact)."""
+ rows=[];prev='0'*64;bad=None
+ if path.exists():
+  for i,line in enumerate(path.read_text(encoding='utf-8').splitlines()):
+   try:e=json.loads(line)
+   except ValueError:e={}
+   if bad is None and (not isinstance(e,dict) or e.get('seq')!=i+1 or e.get('prev')!=prev or e.get('hash')!=audit_digest(e)):bad=i
+   prev=e.get('hash','') if isinstance(e,dict) else '';rows.append(e)
+ return rows,bad
+def audit(req,event,**body):
+ """Append one event to the workspace log. Each entry carries the hash of the one before it, so edits and deletions inside the file are detectable."""
+ if getattr(req,'local_files',None) is not None:return None
+ path=store(req)/'.audit.jsonl'
+ with audit_lock:
+  last=None
+  if path.exists():
+   with path.open('rb') as fh:
+    fh.seek(max(0,path.stat().st_size-1_000_000));tail=fh.read().splitlines()
+   if tail:
+    try:last=json.loads(tail[-1])
+    except ValueError:last={}
+  e=dict(seq=(last or {}).get('seq',0)+1,utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),event=event,
+   user=getattr(getattr(req,'state',None),'user',None) or 'local',software='Nanoveris Studio '+app.version,prev=(last or {}).get('hash','0'*64) if last is not None else '0'*64,**body)
+  e['hash']=audit_digest(e)
+  with path.open('a',encoding='utf-8') as fh:fh.write(json.dumps(e,separators=(',',':'),default=str)+'\n')
+ return e
 def files(req):
  if getattr(req,'local_files',None) is not None:return dict(req.local_files)   # command line: files of a folder
  d=store(req);hidden=set(workspace.library(d)['hidden'])
@@ -371,6 +402,21 @@ def upload(req:Request,file:UploadFile=File(...),folder:str|None=Form(None)):
      c=calibrations(req);c.update({k:v for k,raw_ in (inc.items() if isinstance(inc,dict) else []) if isinstance(k,str) and (v:=valid_cal(raw_))})
      (store(req)/'.calibration.json').write_text(json.dumps(c))
     return {'state':state}
+  if file.filename.lower().endswith(native.EXTENSIONS):
+   # Native microscope files become calibrated TIFFs. The source file is named and hashed in each one, not kept.
+   planes=native.read(file.filename,b);stem=Path(file.filename).stem[:120];sha=hashlib.sha256(b).hexdigest();made=[]
+   for pl in planes:
+    title=re.sub(r'[^\w .+-]','_',str(pl['title']))[:40].strip() or 'channel'
+    n=stem+('' if len(planes)==1 else ' - '+title)+'.tif'
+    a=pl['data'];a=np.ascontiguousarray(a if a.dtype in (np.uint8,np.uint16) else a.astype(np.float32))
+    if not np.isfinite(a).all():fail('The native file holds undefined values.')
+    dx,dy=pl['dx_nm'],pl['dy_nm'];square=bool(dx and dy and abs(dx-dy)<=1e-3*dx)
+    log=[dict(do='import',name='Native import',file=file.filename,channel=pl['title'],x_per_px=pl['axis_scale'][0],y_per_px=pl['axis_scale'][1],
+     axis_unit=pl['axis_units'][0] or 'none',value_unit=pl['z_unit'] or 'not recorded',sha256=sha)]
+    put(req,n,process.tiff(a,dx if square and 1e-4<=dx<=1e7 else None,dict(source='File header of '+file.filename,**pl['meta']),[dict(name=file.filename,sha256=sha)],log),folder)
+    made.append(n)
+   audit(req,'import',file=file.filename,sha256=sha,created=made)
+   return {'ok':True,'created':made}
   put(req,file.filename,b,folder);return {'ok':True}
  except HTTPException:raise
  except Exception as e:fail('Could not read file: '+str(e)[:160])
@@ -481,8 +527,19 @@ def run_tool(name,p,req):
   r['provenance']=dict(software='SEMLab '+app.version,plugin=name,inputs=inputs,params=original,
    pixel_nm=m.get('pixel'),calibration=m.get('source'),utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),
    user=getattr(getattr(req,'state',None),'user',None) or 'local')
+  body=json.dumps(original,sort_keys=True,default=str)
+  logged=audit(req,'analysis',tool=name,image=p['image'],inputs=inputs,params=original if len(body)<=100000 else None,params_sha256=hashlib.sha256(body.encode()).hexdigest(),
+   result=dict(name=r.get('name'),value=r.get('value'),unit=r.get('unit')),pixel_nm=m.get('pixel'),calibration=m.get('source'))
+  if logged:r['provenance']['audit']=dict(seq=logged['seq'],hash=logged['hash'])
   return r
  except (TypeError,ValueError,KeyError,cv2.error) as e:fail(str(e))
+@app.get('/api/audit')
+def audit_view(req:Request,export:bool=False):
+ """The append-only analysis log of this workspace with a check of its hash chain."""
+ path=store(req)/'.audit.jsonl'
+ if export:return Response(path.read_bytes() if path.exists() else b'',media_type='application/x-ndjson',headers={'Content-Disposition':'attachment; filename="nanoveris-audit.jsonl"'})
+ rows,bad=audit_read(path)
+ return dict(count=len(rows),intact=bad is None,first_broken=None if bad is None else bad+1,entries=[{k:v for k,v in e.items() if k!='params'} for e in rows[-200:] if isinstance(e,dict)])
 @app.post('/api/fit')
 def fit_series(p:dict):
  """Fit a model to any x/y series, e.g. an imported reference profile."""

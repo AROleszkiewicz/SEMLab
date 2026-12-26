@@ -26,9 +26,18 @@ const assert=require('node:assert/strict');
     await click('Run analysis');
     await p.locator('.population').waitFor();
     await shot('TEM-statistics');
-    for(const b of ['Fields CSV','Synthesis CSV','Download 347 rows (CSV)']){
-      const down=p.waitForEvent('download');await click(b);assert.equal(await (await down).failure(),null);
+    for(const b of ['Fields CSV','Synthesis CSV',/^Download \d+ rows \(CSV\)$/]){
+      const down=p.waitForEvent('download');await p.getByRole('button',{name:b,exact:true}).click();assert.equal(await (await down).failure(),null);
     }
+    await p.getByText(/Review desk · 0 recorded edits/).click();
+    const outline=p.locator('.review polygon').first();await outline.scrollIntoViewIfNeeded();
+    const total=await p.locator('.review polygon').count();
+    await outline.click({force:true});
+    await shot('TEM-review');
+    await click('Apply 1 edit and recompute');
+    await p.getByText(/Review desk · 1 recorded edit$/).waitFor();
+    await p.getByText(/Review desk · 1 recorded edit$/).click();
+    assert.equal(await p.locator('.review polygon').count(),total-1);
     await p.keyboard.press('Escape');
     await p.locator('svg image[href^="data:image/png"]').first().waitFor();
     await shot('TEM-detection');

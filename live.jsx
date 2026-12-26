@@ -296,9 +296,10 @@ function App() {
       let multi = null;
       for (const f of fs) {
         const dir = (f.webkitRelativePath || '').split('/').slice(0, -1).join('/'), into = [upf.trim(), dir].filter(Boolean).join('/');
-        if (dir && !/\.(tiff?|dxf|txt|hdr|png|jpe?g|bmp)$/i.test(f.name)) continue;    // folder import: skip files SEMLab does not read
+        if (dir && !/\.(tiff?|dm3|dm4|gwy|dxf|txt|hdr|png|jpe?g|bmp)$/i.test(f.name)) continue;    // folder import: skip files SEMLab does not read
         const fd = new FormData; fd.append('file', f); if (into) fd.append('folder', into); const r = await req('import', { method: 'POST', body: fd }); const all = await catalog();
         if (r.state) { B(r.state.entries); Views(r.state.views || {}); H([]); C([]); U(r.state.unit || 'µm'); choose(all.some(o => o.name === r.state.selected) ? r.state.selected : all.find(o => o.kind === 'image')?.name); }
+        else if (r.created?.length) { choose(r.created[0]); J(`${f.name}: ${r.created.length} calibrated image${r.created.length > 1 ? 's' : ''} created`); }
         else if (all.some(o => o.name === f.name && o.kind === 'image')) {
           choose(f.name);
           const file=all.find(o=>o.name===f.name);
@@ -628,7 +629,7 @@ function App() {
         </> : <p className="empty">Select an image to see its metadata.</p>)}
 
         {insp === 'tools' && <>{tool==='workbench'?<button className="outline" onClick={()=>pick('features')}>All measurement tools</button>:<><label>ANALYSIS TOOLS</label>{GROUPS.map(([g, ks]) => <div key={g} className="toolgroup" role="group" aria-label={g}><span>{g}</span><div className="grid">{ks.map(k => spec.find(x => x[0] === k)).map(([s, n, Ic, key]) => <button key={s} title={`${n} (${key})`} className={s === tool ? 'active' : ''} onClick={() => pick(s)}><Ic />{n}</button>)}</div></div>)}<hr /><label>TOOL SETTINGS</label><h3>{t[1]}{tool === 'distance' ? ' measurement' : ''}</h3><p>{help[tool]}</p></>}
-          {img && tool === 'workbench' && <Workbench section={scope} train={train} key={name+scope} img={img} files={files} busy={busy} analyse={analyse} stitch={params=>run(async()=>saved(await req('mosaic',post({image:name,...params}))))} />}
+          {img && tool === 'workbench' && <Workbench section={scope} train={train} entries={current} key={name+scope} img={img} files={files} busy={busy} analyse={analyse} stitch={params=>run(async()=>saved(await req('mosaic',post({image:name,...params}))))} />}
           {img && tool === 'classify' && <TrainPanel tr={train} Tr={Train} img={img} entry={current.find(e => e.kind === 'classify')} busy={busy} analyse={analyse} saveMask={saveMask} />}
           {img && tool === 'quality' && <QualityPanel entry={current.find(e => e.kind === 'quality')} busy={busy} analyse={analyse} open={() => { G(current.find(e => e.kind === 'quality')); M('Analysis result'); }} />}
           {img && tool === 'calcheck' && <CalPanel q={calq} Q={Calq} img={img} images={images} entry={current.find(e => e.kind === 'calcheck')} busy={busy} analyse={analyse} apply={applyCal} />}
@@ -787,7 +788,7 @@ function App() {
           <div className="btnrow"><button className="outline" onClick={() => restoreT(trashL.map(t => t.id))}><ArchiveRestore size={14} />Restore all</button>{tconf === '*' ? <button className="outline danger" onClick={() => emptyT()}>Confirm: delete {trashL.length} permanently</button> : <button className="outline" onClick={() => Tconf('*')}><Trash2 size={14} />Empty Trash</button>}</div></>
           : <p className="empty">Trash is empty.</p>}</>
         : modal === 'Import files' ? <><p>Import images and stacks: TIFFs (ZEISS, Thermo Fisher/FEI, TESCAN, JEOL, Hitachi or plain), their metadata files (JEOL or Hitachi .txt, TESCAN .hdr, matched by file name), EDS element maps (TIFF, PNG, JPEG; the element is read from the file name, e.g. "Si Ka1.png"), other PNG or JPEG pictures (choose Convert to image in their ⋯ menu), a DXF drawing, or restore a .semlab project. Originals are never overwritten. Maximum 64 MB per file.</p><label>Into folder (optional)<input aria-label="Import into folder" list="semlab-folders" placeholder="Top level" value={upf} onChange={e => Upf(e.target.value)} /></label><datalist id="semlab-folders">{allFolders.map(x => <option key={x} value={x} />)}</datalist>
-          <label>Files<input type="file" multiple accept=".tif,.tiff,.dxf,.semlab,.txt,.hdr,.png,.jpg,.jpeg,.bmp" onChange={e => upload(e.target.files)} /></label>
+          <label>Files<input type="file" multiple accept=".tif,.tiff,.dm3,.dm4,.gwy,.dxf,.semlab,.txt,.hdr,.png,.jpg,.jpeg,.bmp" onChange={e => upload(e.target.files)} /></label>
           <label>Or a whole folder (keeps its sub-folders)<input type="file" webkitdirectory="" directory="" multiple aria-label="Import a folder" onChange={e => upload(e.target.files)} /></label></>
         : modal === 'Process image' && img ? <ProcessDialog key={name} img={img} images={images} roi={current.filter(e => e.kind === 'roi').at(-1)?.points} steps={psteps} setSteps={Psteps} req={req} post={post} src={src} run={run} busy={busy} onSaved={saved} />
         : ['Image stack', 'Colour picture'].includes(modal) && stk ? <StackDialog key={stk.name} file={stk} req={req} post={post} url={url} run={run} busy={busy} onSaved={saved} />
@@ -813,7 +814,7 @@ function App() {
                 <p>{result.n} positions{result.skipped ? `, ${result.skipped} left out` : ''}. Edge outlines are drawn on the image.</p></>}
               {result.kind === 'quality' && <><p>{result.verdict}</p><Checks e={result} /></>}
               {['grainsize', 'fibres'].includes(result.kind) && result.histogram?.counts.length > 0 && <SizeHist data={result.histogram} k={result.unit === 'nm' && unit === 'µm' ? 1000 : 1} xunit={lu(result.unit)} color={ser[0]} xlabel={result.kind === 'fibres' ? 'Fibre diameter' : 'Equivalent circle diameter'} ylabel={result.kind === 'fibres' ? 'Places' : 'Grains'} one={result.kind === 'fibres' ? 'place' : 'grain'} />}
-              <Details entry={result} exchange={e=>run(async()=>download(await req('export/nexus',post({tool:e.tool,image:e.image,params:e.params,inputs:e.provenance.inputs}),true),e.image+'-'+e.tool+'.nxs'))}/>
+              <Details entry={result} src={src} busy={busy} audit={save=>run(async()=>{if(save)download(await req('audit?export=true',undefined,true),'nanoveris-audit.jsonl');else{const a=await req('audit');J(a.intact?`Audit chain intact · ${a.count} entries`:`Audit chain broken at entry ${a.first_broken} of ${a.count}`)}})} rerun={params=>analyse(result.tool,params)} exchange={e=>run(async()=>download(await req('export/nexus',post({tool:e.tool,image:e.image,params:e.params,inputs:e.provenance.inputs}),true),e.image+'-'+e.tool+'.nxs'))}/>
               {result.kind==='powders' && <SizeHist data={result.histogram} k={1} xunit={result.histogram.unit} color={ser[0]} xlabel="Equivalent diameter"/>}
               {result.budget && <Budget b={result.budget} fmt={fmt} />}
               {result.kind === 'psd' && <XYPlot x={result.k} y={result.psd} logx logy mark={result.peak_k} xlabel={`Spatial frequency k (${result.k_unit})`} ylabel={`PSD (${result.psd_unit})`} />}

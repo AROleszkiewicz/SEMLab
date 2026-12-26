@@ -11,7 +11,7 @@ def main():
     for seed, scale in enumerate([1, 1.06, 0.98], 101):
         a, truth = phantom(seed, scale=scale)
         true = colloids.label(truth)
-        pred = colloids.label(colloids.segment(a, predict, "starter"))
+        pred = colloids.instances(a, predict, "dark", False, 0)
         keep = [r.label for r in colloids.regionprops(pred) if r.area >= 40 and min(r.bbox[:2]) > 0 and max(r.bbox[2:]) < len(a)]
         pred[~np.isin(pred, keep)] = 0
         pairs = np.zeros((true.max() + 1, pred.max() + 1), int)
