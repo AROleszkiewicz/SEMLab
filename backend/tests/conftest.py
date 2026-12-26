@@ -8,6 +8,12 @@ sys.path.insert(0, str(BACKEND))
 SAMPLES = BACKEND / 'samples'
 FIXTURES = Path(__file__).resolve().parent / 'fixtures'
 
+# The same tests also run inside the engine of the browser edition (node web/check.mjs). A browser tab can start no second
+# process and open no network socket, so the few tests that need one are skipped there, with the reason in the report.
+BROWSER = sys.platform == 'emscripten'
+needs_processes = pytest.mark.skipif(BROWSER, reason='needs a second process, which a browser tab cannot start')
+needs_sockets = pytest.mark.skipif(BROWSER, reason='needs a network socket, which the browser engine does not have')
+
 
 def fixture(name):
     """Bytes of a fixture file."""

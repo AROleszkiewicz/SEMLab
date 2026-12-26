@@ -1,0 +1,55 @@
+/* Browser edition: loading card, the strip above the workspace and the About sheet. Colours follow the app's themes. */
+:root{--nv-strip:30px;--nv-bg:#f3f6fb;--nv-panel:#fff;--nv-raised:#eef3fa;--nv-border:#d9e2ef;--nv-fg:#0f1b2d;--nv-muted:#56657c;--nv-pri:#1d6fd6;--nv-prih:#1a62bd;--nv-link:#1d6fd6;--nv-linkh:#174f9c;--nv-warn:#a8500c;--nv-ring:#1d6fd6}
+/* The workspace starts in its light theme; when the visitor switches it to dark, the strip and the About sheet follow. */
+body:has(.app:not(.light)){--nv-bg:#0d1421;--nv-panel:#121b2b;--nv-raised:#182337;--nv-border:#24324a;--nv-fg:#e6edf7;--nv-muted:#91a0b8;--nv-pri:#3d8bfd;--nv-prih:#5a9dff;--nv-link:#7fb6ff;--nv-linkh:#a9ceff;--nv-warn:#f0a868;--nv-ring:#9cc2f2}
+html,body{margin:0;background:var(--nv-bg)}
+body{color:var(--nv-fg)}
+
+#nv-boot{min-height:100vh;display:grid;place-items:center;padding:24px;font-size:15px;line-height:1.5}
+#nv-boot[hidden],#nv-strip[hidden]{display:none}
+.nv-card{width:min(560px,100%);background:var(--nv-panel);border:1px solid var(--nv-border);border-radius:12px;padding:32px 32px 24px}
+.nv-card .nv-kicker{margin:0 0 8px;color:var(--nv-muted);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.nv-card{color:var(--nv-fg)}
+.nv-card p{color:var(--nv-fg)}
+.nv-card h1{margin:0;font-size:28px;line-height:1.15;font-weight:650;letter-spacing:-.01em}
+.nv-card .nv-lead{margin:8px 0 24px;color:var(--nv-muted)}
+.nv-meter{height:8px;border-radius:4px;background:var(--nv-raised);border:1px solid var(--nv-border);overflow:hidden}
+.nv-meter[hidden]{display:none}
+.nv-meter span{display:block;height:100%;width:2%;background:var(--nv-pri);border-radius:4px;transition:width .5s ease}
+@media(prefers-reduced-motion:reduce){.nv-meter span{transition:none}}
+.nv-note{margin:12px 0 0;min-height:1.5em;font-variant-numeric:tabular-nums}
+.nv-card .nv-note{color:var(--nv-fg)}
+#nv-boot.nv-failed .nv-note{color:var(--nv-warn)}
+.nv-points{margin:24px 0 0;padding:20px 0 0;border-top:1px solid var(--nv-border);list-style:none;display:grid;gap:12px;color:var(--nv-muted);font-size:14px}
+.nv-points .nv-strong{color:var(--nv-fg);font-weight:600}
+.nv-foot{margin:20px 0 0;font-size:14px}
+
+.nv-button{display:inline-flex;align-items:center;justify-content:center;margin-top:16px;min-height:36px;padding:0 16px;border-radius:6px;border:1px solid var(--nv-pri);background:var(--nv-pri);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.nv-button:hover{background:var(--nv-prih)}
+.nv-button[hidden]{display:none}
+.nv-button.nv-small{margin:0 0 0 8px;min-height:28px;padding:0 10px;font-weight:500;background:transparent;color:var(--nv-link);border-color:var(--nv-border)}
+.nv-button.nv-small:hover{background:var(--nv-raised)}
+.nv-link{display:inline;appearance:none;background:none;border:0;padding:0;margin:0;font:inherit;color:var(--nv-link);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.nv-link:hover{color:var(--nv-linkh);background:none}
+.nv-button:focus-visible,.nv-link:focus-visible,#nv-about a:focus-visible{outline:2px solid var(--nv-ring);outline-offset:2px}
+
+#nv-strip{height:var(--nv-strip);display:flex;align-items:center;gap:12px;padding:0 20px;background:var(--nv-raised);border-bottom:1px solid var(--nv-border);color:var(--nv-muted);font-size:12px;white-space:nowrap;overflow:hidden}
+#nv-strip .nv-tag{color:var(--nv-fg);font-weight:600}
+#nv-strip .nv-say{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#nv-strip .nv-link{font-size:12px;flex:none}
+/* The workspace normally fills the window; here it fills what the strip leaves. */
+body.nv-running .app{min-height:calc(100vh - var(--nv-strip))}
+@media(min-width:851px){body.nv-running .app{height:calc(100vh - var(--nv-strip))}}
+@media(max-width:700px){#nv-strip .nv-say{display:none}#nv-strip{justify-content:space-between}}
+
+#nv-about{width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0;border:1px solid var(--nv-border);border-radius:12px;background:var(--nv-panel);color:var(--nv-fg);font-size:14px;line-height:1.55}
+#nv-about::backdrop{background:rgba(9,16,28,.55)}
+.nv-sheet{padding:28px 32px 20px;overflow:auto}
+#nv-about h2{margin:0 0 12px;font-size:20px;font-weight:650}
+#nv-about h3{margin:20px 0 6px;font-size:14px;font-weight:650;display:block;letter-spacing:0}
+#nv-about p{margin:0 0 10px;color:var(--nv-muted)}
+#nv-about ul{margin:0 0 10px;padding-left:18px;color:var(--nv-muted);display:grid;gap:6px}
+#nv-about a{color:var(--nv-link)}
+.nv-address{user-select:all;overflow-wrap:anywhere}
+.nv-address .nv-button{user-select:none}
+.nv-facts{font-size:12px;font-variant-numeric:tabular-nums}

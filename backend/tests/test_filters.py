@@ -94,6 +94,19 @@ def test_notch_removes_periodic_noise_and_keeps_the_rest():
     assert abs(out[60:68, 60:68].mean() - out[5:15, 5:15].mean() - 80) < 8   # the real feature survives
 
 
+@pytest.mark.parametrize('k', [3, 7])
+def test_median_in_turn_equals_median_on_several_threads(k, monkeypatch):
+    """A browser tab and a one-core machine run the row bands in turn; the pixels must be the same as on threads."""
+    a = RNG.normal(100, 10, (240, 90))                    # not whole numbers, so SciPy bands are used for every size
+    monkeypatch.setattr('os.cpu_count', lambda: 4)
+    threaded = Fl._median(a, k)
+    monkeypatch.setattr('sys.platform', 'emscripten')
+    assert np.array_equal(Fl._median(a, k), threaded)
+    monkeypatch.undo()
+    monkeypatch.setattr('os.cpu_count', lambda: 1)
+    assert np.array_equal(Fl._median(a, k), threaded)
+
+
 def test_info_bar_is_left_untouched_and_input_unchanged():
     a = RNG.normal(100, 10, (120, 100))
     a[100:] = 255

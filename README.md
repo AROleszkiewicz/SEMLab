@@ -24,6 +24,7 @@ Press **W** and select **SEM**, **TEM** or **AFM**. See the [three worked exampl
 - **macOS:** with Python 3.11+ installed, double-click `Nanoveris.command` in Finder. If macOS refuses to open a downloaded script, run `sh Nanoveris.command` in Terminal from the unpacked folder.
 - **Linux or Windows source checkout:** use `sh start-semlab.sh` (Linux) or double-click `start-semlab.bat` (Windows). Use Python 3.11+. Source launchers install dependencies on first use and when requirements change.
 - **Everyday use:** keep the launcher window open. If the browser doesn't open automatically, copy the address printed there. Close the launcher to stop Nanoveris Studio. On Windows, create a shortcut to the launcher rather than moving it.
+- **In a browser tab, nothing installed:** the [browser edition](web/README.md) runs the same engine inside the page, so images are not uploaded. It is slower, keeps nothing between visits and has the limits listed there. Build it with `make web` and put the `web-dist/` folder on any web host.
 - **For colleagues / a lab server**: see [SHARING.md](SHARING.md).
 
 Then: [USER_GUIDE.md](USER_GUIDE.md) (how to do each task), [CHANGELOG.md](CHANGELOG.md) (what changed),
@@ -60,6 +61,8 @@ See [installable Python tools](PYTHON_TOOLS.md) for batch recipes, a folder watc
     make check        # ruff, bundle (esbuild), pytest: must pass before every commit
     make run          # http://127.0.0.1:8000
     make qa URL=http://127.0.0.1:8000   # browser flows (Playwright)
+    make web          # browser edition into web-dist/ (static files)
+    make web-check    # the test suite inside the browser engine
 
 - Tools are plugins: [PLUGINS.md](PLUGINS.md). Plans in [ROADMAP.md](ROADMAP.md), assumptions in [DECISIONS.md](DECISIONS.md).
 - Windows portable package: `python tools/build_windows.py --version 2.0-beta`. For desktop builds, extract the inner folder as `runtime/` (containing python/ and app/), run `npm ci` with Node 24, then `npm run installer`. Packages exclude local samples and workspace storage. Never build from a previously used runtime.

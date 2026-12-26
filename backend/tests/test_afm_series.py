@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 import tifffile
 
+from conftest import needs_processes
 from test_groups import vicinal
 from test_native import gwy_bytes
 from test_native_spm import HEIGHT, PHASE, ibw_bytes, nanoscope_bytes
@@ -193,6 +194,7 @@ def test_exit_code_is_an_error_only_when_every_file_failed(tmp_path, monkeypatch
     assert json.loads((tmp_path / "one" / "run.json").read_text())["counts"] == dict(measured=2, refused=0, failed=0, skipped=0)
 
 
+@needs_processes
 def test_command_line_process(tmp_path):
     folder = tmp_path / "scans"
     folder.mkdir()

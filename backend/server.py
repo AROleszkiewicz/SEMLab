@@ -5,6 +5,7 @@ from ezdxf import units
 from ezdxf.path import make_path
 from compare import compare
 import library
+import lzw
 import imports
 import process
 import eds_maps
@@ -421,7 +422,7 @@ def upload(req:Request,file:UploadFile=File(...),folder:str|None=Form(None)):
    return {'ok':True,'created':made,'note':f'larger than 4096 × 4096 pixels, so {binned} × {binned} pixel blocks were averaged and the pixel size multiplied by {binned}' if binned>1 else None}
   put(req,file.filename,b,folder);return {'ok':True}
  except HTTPException:raise
- except Exception as e:fail('Could not read file: '+str(e)[:160])
+ except Exception as e:fail(lzw.unreadable(e))
 @app.post('/api/export/nexus')
 def export_nexus(p:dict,req:Request):
  import exchange

@@ -6,6 +6,8 @@ from core import *
 from process import num
 from scipy.linalg import solveh_banded
 from scipy.signal import find_peaks
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import breadth_first_order, minimum_spanning_tree
 from plugins import afm
 
 
@@ -569,6 +571,10 @@ def staircase(z, lined, unit_cell, sigma, dx, dy, trace=None):
 PLATEAU = 3.0  # a pixel belongs to a plateau when its height lies within this many standard deviations of the plateau height
 BARE = 0.10  # share of the field that the lowest plateau must cover to be taken as the substrate without being told so; pits and trenches cover less
 SHARPER = 0.7  # aligned scan lines are taken over lines as recorded when they leave the substrate level narrower than this share of its width before
+TRUSTED = 2.5  # neighbouring scan lines are linked through a pair of lines further apart only when that pair has this many times their share of columns in agreement
+SHOWN = 0.15  # share of the columns of two scan lines that must lie at the difference a baseline claims between them for the data to show that difference
+LOST = 10.0  # % of the field: aligned scan lines are not taken on a sharper substrate when they leave this much more of the field outside every plateau
+STRAY = 50.0  # % of the field: no flake height is reported when more than this lies outside every plateau; the levels found then describe less than half of what is there
 SOLID = 0.5  # share of the pixels of a level that must lie in patches at least five pixels across; the rim of an edge is not a plateau
 
 
@@ -658,12 +664,20 @@ def lineup(z, quantum):
     plateau in both lines. Adding up the offsets of neighbours alone would add up their errors over the field; the pairs further apart tie distant lines
     together directly. The baselines are the least-squares solution over all pairs, in which pairs that disagree with the rest (most columns change
     plateau between the two lines) lose their weight. A level that fills whole scan lines is removed with the offsets.
+
+    Which pairs "the rest" are depends on where the reweighting starts. The sum of the neighbour offsets is the right start where a plateau edge runs
+    nearly along the scan lines: there most columns change plateau in every pair that spans the edge, and only the neighbours, each crossed by a small
+    part of the edge, say that the baseline does not move. It is the wrong start across a band of disturbed lines (a streak, a feedback glitch): their
+    offsets are arbitrary, add up to a step that the sum carries to the last line, and the pairs that span the band and deny the step then count as the
+    ones that disagree. So a second start follows the pairs with the most columns in agreement and leaves a neighbour link out where a pair further
+    apart has TRUSTED times its share. Its solution is taken only when the data show it: when it leaves less than half as many pairs of lines whose
+    claimed difference fewer than SHOWN of their columns have.
     """
     h, w = z.shape
     lags = [1]
     while 2 * lags[-1] <= min(h // 4, 256):
         lags.append(2 * lags[-1])
-    first, offset, exact, apart = [], [], [], []
+    first, offset, exact, apart, share, widths = [], [], [], [], [], []
     for lag in lags:
         cols = slice(None, None, 1 if lag == 1 else max(1, w // 1024))
         # Width of the differences within one plateau at this distance, from a sample of line pairs. It sets how far a pixel pair may lie from the
@@ -671,6 +685,7 @@ def lineup(z, quantum):
         sample = np.linspace(0, h - lag - 1, min(64, h - lag)).astype(int)
         d = z[sample + lag, cols] - z[sample, cols]
         width = max(1.4826 * float(np.median(np.median(np.abs(d - np.median(d, axis=1)[:, None]), axis=1))), quantum / 2, 1e-12)
+        widths.append(width)
         for i in range(0, h - lag, 256):
             top = min(i + 256, h - lag)
             d = z[i + lag : top + lag, cols] - z[i:top, cols]
@@ -685,26 +700,58 @@ def lineup(z, quantum):
             # Inverse variance of the offset: pixel pairs that count, over the squared width of their differences.
             exact.append(total / width**2)
             apart.append(np.full(top - i, lag))
-    first, offset, exact, apart = (np.concatenate(x) for x in (first, offset, exact, apart))
+            # Share of the columns that agree on the offset: what the pair is worth as a link between its two lines.
+            share.append(total / d.shape[1])
+    first, offset, exact, apart, share = (np.concatenate(x) for x in (first, offset, exact, apart, share))
     second, near = first + apart, apart == 1
-    base = np.r_[0, np.cumsum(offset[near])]
     band = np.zeros((lags[-1] + 1, h))
-    for _ in range(8):
-        gap = (offset - (base[second] - base[first])) * np.sqrt(exact)
-        limit = 4.685 * max(1.0, 1.4826 * float(np.median(np.abs(gap - np.median(gap)))))
-        weight = exact * np.where(np.abs(gap) < limit, (1 - (gap / limit) ** 2) ** 2, 0)
-        # Neighbouring lines keep a little weight whatever they say, so every line stays tied to the rest.
-        weight[near] = np.maximum(weight[near], 1e-3 * exact[near])
-        band[:] = 0
-        np.add.at(band, (lags[-1], first), weight)
-        np.add.at(band, (lags[-1], second), weight)
-        np.add.at(band, (lags[-1] - apart, second), -weight)
-        band[-1] += 1e-9 * band[-1].mean()
-        side = np.bincount(second, weight * offset, h) - np.bincount(first, weight * offset, h)
-        last, base = base, solveh_banded(band, side)
-        base -= base[0]
-        if float(np.abs(base - last).max()) < 1e-3 * width:
-            break
+
+    def settle(base):
+        """Reweighted least squares over all pairs from the baselines given."""
+        for _ in range(8):
+            gap = (offset - (base[second] - base[first])) * np.sqrt(exact)
+            limit = 4.685 * max(1.0, 1.4826 * float(np.median(np.abs(gap - np.median(gap)))))
+            weight = exact * np.where(np.abs(gap) < limit, (1 - (gap / limit) ** 2) ** 2, 0)
+            # Neighbouring lines keep a little weight whatever they say, so every line stays tied to the rest.
+            weight[near] = np.maximum(weight[near], 1e-3 * exact[near])
+            band[:] = 0
+            np.add.at(band, (lags[-1], first), weight)
+            np.add.at(band, (lags[-1], second), weight)
+            np.add.at(band, (lags[-1] - apart, second), -weight)
+            band[-1] += 1e-9 * band[-1].mean()
+            side = np.bincount(second, weight * offset, h) - np.bincount(first, weight * offset, h)
+            last, base = base, solveh_banded(band, side)
+            base -= base[0]
+            if float(np.abs(base - last).max()) < 1e-3 * widths[-1]:
+                break
+        return base
+
+    def unseen(base):
+        """Number of pairs of lines in which fewer than SHOWN of the columns lie at the difference these baselines claim (same weights as for the offsets)."""
+        count = 0
+        for lag, width in zip(lags, widths):
+            cols = slice(None, None, 1 if lag == 1 else max(1, w // 1024))
+            for i in range(0, h - lag, 256):
+                top = min(i + 256, h - lag)
+                d = z[i + lag : top + lag, cols] - z[i:top, cols] - (base[i + lag : top + lag] - base[i:top])[:, None]
+                count += int(((np.clip(1 - (d / (3 * width)) ** 2, 0, None) ** 2).mean(axis=1) < SHOWN).sum())
+        return count
+
+    base = settle(np.r_[0, np.cumsum(offset[near])])
+    # The second start: baselines along the spanning tree of the pairs with the largest shares, neighbours counted TRUSTED times. Without a disturbed
+    # line the tree is the chain of neighbours, and nothing changes.
+    trust = share * np.where(near, TRUSTED, 1.0)
+    tree = minimum_spanning_tree(coo_matrix((trust.max() - trust + 1e-6 * trust.max() + 1e-12, (first, second)), shape=(h, h))).tocoo()
+    if (np.abs(tree.col - tree.row) != 1).any():
+        begin = dict(zip(lags, np.cumsum([0] + [h - lag for lag in lags[:-1]])))
+        order, before = breadth_first_order(tree, 0, directed=False)
+        start = np.zeros(h)
+        for j in order[1:]:
+            i = before[j]
+            start[j] = start[i] + (offset[begin[j - i] + i] if i < j else -offset[begin[i - j] + j])
+        other = settle(start)
+        if 2 * unseen(other) < unseen(base):
+            base = other
     return base, lags[-1]
 
 
@@ -943,6 +990,11 @@ def flakes(z, dx, dy, unit_cell, offset, choice, align):
         """Whether the dominant flake height is confirmed by the same height taken within single scan lines."""
         return "line" in found and abs(found["line"] - found["top"]["plateau_nm"]) <= near(found["top"])
 
+    def poorer(found, than):
+        """Whether a reading accounts for clearly less of the field than another: more of it outside every plateau, more levels, or more levels below the substrate."""
+        under = [sum(r["level"] == "below substrate" for r in f["rows"]) for f in (found, than)]
+        return found["outside"] > than["outside"] + LOST or len(found["rows"]) > len(than["rows"]) or under[0] > under[1]
+
     def reason(found):
         """Why a field with levels but no flake plateau gives no flake height."""
         if not isinstance(found, dict):
@@ -993,9 +1045,10 @@ def flakes(z, dx, dy, unit_cell, offset, choice, align):
                 found, other = lined, plain
             elif sound(plain) and not sound(lined):
                 found, other = plain, lined
-            elif offsets and sound(lined) and lined["roughness"] < SHARPER * plain["roughness"]:
+            elif offsets and sound(lined) and lined["roughness"] < SHARPER * plain["roughness"] and not poorer(lined, plain):
                 # Both readings hold within single scan lines, where offsets cancel, yet they differ. With offsets between the lines in evidence,
-                # the reading whose substrate level is much the sharper has them removed; the other has them smeared into its levels.
+                # the reading whose substrate level is much the sharper has them removed; the other has them smeared into its levels. A false step
+                # in the baselines sharpens the substrate too, by cutting it into pieces: that reading accounts for less of the field, and is not taken.
                 found, other = lined, plain
             else:
                 fail(
@@ -1019,6 +1072,14 @@ def flakes(z, dx, dy, unit_cell, offset, choice, align):
             way = "with the scan lines as recorded" if found["lined"] else "with aligned scan lines"
     if not good(found):
         raise reason(found)
+    if found["outside"] > STRAY:
+        # Two levels that leave most of the field unexplained are not substrate and flake: two parts of a substrate that the levelling left apart read
+        # like that, with the film between them in no plateau at all.
+        fail(
+            f"The height levels found account for {100 - found['outside']:.1f} % of the field, less than half: the other {found['outside']:.1f} % lies outside every plateau "
+            "(rough or sloping material, particles, or a level that was not recognised). The height between such levels cannot be taken as the film or flake height, so none is reported. "
+            "Crop to a region with flat substrate and a flat flake top, or measure a step profile by hand."
+        )
     rows, above, top, sub = found["rows"], found["above"], found["top"], found["sub"]
     height = top["plateau_nm"]
     for r in rows:

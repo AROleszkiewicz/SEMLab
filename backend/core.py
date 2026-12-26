@@ -1,6 +1,7 @@
 import io,base64,hashlib
 from pathlib import Path  # noqa: F401  (re-exported to plugins via `from core import *`)
 import numpy as np, cv2,tifffile
+import lzw  # noqa: F401  (reads LZW-compressed TIFF files where the imagecodecs package is absent, as in the browser edition)
 import vendors
 import imports
 from fastapi import HTTPException

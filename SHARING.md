@@ -37,5 +37,10 @@ Run SEMLab on one computer and let colleagues open it in their browser.
 - Traffic is not encrypted (no HTTPS). Use it on a trusted lab or university network, or put it behind an HTTPS reverse proxy (Caddy, nginx, IIS) if it must be reachable from outside.
 - Back up `backend/storage` (`app\backend\storage` in the Windows package): it holds every workspace.
 
+## A link that needs no installation: the browser edition
+`make web` writes `web-dist/`, a folder of static files that any web host can serve (a university web space, GitHub Pages, a static site service). Whoever opens the address gets the whole program in the browser tab: the analysis engine runs there, so the images a visitor opens stay on their computer and the host only ever serves the program itself.
+
+Good for a first look, teaching and a quick measurement on a computer where nothing may be installed. Not a replacement for the desktop version: the first start downloads about 60 MB, analyses use one processor thread, nothing is kept after the tab is closed, and folder runs, accounts and JPEG-compressed TIFF files are not available. Details and tests: [web/README.md](web/README.md).
+
 ## Hosting on the internet
 Possible with any service that runs a Python web app (a university VM, a small cloud VM), using option 4 plus an HTTPS reverse proxy. Uploaded images then live on that server, so check your institute's data policy first.

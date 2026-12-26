@@ -5,7 +5,7 @@ import socket
 import pytest
 from fastapi.testclient import TestClient
 
-from conftest import fixture
+from conftest import fixture, needs_sockets
 import launch
 import server
 
@@ -60,6 +60,7 @@ def test_bad_account_lists_are_refused(spec):
         server.parse_users(spec)
 
 
+@needs_sockets
 def test_launcher_picks_a_free_port():
     s = socket.socket(); s.bind(('127.0.0.1', 0)); s.listen(); busy = s.getsockname()[1]
     try:

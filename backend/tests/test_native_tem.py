@@ -12,6 +12,7 @@ import pytest
 from fastapi import HTTPException
 
 import native_tem
+from conftest import needs_processes
 
 h5py = pytest.importorskip("h5py")
 PUBLIC = Path(os.environ.get("SEMLAB_TEM_DATA", "/home/user/workspace/public-data/tem"))
@@ -382,6 +383,7 @@ def test_emd_helper_process_gives_the_same_planes_and_refusals(monkeypatch):
     assert "megapixels" in refusal("x.emd", files[1])
 
 
+@needs_processes  # in a browser tab the file is read in place, so there a file that makes the HDF5 library loop is not stopped
 def test_emd_helper_process_that_hangs_crashes_or_answers_nonsense_ends_as_a_refusal(monkeypatch):
     """The HDF5 library can loop for ever or crash on a file damaged inside. Such a helper is stood in for here."""
     blob = berkeley_bytes(image(), (1, 1), ("nm", "nm"))

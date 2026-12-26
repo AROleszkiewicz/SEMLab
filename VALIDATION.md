@@ -327,6 +327,84 @@ The flake mode levels the substrate, finds height plateaus from the height histo
 - The substrate choices other than automatic, and the fixed line alignments, were run on generated scans only.
 - These files were read with the application's readers except the WS2 scans (WSxM `.stp`, not read by the application, loaded with a reader written for this check). The flake runs are recorded here and in the helper's notes; they are not yet a repeatable tool in this repository.
 
+### Flake layers: an unattended folder run, and the fault it exposed
+
+The measurements above were made one scan at a time. To test the claim that a folder can be measured without supervision, `tools/afm_series.py` was pointed at all six PdTe2 film-edge scans of [Zenodo 17970187](https://doi.org/10.5281/zenodo.17970187) with default settings. Three of the six (nominal 30, 36 and 50 nm) had not been part of any check before.
+
+**The first run reported a wrong value.** For the scan of nominal 36 nm it gave 19.06 nm, with cautions but without a refusal. Two estimates made outside the tool put the film at 30 to 34 nm and at 31.5 nm (29.5 to 34.0). Two scan lines of that image are distorted. The scan-line alignment read them as a height offset of about 17 nm between the upper and the lower part of the image, and the mode then preferred the aligned reading because its substrate level was narrower, although it left 47 % of the field outside every plateau.
+
+**What was changed.**
+
+1. The alignment makes a second start from the pairs of lines that agree best, also across a disturbed band, and takes it only when it leaves less than half as many line pairs that the data do not support. On 27 of 28 published scans the baselines are identical to before, bit for bit.
+2. The aligned reading is no longer preferred for its narrower substrate when it accounts for 10 percentage points less of the field, or has more levels, or more levels below the substrate.
+3. No flake height is reported when more than half of the field lies outside every plateau of the reading taken. Among the published scans that report a value the largest such share is 44.1 % (the hBN flake measured with a unit of 60 nm), so the margin of this rule is 5.9 points on one run and at least 11.8 points on all others.
+
+**Result after the changes** (estimates for the 30 and 50 nm scans were written down before the tool ran; the 36 nm scan is not blind, because the wrong value was known):
+
+| Scan (nominal) | Estimate | First run | Now |
+|---|---|---|---|
+| 17 nm | 13.8 nm (12.6 to 14.9) | 13.97 nm | 13.97 nm |
+| 26 nm | 26 nm (21 to 31) | 24.91 nm | 24.91 nm |
+| 30 nm, plane `ZSensorRetrace` | no film step in this plane, refusal expected | refused | refused |
+| 36 nm | 31.5 nm (29.5 to 34.0), not blind | **19.06 nm, wrong** | 30.65 nm |
+| 40 nm | 39.5 nm (38.5 to 40.7) | 40.79 nm | 40.79 nm |
+| 50 nm | 50.6 nm (48.5 to 52.6) | 50.30 nm | 50.30 nm |
+
+All 36 earlier runs (28 published scans, 8 of them also with another unit or substrate setting) were repeated: 35 are identical in value, refusal text and level table, and the 36 nm scan is the one that changed. No refusal became a value. The second plane of the 30 nm file, which does hold the film edge (estimate 30 to 33 nm, one edge only), is refused: the two scan-line treatments disagree (0.92 against 29.81 nm).
+
+**What this does and does not show.**
+
+- An unattended run produced a wrong number that looked like a result. The cautions were there, but a reader of the table alone would have taken 19.06 nm. The level map of every scan in a folder run still has to be looked at; the series tool writes it for that purpose.
+- The repair rests on one published scan with disturbed lines. The thresholds (2.5, 15 %, 10 points, 50 %) were not explored beyond the published scans, on which the outcome is the same for a range of values around them.
+- Generated films of 30 nm with a rough top (40 scenes each): with a band of two disturbed lines, 31 within 2 %, 9 refused, none wrong (before the changes 8 of 40 were wrong by more than 6 %). With a band of three disturbed lines, 32 of 40 read 2 to 6 % high: lines of the band that cross the bare substrate are taken for film and bend the background fit. This is known and not repaired. Without any disturbed line, 15 within 2 % and 25 refused.
+- A flake edge that crosses the whole field within one scan line cannot be told from an offset between lines. Set the scan-line alignment to none for such a scan.
+- The rule of point 3 is triggered by no published scan in this set; on published data only its harmlessness is shown.
+
+### Browser edition: the same engine in a browser tab
+
+The browser edition (`web/`) runs the unchanged backend inside the page (Python compiled to WebAssembly). To check that it computes the same numbers, the whole test suite is run inside that engine with `node web/check.mjs` and compared with the desktop run by `web/parity.py`:
+
+| | Desktop engine | Browser engine |
+|---|---:|---:|
+| Tests collected | 668 | 589 |
+| Passed | 658 | 553 |
+| Failed or in error | 0 | 0 |
+| Skipped | 10 | 36 |
+| Time inside the tests | 82 s | 161 s |
+
+Every one of the 553 tests that the browser engine can run passes there and passes on the desktop. Those 553 took 73 s on the desktop and 161 s in the browser engine, 2.2 times as long (one run each, on a machine with two processor cores). An earlier pair of runs, made while other work was using the machine, gave 113 s against 181 s, so "about twice as long" is the honest summary. The remaining difference in the counts has stated causes, and none of them is a different number:
+
+| Tests | Desktop | Browser engine | Cause |
+|---:|---|---|---|
+| 80 | 75 passed, 5 skipped | replaced by one skipped placeholder | One test per public TEM sample file, compared with the ncempy reader. The files are downloaded on the build machine and are not in the repository, and ncempy is not in the browser distribution. |
+| 14 | passed | skipped | They read the author's private SEM images, which are not in the repository. On a fresh clone they are skipped on the desktop too. |
+| 12 | passed | skipped | Cross-checks against other readers that the browser distribution does not carry: imagecodecs for the LZW decoder (6), and gwyfile, pySPM, igor2, nanonispy2 and ncempy (6). The other 17 tests of the LZW decoder pass in both. |
+| 4 | passed | skipped | Three start a second process and one opens a network socket. A browser tab can do neither. |
+| 5 | skipped | skipped | Private SEM images that are absent on both sides. |
+
+So this comparison does not check the browser engine against any real instrument file: the tests that use real files are exactly the ones it skips. The check in a real browser below closes part of that gap with ten public instrument files.
+
+The first run of this comparison (an earlier build) had 11 failures out of 564. Ten came from the test set-up (a file the packaging step had left out, tests that start processes or open sockets, and a PDF library that was not installed). One was a real fault: the median filter started threads, which the browser engine cannot do, so the filter failed there. It now processes its bands in turn where threads are unavailable, and a test checks that both routes give identical pixels.
+
+The figures above are for the engine under Node on the build machine, with the libraries of the browser distribution (NumPy, SciPy, scikit-image, scikit-learn and OpenCV in the versions it carries, which differ from the desktop ones).
+
+#### In a real browser
+
+The built page was then opened in a real browser (Chromium 159, without a visible window, on the build machine) by `qa/browser-edition.js`. The script puts files to the engine one by one along the route the interface uses, times one large image, chooses files with the Import button, downloads every export and opens the page at phone width. The same script was pointed at a desktop server with an empty workspace, and `web/compare_runs.py` compared the two runs. One run each:
+
+| Check | Result |
+|---|---|
+| Start | Ready 18 to 19 s after the page was opened (five starts), of which about 7 s was download on this connection. The engine started in the first of the four ways the page tries and reported 47 tools on Python 3.14.2. |
+| 15 TIFF variants of one test picture | 13 open: uncompressed, LZW with and without predictor, tiled LZW, Deflate with and without predictor, PackBits, Zstandard and LZMA, as 8-bit, 16-bit, 32-bit floating-point and RGB data. Each has the same catalogue entry and the same picture on screen as on the desktop. Two are refused in the browser only, which is a stated limit: JPEG compression and the floating-point predictor. The words are "This TIFF file uses JPEG compression, which the browser edition cannot read. Open it in the desktop version, or save it again without compression or with LZW." They appear at the top of the window when the file is chosen with the Import button. |
+| 10 public instrument files | Gwyddion `.gwy`, DigitalMicrograph `.dm3` and `.dm4`, Velox `.emd`, two Bruker Nanoscope files, Nanonis `.sxm` and TIA `.ser` give 15 images. For each one the stored TIFF holds the same pixels, the same description and the same scale tags as on the desktop, and the catalogue entry (size, pixel size, kind) and the picture on screen are the same. An EMD spectrum file and an MRC stack are refused by both engines in the same words. |
+| One 4096 × 4096 image (13 MB) | Import 0.4 s (desktop 0.2 s). Particle analysis 3.7 s for 275 particles (desktop 1.8 s, 275 particles). A 7 × 7 median 13.3 s (desktop 5.9 s). The browser process of the tab reached 1.7 GB of memory during the run. |
+| Exports, downloaded from the page | CSV, PDF report, project file and research archive (both open as ZIP archives) and a 768 × 576 image with a scale bar. The script checks that each arrives and has the right form, not what the report says. |
+| Interface | Import through the button, theme switch, About dialog, and a window 390 pixels wide without sideways scrolling. No errors in the browser console. `qa/modalities.js` and `qa/colloids.js` also pass against the page. |
+
+In total 25 files were put to both engines: 28 images were created in both and agree in every respect compared, 2 files were refused by both in the same words, 2 were refused by the browser edition alone as a stated limit, and nothing else differed.
+
+What this does not show. The instrument files are small files from the public test collections of other readers and from two published data sets; none comes from an instrument of the groups this software is written for. Not tested: Firefox, Safari, a real phone or tablet, a slow connection, a file larger than 13 MB in the browser, and long sessions. See [web/README.md](web/README.md) for the limits (one thread, no JPEG-compressed TIFF, no helper process for EMD files).
+
 ## Audit trail
 
 Every analysis and native import appends a line to `.audit.jsonl` in the workspace. Each line carries the SHA-256 of the previous one, so a deleted or edited line is detected by **Verify** in the result window or `GET /api/audit`. This is tamper-evident on a local file. It is not access control, an electronic signature or a 21 CFR Part 11 system, and anyone with write access to the folder can rebuild the chain.

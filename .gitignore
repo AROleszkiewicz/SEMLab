@@ -11,3 +11,5 @@ backend/cache/
 /build/
 *.egg-info/
 *.whl
+/web-dist/
+web/.cache/

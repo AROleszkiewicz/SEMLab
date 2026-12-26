@@ -291,6 +291,120 @@ def test_flake_mode_refuses_a_field_without_a_second_level_or_too_rough_for_laye
         terraces.run(rough.astype("f"), rough, M, FLAKES)
 
 
+def film_scene(height=30.0, rough=7.0, noise=0.7, lines=0.4, band=(144, 146), n=256, seed=0):
+    """A film stripe with a rough top over columns 12 % to 70 %, bare substrate on both sides, offsets between scan lines. In the rows of `band` the
+    feedback misbehaves as along a streak: the substrate reads far too high on the left and a little too high on the right, the film too low, more
+    so on its left. Returns the scan and the true baseline of every line."""
+    rng = np.random.default_rng(seed)
+    y, x = np.mgrid[:n, :n]
+    base = -0.02 * y[:, 0] + rng.normal(0, lines, n)
+    z = 0.01 * x + base[:, None] + rng.normal(0, noise, (n, n))
+    a, b = int(0.12 * n), int(0.70 * n)
+    z[:, a:b] += height + rng.normal(0, rough, (n, b - a))
+    for k, r in enumerate(range(*band), 1):
+        z[r, :a] += 35.0 * k**2
+        z[r, a:b] -= np.linspace(15 + 4 * k, 5.0, b - a)
+        z[r, b:] += 4.5 * k
+    return z, base
+
+
+FILM = dict(dx=10, dy=10, dz=1, height_confirmed=True, mode="flakes", unit_nm=0.513)
+
+
+@pytest.mark.parametrize("extra", [dict(), dict(seed=1), dict(seed=3), dict(band=(100, 103)), dict(band=(144, 150)), dict(rough=3.0, noise=0.3), dict(n=384)])
+def test_scan_line_baselines_keep_no_step_behind_a_band_of_disturbed_lines(extra):
+    # What a streak did to a public scan of a PdTe2 film edge: the offsets of the disturbed lines against their neighbours are arbitrary, their sum
+    # put every line after the band 15.6 nm higher, and the pairs of lines that span the band and show no step were weighted out as the odd ones.
+    z, true = film_scene(**extra)
+    first, last = extra.get("band", (144, 146))
+    flat = z - np.median(z)
+    left = terraces.lineup(flat, terraces.stored(flat))[0] - true
+    assert abs(np.median(left[last + 2 :]) - np.median(left[: first - 2])) < 0.2  # was 13 to 35 nm
+    assert np.abs(left[: first - 2] - np.median(left[: first - 2])).max() < 0.5 and np.abs(left[last + 2 :] - np.median(left[last + 2 :])).max() < 0.5
+
+
+@pytest.mark.parametrize("seed, refusal", [(3, False), (6, True)])
+def test_flake_height_of_a_rough_film_is_not_set_by_a_band_of_disturbed_scan_lines(seed, refusal):
+    # With the false step in the baselines the aligned lines gave 47.5 nm (seed 3) and 14.5 nm (seed 6) for this film of 30 nm.
+    z = film_scene(seed=seed)[0]
+    try:
+        r = terraces.run(z.astype("f"), z, M, FILM)
+    except HTTPException:
+        assert refusal  # no height is better than a wrong one; seed 3 must be measured
+    else:
+        assert r["value"] == pytest.approx(30, rel=0.02)
+
+
+def test_aligned_lines_are_not_taken_for_a_sharper_substrate_when_they_account_for_less_of_the_field(monkeypatch):
+    # The choice between lines as recorded and aligned lines, with the aligned reading staged: both hold within single scan lines and they differ.
+    # A false step in the baselines cuts the substrate into pieces, which makes it sharper, puts more of the field outside the plateaus and adds levels.
+    z = film_scene(height=6.0, rough=0.5, noise=0.2, lines=0.5, band=(0, 0))[0]
+    layered = terraces.layered
+
+    def staged(outside=0.0, levels=0, below=0):
+        def measure(flat, quiet, lined, *rest):
+            found = layered(flat, quiet, lined, *rest)
+            if lined:
+                found["top"]["plateau_nm"], found["line"] = 3.7, 3.7
+                found["outside"] += outside
+                found["rows"] = found["rows"] + [dict(found["top"], level="flake")] * levels + [dict(found["sub"], level="below substrate", layers=None)] * below
+            return found
+
+        return measure
+
+    monkeypatch.setattr(terraces, "layered", staged())
+    assert terraces.run(z.astype("f"), z, M, FILM)["value"] == pytest.approx(3.7)  # the sharper substrate decides while nothing speaks against it
+    for poorer in (dict(outside=40.0), dict(levels=1), dict(below=1)):
+        monkeypatch.setattr(terraces, "layered", staged(**poorer))
+        with pytest.raises(HTTPException, match="depends on the scan-line alignment: 3.7 nm with aligned lines and 6.* nm with the lines as recorded"):
+            terraces.run(z.astype("f"), z, M, FILM)
+    monkeypatch.setattr(terraces, "layered", staged(outside=5.0))
+    assert terraces.run(z.astype("f"), z, M, FILM)["value"] == pytest.approx(3.7)
+
+
+def test_no_flake_height_when_the_levels_account_for_less_than_half_of_the_field():
+    # Seed 4 of the film with two disturbed lines: with the lines as recorded the left and the right substrate strip came out as two levels 1.83 nm
+    # apart, the film (58 % of the field) in neither, and 1.83 nm was reported as the flake height of a film of 30 nm.
+    z = film_scene(seed=4)[0]
+    for rows in ("auto", "none"):
+        try:
+            r = terraces.run(z.astype("f"), z, M, dict(FILM, rows=rows))
+        except HTTPException as refusal:
+            assert "account for 41.7 % of the field, less than half" in refusal.detail and "step profile by hand" in refusal.detail
+        else:
+            assert r["value"] == pytest.approx(30, rel=0.02)
+
+
+def test_flake_height_of_a_clean_film_with_nearly_all_of_the_field_on_plateaus_is_reported():
+    # A film with a smooth top and no disturbed line has nearly all of the field on its two plateaus and is measured, whatever is done to the lines.
+    clean = film_scene(rough=2.0, noise=0.3, band=(0, 0))[0]
+    for rows in ("auto", "none", "median"):
+        r = terraces.run(clean.astype("f"), clean, M, dict(FILM, rows=rows))
+        assert r["value"] == pytest.approx(30, rel=0.01) and stat(r, "Field outside any plateau") < 10 and stat(r, "Flake coverage") == pytest.approx(56, abs=4)
+
+
+def test_flake_height_is_withheld_only_past_half_of_the_field_outside_plateaus(monkeypatch):
+    # The rule itself, on the clean film: the same reading is kept with just under half of the field staged outside its plateaus and withheld with just
+    # over half, also when the lines are taken as recorded or aligned on request, where no comparison of two readings stands in the way.
+    clean = film_scene(rough=2.0, noise=0.3, band=(0, 0))[0]
+    layered = terraces.layered
+
+    def staged(share):
+        def measure(*given):
+            found = layered(*given)
+            found["outside"] = share
+            return found
+
+        return measure
+
+    monkeypatch.setattr(terraces, "layered", staged(terraces.STRAY - 1))
+    assert terraces.run(clean.astype("f"), clean, M, FILM)["value"] == pytest.approx(30, rel=0.01)
+    monkeypatch.setattr(terraces, "layered", staged(terraces.STRAY + 1))
+    for rows in ("auto", "none", "median"):
+        with pytest.raises(HTTPException, match="account for 49.0 % of the field, less than half: the other 51.0 % lies outside every plateau"):
+            terraces.run(clean.astype("f"), clean, M, dict(FILM, rows=rows))
+
+
 def test_terraces_flag_a_step_of_half_the_expected_height():
     a = vicinal()
     r = terraces.run(a, a, M, dict(AFM, mode="terraces", unit_nm=2 * 0.3905))

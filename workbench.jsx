@@ -1,4 +1,5 @@
 import React, {useState} from 'react';
+import { SvgPic } from './net.jsx';
 
 const modes = {
   colloids:['Nanocrystal size & shape','Measure projected particles, not grain boundaries. Use non-overlapping fields from one synthesis.'],
@@ -100,7 +101,7 @@ function Review({e,src,rerun,busy}){
     </div>
     <small>{hint}{first?' First point set.':''} Lime: accepted. Amber: flagged for review. Edits are stored with the measurement and replay with the recipe.</small>
     <div className="reviewbox"><svg viewBox={`0 0 ${W} ${H}`} style={{width:100*zoom+'%'}} role="application" aria-label={'Review outlines of '+field} onClick={click}>
-      <image href={src(field)} width={W} height={info.full_height_px||H}/>
+      <SvgPic href={src(field)} width={W} height={info.full_height_px||H}/>
       {(e.outlines[field]||[]).map(([id,flag,...pts])=><polygon key={id} className={flag?'flag':''} points={pts.join(' ')}/>)}
       {prior.filter(here).map((x,i)=>mark(x,i,true))}{pending.filter(here).map((x,i)=>mark(x,i,false))}
       {first && <circle className="mark cut" cx={first[0]} cy={first[1]} r="3"/>}

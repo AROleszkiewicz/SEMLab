@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from conftest import needs_processes
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -12,6 +14,7 @@ def run(*args):
     return subprocess.run([sys.executable, str(ROOT / 'tools' / 'tem_series.py'), *map(str, args)], capture_output=True, text=True)
 
 
+@needs_processes
 def test_manifest_resume_and_summary(tmp_path):
     images = tmp_path / 'images'
     images.mkdir()

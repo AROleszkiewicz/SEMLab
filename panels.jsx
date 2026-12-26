@@ -1,6 +1,7 @@
 // Dialogs and tool panels added in 1.1: processing, stacks, trained segmentation, quality, calibration check, grains, fibres.
 // Each component gets plain props; the workspace state stays in live.jsx.
 import { Volume } from './workbench.jsx';
+import { Pic } from './net.jsx';
 import React, { useEffect, useRef, useState as S } from 'react';
 import { ArrowDown, ArrowUp, Brush, Check, CircleAlert, Download, Eraser, Eye, Info, Layers, Plus, Ruler, Save, Trash2, TriangleAlert, Undo2, X } from 'lucide-react';
 
@@ -89,7 +90,7 @@ export function ProcessDialog({ img, images, roi, steps, setSteps, req, post, sr
         <div className="fields">{STEPS[s.do]?.[2].map(f => <Field key={f[0]} f={f} s={s} set={(k, v) => upd(i, { [k]: v })} images={images.filter(q => q.name !== img.name).map(q => q.name)} />)}</div>
         {s.do === 'crop' && <button className="link" disabled={!roi} title={roi ? '' : 'Draw an area with the Area (ROI) tool first'} onClick={() => upd(i, newStep('crop', roi))}>Use the last area (ROI)</button>}</li>)}</ol>
     </div><div>
-      <div className="prevbox" aria-busy={wait}>{prev && !before ? <img src={prev.preview} alt="Preview of the processed image" /> : <img src={src(img.name)} alt="Original image" />}{wait && <span className="canvaslabel">Updating preview…</span>}</div>
+      <div className="prevbox" aria-busy={wait}>{prev && !before ? <img src={prev.preview} alt="Preview of the processed image" /> : <Pic src={src(img.name)} alt="Original image" />}{wait && <span className="canvaslabel">Updating preview…</span>}</div>
       <div className="prevbar"><button className="outline" disabled={!prev} aria-pressed={before} onClick={() => Before(!before)}><Eye size={14} />{before ? 'Show processed' : 'Show original'}</button>{prev && <small>{prev.width} × {prev.height} px · {prev.pixel ? +prev.pixel.toPrecision(5) + ' nm/px' : 'no pixel size'} · {prev.dtype === 'float32' ? '32-bit float' : prev.dtype}</small>}</div>
       {bad && <p role="alert" className="warn"><TriangleAlert size={14} />{bad}</p>}
       {steps.some(s => LOSSY.includes(s.do)) && <p className="warn"><Info size={14} />These steps change grey values, and some move edges. Measure sizes on the original where you can.</p>}
@@ -115,7 +116,7 @@ export function StackDialog({ file, req, post, url, run, busy, onSaved }) {
       <button className="primary" disabled={busy} onClick={make}><Layers size={14} />Make image</button>
       {stack && <Volume key={ch} {...{file,req,post,run,busy,ch,onSaved}}/>}
     </div><div>
-      <div className="prevbox"><img src={url(`frame?name=${encodeURIComponent(file.name)}&i=${i}`)} alt={`Frame ${i + 1} of ${file.name}`} /></div>
+      <div className="prevbox"><Pic src={url(`frame?name=${encodeURIComponent(file.name)}&i=${i}`)} alt={`Frame ${i + 1} of ${file.name}`} /></div>
       {stack && <div className="prevbar"><button className="outline" onClick={() => Play(!play)}>{play ? 'Pause' : 'Play'}</button><input type="range" aria-label="Frame" min="0" max={n - 1} value={i} onChange={e => { Play(false); I(+e.target.value); }} /><small>{i + 1} / {n}</small></div>}
     </div></div></div>;
 }
