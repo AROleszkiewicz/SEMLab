@@ -126,12 +126,27 @@ export function Strokes({ tr, draft, u }) {
   return <g className={'strokes' + (tr.erase ? ' erasing' : '')}>{[...tr.strokes, ...(draft ? [draft] : [])].map((s, i) => { const q = s.points.length === 1 ? [s.points[0], [s.points[0][0] + .01, s.points[0][1]]] : s.points; const Shape=s.polygon&&q.length>=3?'polygon':'polyline';return <Shape key={i} data-i={i} style={Shape==='polygon'?{fill:CLASS_COLOURS[s.class],fillOpacity:.5}:undefined} points={q.map(p => p.join(',')).join(' ')} stroke={CLASS_COLOURS[s.class]} strokeWidth={Shape==='polygon'?1:s.width} />; })}</g>;
 }
 export function TrainPanel({ tr, Tr, img, entry, busy, analyse, saveMask }) {
+  const [loadError,setLoadError]=React.useState('');
+  async function loadLabels(file){
+    if(!file)return;
+    try{
+      if(file.size>8000000)throw Error();
+      const {format,reference,classes,strokes}=JSON.parse(await file.text());
+      if(format!=='SEMLab labels 1'||reference!==img.name||!Array.isArray(classes)||classes.length<2||classes.length>8||!classes.every(c=>typeof c==='string'&&c.trim())||
+         !Array.isArray(strokes)||!strokes.length||strokes.length>400||!strokes.every(s=>Number.isInteger(s.class)&&s.class>=0&&s.class<classes.length&&
+           Number.isFinite(s.width)&&s.width>=1&&s.width<=200&&Array.isArray(s.points)&&s.points.length>0&&s.points.length<=5000&&
+           s.points.every(pt=>Array.isArray(pt)&&pt.length===2&&pt.every(Number.isFinite))))throw Error();
+      Tr({...tr,image:reference,classes,strokes,cls:0,erase:false});setLoadError('');
+    }catch{setLoadError('Use exported labels (up to 8 MB) on the original image with the same filename.')}
+  }
   const other = tr.image && tr.image !== img.name && tr.strokes.length, n = tr.classes.map((_, i) => tr.strokes.filter(s => s.class === i).length), ok = n.every(v => v > 0);
   const params = { classes: tr.classes, strokes: tr.strokes, reference: tr.image || img.name, majority:!!tr.majority,tiled:!!tr.tiled, vote:tr.votes?tr.cls:null };
   const old = entry?.params?.strokes, stale = entry && JSON.stringify([old, entry.params.classes]) !== JSON.stringify([tr.strokes, tr.classes]);
   const rename = (i, v) => Tr({ ...tr, classes: tr.classes.map((c, j) => j === i ? v : c) });
   const drop = i => Tr({ ...tr, classes: tr.classes.filter((_, j) => j !== i), strokes: tr.strokes.filter(s => s.class !== i).map(s => s.class > i ? { ...s, class: s.class - 1 } : s), cls: 0 });
   return <>
+    {!tr.strokes.length && <label>Load training labels (JSON)<input type="file" accept=".json" onChange={e=>{loadLabels(e.target.files[0]);e.target.value=''}}/></label>}
+    {loadError && <p role="alert">{loadError}</p>}
     {other ? <p className="warn"><Info size={14} />The strokes were painted on {tr.image}. You can segment this image with them, or start again here.</p> : null}
     {!tr.strokes.length && old && <button className="outline" onClick={() => Tr({ ...tr, image: entry.params.reference || img.name, classes: entry.params.classes, strokes: old })}>Edit the strokes of the saved result</button>}
     <div className="cats">{tr.classes.map((c, i) => <div key={i} className={'cat' + (tr.cls === i && !tr.erase ? ' on' : '')}><button aria-label={'Paint ' + c} aria-pressed={tr.cls === i && !tr.erase} onClick={() => Tr({ ...tr, cls: i, erase: false })}><i style={{ background: CLASS_COLOURS[i] }} /> {i + 1}</button><input aria-label={'Name of class ' + (i + 1)} maxLength={40} value={c} onChange={e => rename(i, e.target.value)} /><span className="catn"><em title="Strokes">{n[i]}</em>{tr.classes.length > 2 && <button aria-label={'Remove class ' + c} onClick={() => drop(i)}><X size={12} /></button>}</span></div>)}</div>

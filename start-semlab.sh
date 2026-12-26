@@ -10,7 +10,7 @@ if [ ! -x .venv/bin/python ]; then
   "$PY" -m venv .venv
 fi
 if ! cmp -s backend/requirements.txt .venv/semlab-requirements.txt; then
-  echo "Installing SEMLab components. This requires internet access. Please wait..."
+  echo "Installing Nanoveris components. This requires internet access. Please wait..."
   .venv/bin/python -m pip install -q --upgrade pip
   .venv/bin/python -m pip install -q -r backend/requirements.txt
   cp backend/requirements.txt .venv/semlab-requirements.txt

@@ -1,6 +1,6 @@
-# SEMLab
+# Nanoveris Studio (SEMLab)
 
-An open-source analysis workspace for scanning electron microscope (SEM) images: a Gwyddion/ImageJ-style toolset with
+See [Mac preview, TEM colloids and scientific roadmap](NANOVERIS.md). An open-source analysis workspace for SEM, TEM and AFM images: a Gwyddion/ImageJ-style toolset with
 physical units from the instrument calibration, design (DXF) comparison, anomaly screening and reports. It runs on your
 computer in the browser (FastAPI backend, React front end). **Original files are never modified**: SEMLab works on copies.
 A fresh copy opens with synthetic demo images whose true sizes are known (`backend/demo/truth.json`).

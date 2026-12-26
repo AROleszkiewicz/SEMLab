@@ -29,7 +29,7 @@ packages = ["semlab","semlab.backend","semlab.backend.plugins","semlab.backend.v
 package-dir = {"semlab.backend"="backend","semlab.dist"="dist"}
 
 [tool.setuptools.package-data]
-"semlab.backend" = ["fonts/*.ttf","fonts/*.txt","demo/*.tif","demo/*.dxf","demo/truth.json"]
+"semlab.backend" = ["fonts/*.ttf","fonts/*.txt","demo/*.tif","demo/*.dxf","demo/truth.json","models/*.json"]
 "semlab.dist" = ["index.html","live.css","style.css","app.js","changes.html"]
 
 [tool.setuptools.dynamic]

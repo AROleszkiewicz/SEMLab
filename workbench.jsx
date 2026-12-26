@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
 
 const modes = {
+  colloids:['Nanocrystal size & shape','Measure projected particles, not grain boundaries. Use non-overlapping fields from one synthesis.'],
   validation:['Compare reference mask','Open your binary prediction, then select an independent aligned hand mask. Both must use zero background.'],
   afm:['Calibrated height field','Use numerical height TIFFs only. Supply the X and Y pixel sizes and the Z conversion from the instrument.'],
   lattice:['HRTEM lattice','Use a cropped real-space image. Inspect the paired FFT peaks for harmonics. Do not use a diffraction image here.'],
@@ -26,10 +27,10 @@ function download(name, text, type='text/csv'){
   setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
 const cols = rows => [...new Set(rows.flatMap(r=>Object.keys(r)))];
-function csv(rows){
+function csv(rows,name='measurements'){
   const keys=cols(rows);
   const quote=v=>'"'+String(v??'').replace(/"/g,'""').replace(/^[=+@-]/,c=>typeof v==='string'?"'"+c:c)+'"';
-  download('measurements.csv',[keys,...rows.map(r=>keys.map(k=>r[k]))].map(r=>r.map(quote).join(',')).join('\n'));
+  download(name+'.csv',[keys,...rows.map(r=>keys.map(k=>r[k]))].map(r=>r.map(quote).join(',')).join('\n'));
 }
 
 function Plot({rows,keys,x,title}){
@@ -50,9 +51,31 @@ function Plot({rows,keys,x,title}){
     </svg>{keys.map((k,i)=><small key={k}><b style={{color:colors[i]}}>● </b>{k.replaceAll('_',' ')} </small>)}</figure>;
 }
 
+function Population({e}){
+  const [metric,choose]=useState('ecd');
+  const s=e.pooled,[counts,bins]=e.distributions[metric],peak=Math.max(...counts);
+  const f=x=>x==null?'–':+x.toFixed(3);
+  const labels={ecd:'Equivalent diameter ('+s.unit+')',box_long:'Long box side ('+s.unit+')',roundness:'Roundness',aspect:'Aspect ratio',circularity:'Circularity',rectangularity:'Rectangularity'};
+  return <section className="population">
+    <p>{s.batch} · {s.fields} fields · {s.review} flagged for review · number weighted</p>
+    <div className="metrics">{[['D10',s.D10],['D50',s.D50],['D90',s.D90],['CV',s.cv_pct],['Median roundness',s.median_roundness]].map(([k,v],i)=><div key={k}>{k}<strong>{f(v)} {i<3?s.unit:i===3?'%':''}</strong></div>)}</div>
+    <label>Distribution<select value={metric} onChange={ev=>choose(ev.target.value)}>{Object.entries(labels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+    <svg viewBox="0 0 610 160" role="img" aria-label={labels[metric]+' histogram'}>
+      {[0,.5,1].map(n=><g key={n}><path d={'M38 '+(130-115*n)+'H596'} stroke="currentColor" opacity=".18"/><text x="31" y={134-115*n} textAnchor="end">{f(n*peak)}</text></g>)}
+      {counts.map((n,i)=><rect key={i} x={39+558*i/counts.length} y={130-115*n/peak} width={558/counts.length-2} height={115*n/peak} rx="2" fill="#148780"><title>{f(bins[i])} to {f(bins[i+1])}: {n} particles</title></rect>)}
+      {[0,.25,.5,.75,1].map(n=><text key={n} x={38+558*n} y="149" textAnchor="middle">{f(bins[0]+n*(bins.at(-1)-bins[0]))}</text>)}
+    </svg>
+    <div className="scrollbox"><table><thead><tr>{['Field','Count','D50 ('+s.unit+')','Roundness¹','Small','Edge'].map(k=><th key={k}>{k}</th>)}</tr></thead>
+    <tbody>{e.by_field.map(r=><tr key={r.field}><td>{r.field}</td>{['count','D50','median_roundness','small','edge'].map(k=><td key={k}>{f(r[k])}</td>)}</tr>)}</tbody></table></div>
+    <p>¹ Median. Small and edge columns count exclusions. Fields are not replicate syntheses.</p>
+    <button className="outline" onClick={()=>csv(e.by_field,'fields')}>Fields CSV</button> <button className="outline" onClick={()=>csv([s],'synthesis')}>Synthesis CSV</button>
+  </section>
+}
+
 export function Details({entry:e,exchange}){
   const r=e.records, keys=r?.length?cols(r):[];
   return <>
+    {e.kind==='colloids' && <Population e={e}/>}
     {e.illustration && <figure><img style={{maxWidth:'100%',maxHeight:330}} src={e.illustration} alt={e.caption}/><figcaption>{e.caption}</figcaption></figure>}
     {exchange && e.provenance && ['afm','lattice','saed','stereo','powders','fractions','spectrum','lines'].includes(e.tool) && <button className="outline" onClick={()=>exchange(e)}>Export raw plane + measurement (.nxs)</button>}
     {e.legend?.map((c,i)=><span key={i} style={{borderLeft:'10px solid '+c,padding:'0 8px'}}>Component {i+1}</span>)}
@@ -75,9 +98,9 @@ export function Details({entry:e,exchange}){
   </>;
 }
 
-export function Workbench({img,files,analyse,busy,stitch}){
-  const sections={SEM:['fractions','contacts','powders','grid','stereo','spectrum','lines','unmix','chemistry','correlate','dic','quadrants','mosaic','validation'],TEM:['lattice','saed','powders','contacts','spectrum','lines','correlate','dic','validation'],AFM:['afm','correlate','validation']};
-  const [section,changeSection]=useState('SEM'),[mode,setMode]=useState('fractions'),[q,set]=useState({});
+export function Workbench({section,train,img,files,analyse,busy,stitch}){
+  const sections={SEM:['fractions','contacts','powders','grid','stereo','spectrum','lines','unmix','chemistry','correlate','dic','quadrants','mosaic','validation'],TEM:['colloids','lattice','saed','powders','contacts','spectrum','lines','correlate','dic','validation'],AFM:['afm','correlate','validation']};
+  const [mode,setMode]=useState(sections[section][0]),[q,set]=useState({});
   const [profiles,saveProfiles]=useState(()=>{try{return JSON.parse(localStorage.getItem('microscopyProfiles')||'{}')}catch{return {}}});
   const [profile,setProfile]=useState('');
   const presets={afm:{dx:1,dy:1,dz:1,task:'step',left:25,right:75},lattice:{dx:.025,dy:.025},saed:{reciprocal:.1,cx:127.5,cy:127.5}};
@@ -99,15 +122,25 @@ export function Workbench({img,files,analyse,busy,stitch}){
   function submit(e){
     e.preventDefault();
     const params={...q};
+    if(mode==='colloids' && q.detector==='paint')Object.assign(params,{classes:train.classes,strokes:train.strokes,reference:train.image});
     if(mode==='grid'){analyse('lattice',{...q,grid:true});return}
     if(mode==='quadrants') params.fields=[q.left,q.bottom,q.top];
     if(['unmix','chemistry'].includes(mode)) params.maps=(q.maps||[]).map(name=>({name}));
     if(mode==='mosaic') stitch(params); else analyse(mode,params);
   }
   return <form className="workbench" onSubmit={submit}>
-    <div className="instrument" role="group" aria-label="Microscope">{Object.keys(sections).map(s=><button key={s} type="button" aria-pressed={section===s} onClick={()=>{changeSection(s);switchMode(sections[s][0])}}>{s}</button>)}</div>
+    <h3>Nanoveris {section}</h3>
     <label>Analysis mode<select value={mode} onChange={e=>switchMode(e.target.value)}>{sections[section].map(k=><option key={k} value={k}>{modes[k][0]}</option>)}</select></label>
     <p>{modes[mode][1]}</p>
+    {mode==='colloids' && <>
+      <label>Synthesis ID<input maxLength="100" placeholder="e.g. CsPbBr3 · A01" value={q.batch||''} onChange={e=>upd('batch',e.target.value)}/></label>
+      {select('detector','Detector',[['starter','Forest v1 · synthetic TEM'],['paint','Forest · my training labels'],['dark','Otsu · dark particles'],['bright','Otsu · bright particles']])}
+      {(!q.detector||q.detector==='starter') && <small>Experimental · dark particles on a light background. Check outlines against manual masks.</small>}
+      {q.detector==='paint' && (train.strokes.length?<>{select('target','Particle class',train.classes.map((n,i)=>[i,n]))}<small>Training image: {train.image}</small></>:<small>Open All measurement tools → Segment to paint or load labels first.</small>)}
+      {num('min_area_px','Minimum area (px²)',40,3,1e8,1)}
+      {toggle('exclude_edge','Exclude edge objects',true)}{toggle('split','Split touching objects')}
+      <details><summary>Additional fields ({q.fields?.length||0})</summary>{multiple('fields','Calibrated images only',others)}</details>
+    </>}
     {demos[mode] && (img.name===demos[mode]?<button type="button" className="outline" onClick={()=>set(presets[mode])}>Use synthetic reference settings</button>:<small>Example: {demos[mode]}</small>)}
     {['afm','lattice'].includes(mode) && <div className="pair">{num('dx','X (nm/px)','',1e-9,1e7)}{num('dy','Y (nm/px)','',1e-9,1e7)}</div>}
     {mode==='lattice' && num('scale_pct','Scale uncertainty (%)',0,0,50)}

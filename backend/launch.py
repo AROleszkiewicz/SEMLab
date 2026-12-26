@@ -65,17 +65,17 @@ def main(argv=None):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import uvicorn
     local = f'http://127.0.0.1:{port}/'
-    print('Starting SEMLab. Your first start may take a moment...', flush=True)
+    print('Starting Nanoveris Studio. Your first start may take a moment...', flush=True)
 
     class Launcher(uvicorn.Server):
         async def startup(self, sockets=None):
             await super().startup(sockets=sockets)
             if not self.started:
                 return
-            print(f'SEMLab is ready. Open {local}', flush=True)
+            print(f'Nanoveris Studio is ready. Open {local}', flush=True)
             if host == '0.0.0.0':
                 print(f'Colleagues on the same network open http://{lan_address()}:{port}/ and sign in with their SEMLAB_USERS name.')
-            print('Keep this window open. Close it (or press Ctrl+C) to stop SEMLab.', flush=True)
+            print('Keep this window open. Close it (or press Ctrl+C) to stop Nanoveris Studio.', flush=True)
             if not a.no_browser:
                 asyncio.get_running_loop().run_in_executor(None, webbrowser.open, local)
 

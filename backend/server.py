@@ -447,7 +447,7 @@ def run_tool(name,p,req):
  original=dict(p)
  a,v,m=load(req,p['image'])
  inputs={p['image']:m.get('sha256')}
- if name in ('powders','fractions','quadrants'):
+ if name in ('powders','fractions','quadrants','colloids'):
   ns=p.get('fields',[])
   if not isinstance(ns,list) or len(ns)>24 or not all(isinstance(n,str) for n in ns) or len(set(ns))!=len(ns):fail('Choose up to 24 distinct additional fields.')
   p['_fields']=[]

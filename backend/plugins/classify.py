@@ -77,7 +77,7 @@ def tiles(x,side=448):
             yield sl,feature_stack(tile).reshape(*tile.shape,-1)[i-top:i-top+side,j-left:j-left+side]
 
 
-def label_image(a, train, p, full=False):
+def label_image(a, train, p, full=False,fit_only=False):
     """Class index of every pixel of `a`, trained on strokes over `train` (both without info bar)."""
     names, strokes = _params(p)
     tiled=p.get('tiled') is True
@@ -117,6 +117,8 @@ def label_image(a, train, p, full=False):
     y=cls[own]
     val = _validate(X, y, own, len(names)) if full else None
     rf = _forest(X, y)
+    if fit_only:
+        return rf
     same = a.shape == train.shape and (a is train or np.array_equal(a, train))
     if tiled:
         shape=a.shape

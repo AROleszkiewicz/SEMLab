@@ -6,6 +6,25 @@ on:
 permissions:
   contents: read
 jobs:
+  mac-preview:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Start local Mac workspace and measure a held-out field
+        run: |
+          ./Nanoveris.command --port 18570 --no-browser &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for i in {1..120}; do
+            kill -0 "$pid"
+            if curl -fs http://127.0.0.1:18570/ | grep -q 'Nanoveris Studio'; then break; fi
+            sleep 4
+          done
+          curl -fsS http://127.0.0.1:18570/api/tool/colloids -H 'Content-Type: application/json' -d '{"image":"TEM_colloids_01.tif"}' | python -c 'import sys,json; assert json.load(sys.stdin)["value"]==118'
   portable-windows:
     runs-on: windows-latest
     timeout-minutes: 20

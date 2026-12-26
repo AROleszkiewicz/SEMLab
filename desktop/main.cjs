@@ -11,7 +11,7 @@ let win,backend,origin,ready=false,closing=false,checking=false;
 const queue=[];
 function problem(message){
   if(smoke){console.error(message);app.exit(1);return;}
-  dialog.showErrorBox('SEMLab',String(message));
+  dialog.showErrorBox('Nanoveris Studio',String(message));
 }
 function enqueue(argv){
   for(const f of argv) if(path.isAbsolute(f)&&/\.tiff?$/i.test(f)) queue.push(f);
@@ -47,7 +47,7 @@ async function update(manual){
       if(manual)await dialog.showMessageBox(win,{message:'No newer compatible stable installer found.'});
       return;
     }
-    const answer=await dialog.showMessageBox(win,{message:'Download SEMLab '+result.updateInfo.version+' from GitHub?',buttons:['Download','Later'],cancelId:1});
+    const answer=await dialog.showMessageBox(win,{message:'Download Nanoveris Studio '+result.updateInfo.version+' from GitHub?',buttons:['Download','Later'],cancelId:1});
     if(answer.response)return;
     await autoUpdater.downloadUpdate();
     const restart=await dialog.showMessageBox(win,{message:'Save your project before restarting.',buttons:['Restart and install','Cancel'],defaultId:1,cancelId:1});
@@ -70,7 +70,7 @@ async function launch(){
     const timer=setTimeout(()=>reject(Error('Analysis engine timed out. See startup.log in '+data)),90000);
     backend.once('error',reject);
     createInterface({input:backend.stdout}).on('line',s=>{
-      const m=s.match(/^SEMLab is ready\. Open (http:\/\/127\.0\.0\.1:\d+)\/$/);
+      const m=s.match(/^(?:SEMLab|Nanoveris Studio) is ready\. Open (http:\/\/127\.0\.0\.1:\d+)\/$/);
       if(m){clearTimeout(timer);resolve(m[1]);}
     });
   });
@@ -79,7 +79,7 @@ async function launch(){
     done({requestHeaders:d.requestHeaders});
   });
   session.defaultSession.setPermissionRequestHandler((_w,_p,cb)=>cb(false));
-  win=new BrowserWindow({width:1440,height:940,minWidth:940,minHeight:650,title:'SEMLab',show:false,
+  win=new BrowserWindow({width:1440,height:940,minWidth:940,minHeight:650,title:'Nanoveris Studio',show:false,
     webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,preload:path.join(__dirname,'preload.cjs')}});
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   win.webContents.on('will-navigate',(e,url)=>{if(new URL(url).origin!==origin)e.preventDefault();});
@@ -89,7 +89,7 @@ async function launch(){
     {role:'editMenu'},{label:'View',submenu:[{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'}]},
     {label:'Help',submenu:[{label:'Check for updates',click:()=>update(true)},
       {label:'Check GitHub automatically at startup',type:'checkbox',checked:fs.existsSync(opt),click:item=>item.checked?fs.writeFileSync(opt,'yes'):fs.rmSync(opt,{force:true})},
-      {label:'About SEMLab',click:()=>dialog.showMessageBox(win,{message:'SEMLab '+app.getVersion(),detail:'Research preview. Verify results against independent standards.\nWorkspace: '+data})}]}
+      {label:'About Nanoveris Studio',click:()=>dialog.showMessageBox(win,{message:'Nanoveris Studio '+app.getVersion(),detail:'Research preview. Verify results against independent standards.\nWorkspace: '+data})}]}
   ]));
   await win.loadURL(origin+'/');
   win.show();
