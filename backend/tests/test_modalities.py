@@ -27,6 +27,18 @@ def test_step_nexus_roundtrip():
     assert c.post("/api/export/nexus", json=dict(body, inputs={})).status_code == 422
 
 
+def test_flake_example_gives_three_and_five_layers(monkeypatch):
+    """The bundled flake scan is generated with 3 and 5 layers of 0.65 nm; the settings are those of the button in the interface."""
+    monkeypatch.setattr(server, "sample_dir", lambda: server.root / "demo")
+    params = dict(dx=20, dy=20, dz=1, mode="flakes", unit_nm=0.65, height_confirmed=True)
+    made = TestClient(server.app).post("/api/tool/terraces", json=dict(image="z_afm_flake.tif", **params))
+    assert made.status_code == 200, made.text
+    r = made.json()
+    assert r["value"] == pytest.approx(1.95, abs=0.01) and r["cautions"] == []
+    assert [q["layers"] for q in r["records"]] == [0, 3, 5]
+    assert r["records"][2]["plateau_nm"] == pytest.approx(3.25, abs=0.01)
+
+
 @pytest.mark.parametrize(
     "tool, image, params",
     [

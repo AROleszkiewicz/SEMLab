@@ -23,6 +23,13 @@ const assert=require('node:assert/strict');
     await p.getByRole('img',{name:'Pixels vs levelled height (nm)'}).waitFor();
     await shot('AFM-terraces');await close();
 
+    await open('z_afm_flake.tif');await click('AFM');await mode('terraces');
+    await click('Use synthetic reference settings');
+    await p.getByLabel('I verified numerical heights and units').check();
+    await click('Run analysis');await done();
+    await p.getByText(/Dominant flake height: 1\.95/).first().waitFor();
+    await shot('AFM-flake-example');await close();
+
     await open('z_mfm_stripes.tif');await click('AFM');await mode('domains');
     await click('Use synthetic reference settings');
     await click('Run analysis');await done();

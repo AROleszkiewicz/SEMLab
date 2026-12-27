@@ -160,6 +160,8 @@ export function Workbench({section,train,img,files,analyse,busy,stitch,entries=[
   const [profile,setProfile]=useState('');
   const presets={afm:{dx:1,dy:1,dz:1,task:'step',left:25,right:75},terraces:{dx:4,dy:4,dz:1,mode:'terraces',layer:'0.3905'},domains:{dx:5},lattice:{dx:.025,dy:.025},saed:{reciprocal:.1,cx:127.5,cy:127.5}};
   const demos={afm:'z_afm_step.tif',terraces:'z_afm_terraces.tif',domains:'z_mfm_stripes.tif',lattice:'z_tem_lattice.tif',saed:'z_tem_rings.tif'};
+  // Synthetic flake: three and five layers of 0.65 nm at 20 nm per pixel.
+  const flakeDemo='z_afm_flake.tif',flakePreset={dx:20,dy:20,dz:1,mode:'flakes',layer:'0.65'};
   function switchMode(next){setMode(next);set({});setProfile('')}
   function saveProfile(){
     if(!profile.trim())return;
@@ -224,7 +226,7 @@ export function Workbench({section,train,img,files,analyse,busy,stitch,entries=[
       <div className="pair">{opt('resistance_ohm','Four-probe R (Ω)')}{opt('current_uA','Current (µA)')}</div>
       <small>Use widths from Critical dimension or Distance on this image, with the edge roughness as the uncertainty. Uniform current in a straight bar is assumed.</small>
     </>}
-    {demos[mode] && (img.name===demos[mode]?<button type="button" className="outline" onClick={()=>set(presets[mode])}>Use synthetic reference settings</button>:<small>Example: {demos[mode]}</small>)}
+    {demos[mode] && (img.name===demos[mode]||(mode==='terraces'&&img.name===flakeDemo)?<button type="button" className="outline" onClick={()=>set(img.name===flakeDemo?flakePreset:presets[mode])}>Use synthetic reference settings</button>:<small>Example: {demos[mode]}{mode==='terraces'&&', or '+flakeDemo+' for flake layers'}</small>)}
     {['afm','lattice','terraces'].includes(mode) && <div className="pair">{num('dx','X (nm/px)',img.pixel||'',1e-9,1e7)}{num('dy','Y (nm/px)',img.pixel||'',1e-9,1e7)}</div>}
     {['afm','terraces'].includes(mode) && heightsNm && <small>Imported from a native file: lateral scale and heights in nm were read from its header.</small>}
     {mode==='lattice' && num('scale_pct','Scale uncertainty (%)',0,0,50)}
