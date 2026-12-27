@@ -32,6 +32,11 @@ ends in eight characters of a hash over every published file, so two builds with
 and the synthetic demo images. `backend/samples/`, `storage/`, `cache/` and the tests are never packed, and the build
 stops if a path from those folders is about to be included.
 
+A copy of the built folder is published at <https://nanoveris-studio.pplx.app>. It is put there by hand after a build,
+so it can lag behind the repository: <https://nanoveris-studio.pplx.app/build.json> names the version and the engine
+hash it serves, to compare with `build.json` of a local build. [VALIDATION.md](../VALIDATION.md) records the checks
+run against that address.
+
 ## What the page may reach
 
 The built page carries a content policy (`POLICY` in `build.py`, written into `index.html` and recorded in

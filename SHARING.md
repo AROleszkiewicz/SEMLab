@@ -42,5 +42,7 @@ Run SEMLab on one computer and let colleagues open it in their browser.
 
 Good for a first look, teaching and a quick measurement on a computer where nothing may be installed. Not a replacement for the desktop version: the first start downloads about 60 MB, analyses use one processor thread, nothing is kept after the tab is closed, and folder runs, accounts and JPEG-compressed TIFF files are not available. Details and tests: [web/README.md](web/README.md).
 
+A hosted copy runs at [nanoveris-studio.pplx.app](https://nanoveris-studio.pplx.app). Send that address to a colleague who wants a first look: nothing is installed, no account is needed, and the images they open are not uploaded. The copy is updated by hand and can lag behind the repository; `build.json` on the site names the build it serves.
+
 ## Hosting on the internet
 Possible with any service that runs a Python web app (a university VM, a small cloud VM), using option 4 plus an HTTPS reverse proxy. Uploaded images then live on that server, so check your institute's data policy first.
