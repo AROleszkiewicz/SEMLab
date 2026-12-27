@@ -1,0 +1,880 @@
+{
+ "tool": "tools/validate_terraces_public.py",
+ "summary": {
+  "scans": 36,
+  "reported": 16,
+  "refused": 20,
+  "largest_distance_from_estimate_pct": 0.65,
+  "tolerance_pct": 2.0,
+  "failures": [],
+  "held_out": {
+   "scans": 13,
+   "reported": 4,
+   "refused": 9
+  }
+ },
+ "sources": {
+  "sto": {
+   "content": "SrTiO3(001) substrates and homoepitaxial films, AC-mode AFM, Asylum .ibw",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.5281/zenodo.7934968"
+  },
+  "hopg": {
+   "content": "Graphite (HOPG), AFM, Gwyddion .gwy",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.5281/zenodo.11198161"
+  },
+  "au": {
+   "content": "Au(111) in an ionic liquid, electrochemical STM, Bruker Nanoscope",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.5281/zenodo.19221452"
+  },
+  "stm": {
+   "content": "Reduced SrTiO3(001), STM, Nanonis .sxm",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.5281/zenodo.17454248"
+  },
+  "bto": {
+   "content": "Cleaved BaTiO3(001), non-contact AFM, Nanonis .sxm",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.5281/zenodo.24751880"
+  },
+  "sic": {
+   "content": "4H- and 6H-SiC(0001) staircases, AFM, text matrices",
+   "licence": "NIST software licence",
+   "url": "https://github.com/usnistgov/AFM-Staircase"
+  },
+  "mnta": {
+   "content": "Mn on Ta(110), low-temperature STM, Nanonis .sxm",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.5281/zenodo.19468148"
+  },
+  "tio2": {
+   "content": "Pt particles on TiO2(110), near-ambient-pressure STM, Gwyddion .gwy",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.5281/zenodo.17233127"
+  },
+  "bso": {
+   "content": "La-doped BaSnO3 films, AFM, Asylum .ibw",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.5281/zenodo.23348710"
+  },
+  "hmtp": {
+   "content": "HMTP molecular film on graphene on SiC, AFM, ISO 28600 .spm",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.5281/zenodo.19352581"
+  }
+ },
+ "scans": [
+  {
+   "step_nm": 0.2271,
+   "uncertainty_pm": 0.2742,
+   "steps_per_level": 1,
+   "bunching": 0.9737,
+   "levels": 2.0,
+   "streak_lines": 12.0,
+   "lines_aligned": true,
+   "caution": false,
+   "half_step_caution": false,
+   "seconds": 0.75,
+   "scan": "au_3a",
+   "source": "au",
+   "file": "au/Heubach_2026_Initial/Figure_3/heubach_2026_initial_figure3a_raw.008",
+   "reader": "Nanoscope",
+   "pixels": [
+    256,
+    256
+   ],
+   "pixel_nm": 0.83161,
+   "expected_step_nm": 0.2355,
+   "expected": "value",
+   "held_out": false,
+   "remark": "one step across every scan line",
+   "estimate_nm": [
+    0.2264,
+    0.2272
+   ],
+   "outside_estimate_pct": 0.0
+  },
+  {
+   "step_nm": 0.2278,
+   "uncertainty_pm": 2.0313,
+   "steps_per_level": 1,
+   "bunching": 0.9612,
+   "levels": 2.0,
+   "streak_lines": 56.0,
+   "lines_aligned": true,
+   "caution": false,
+   "half_step_caution": false,
+   "seconds": 1.26,
+   "scan": "au_3b",
+   "source": "au",
+   "file": "au/Heubach_2026_Initial/Figure_3/heubach_2026_initial_figure3b_raw.010",
+   "reader": "Nanoscope",
+   "pixels": [
+    256,
+    256
+   ],
+   "pixel_nm": 0.83161,
+   "expected_step_nm": 0.2355,
+   "expected": "value",
+   "held_out": false,
+   "remark": "streaky scan lines",
+   "estimate_nm": [
+    0.2293,
+    0.2296
+   ],
+   "outside_estimate_pct": 0.65
+  },
+  {
+   "step_nm": 0.2307,
+   "uncertainty_pm": 2.3692,
+   "steps_per_level": 1,
+   "bunching": 0.9693,
+   "levels": 2.0,
+   "streak_lines": 45.0,
+   "lines_aligned": true,
+   "caution": false,
+   "half_step_caution": false,
+   "seconds": 0.8,
+   "scan": "au_3c",
+   "source": "au",
+   "file": "au/Heubach_2026_Initial/Figure_3/heubach_2026_initial_figure3c_raw.014",
+   "reader": "Nanoscope",
+   "pixels": [
+    256,
+    256
+   ],
+   "pixel_nm": 0.83161,
+   "expected_step_nm": 0.2355,
+   "expected": "value",
+   "held_out": false,
+   "remark": "",
+   "estimate_nm": [
+    0.23,
+    0.2316
+   ],
+   "outside_estimate_pct": 0.0
+  },
+  {
+   "step_nm": 0.2277,
+   "uncertainty_pm": 1.6388,
+   "steps_per_level": 1,
+   "bunching": 0.9522,
+   "levels": 2.0,
+   "streak_lines": 1.0,
+   "lines_aligned": true,
+   "caution": false,
+   "half_step_caution": false,
+   "seconds": 0.78,
+   "scan": "au_3d",
+   "source": "au",
+   "file": "au/Heubach_2026_Initial/Figure_3/heubach_2026_initial_figure3d_raw.018",
+   "reader": "Nanoscope",
+   "pixels": [
+    256,
+    256
+   ],
+   "pixel_nm": 0.83161,
+   "expected_step_nm": 0.2355,
+   "expected": "value",
+   "held_out": false,
+   "remark": "line offsets larger than the step",
+   "estimate_nm": [
+    0.2281,
+    0.229
+   ],
+   "outside_estimate_pct": 0.18
+  },
+  {
+   "step_nm": 0.237,
+   "uncertainty_pm": 1.9124,
+   "steps_per_level": 2,
+   "bunching": 0.97,
+   "levels": 2.0,
+   "streak_lines": 5.0,
+   "lines_aligned": true,
+   "caution": true,
+   "half_step_caution": false,
+   "seconds": 0.75,
+   "scan": "au_5a",
+   "source": "au",
+   "file": "au/Heubach_2026_Initial/Figure_5/heubach_2026_initial_figure5a_raw.038",
+   "reader": "Nanoscope",
+   "pixels": [
+    256,
+    256
+   ],
+   "pixel_nm": 0.97656,
+   "expected_step_nm": 0.2355,
+   "expected": "value",
+   "held_out": false,
+   "remark": "levels two steps apart: must carry the double-step caution",
+   "estimate_nm": [
+    0.2369,
+    0.2369
+   ],
+   "outside_estimate_pct": 0.04
+  },
+  {
+   "step_nm": 0.234,
+   "uncertainty_pm": 1.6991,
+   "steps_per_level": 1,
+   "bunching": 0.9495,
+   "levels": 3.0,
+   "streak_lines": 3.0,
+   "lines_aligned": true,
+   "caution": false,
+   "half_step_caution": false,
+   "seconds": 0.88,
+   "scan": "au_5b",
+   "source": "au",
+   "file": "au/Heubach_2026_Initial/Figure_5/heubach_2026_initial_figure5b_raw.040",
+   "reader": "Nanoscope",
+   "pixels": [
+    256,
+    256
+   ],
+   "pixel_nm": 0.97656,
+   "expected_step_nm": 0.2355,
+   "expected": "value",
+   "held_out": false,
+   "remark": "",
+   "estimate_nm": [
+    0.232,
+    0.236
+   ],
+   "outside_estimate_pct": 0.0
+  },
+  {
+   "step_nm": 0.2376,
+   "uncertainty_pm": 3.6913,
+   "steps_per_level": 1,
+   "bunching": 0.9296,
+   "levels": 4.0,
+   "streak_lines": 1.0,
+   "lines_aligned": true,
+   "caution": false,
+   "half_step_caution": false,
+   "seconds": 1.1,
+   "scan": "au_5c",
+   "source": "au",
+   "file": "au/Heubach_2026_Initial/Figure_5/heubach_2026_initial_figure5c_raw.042",
+   "reader": "Nanoscope",
+   "pixels": [
+    256,
+    256
+   ],
+   "pixel_nm": 0.97656,
+   "expected_step_nm": 0.2355,
+   "expected": "value",
+   "held_out": false,
+   "remark": "",
+   "estimate_nm": [
+    0.237,
+    0.239
+   ],
+   "outside_estimate_pct": 0.0
+  },
+  {
+   "step_nm": 0.2375,
+   "uncertainty_pm": 3.756,
+   "steps_per_level": 1,
+   "bunching": 0.9287,
+   "levels": 3.0,
+   "streak_lines": 9.0,
+   "lines_aligned": true,
+   "caution": false,
+   "half_step_caution": false,
+   "seconds": 0.62,
+   "scan": "au_5d",
+   "source": "au",
+   "file": "au/Heubach_2026_Initial/Figure_5/heubach_2026_initial_figure5d_raw.044",
+   "reader": "Nanoscope",
+   "pixels": [
+    256,
+    256
+   ],
+   "pixel_nm": 0.97656,
+   "expected_step_nm": 0.2355,
+   "expected": "value",
+   "held_out": false,
+   "remark": "",
+   "estimate_nm": [
+    0.236,
+    0.239
+   ],
+   "outside_estimate_pct": 0.0
+  },
+  {
+   "refused": "Heights bunch most at the longest period searched (0.0942 to 0.6123 nm), which is the end of the search and not a peak, so no step height is reported. Check the Z scale and the expected step, or use the roughness mode for a single terrace.",
+   "seconds": 1.34,
+   "scan": "au_7a",
+   "source": "au",
+   "file": "au/Heubach_2026_Initial/Figure_7/heubach_2026_initial_figure7a_raw.002",
+   "reader": "Nanoscope",
+   "pixels": [
+    512,
+    512
+   ],
+   "pixel_nm": 0.39062,
+   "expected_step_nm": 0.2355,
+   "expected": "refused",
+   "held_out": false,
+   "remark": "corroded surface, pits and islands"
+  },
+  {
+   "refused": "Heights bunch most at the longest period searched (0.0942 to 0.6123 nm), which is the end of the search and not a peak, so no step height is reported. Check the Z scale and the expected step, or use the roughness mode for a single terrace.",
+   "seconds": 0.45,
+   "scan": "au_7b",
+   "source": "au",
+   "file": "au/Heubach_2026_Initial/Figure_7/heubach_2026_initial_figure7b_raw.004",
+   "reader": "Nanoscope",
+   "pixels": [
+    256,
+    256
+   ],
+   "pixel_nm": 0.78125,
+   "expected_step_nm": 0.2355,
+   "expected": "refused",
+   "held_out": false,
+   "remark": "corroded surface"
+  },
+  {
+   "refused": "Heights bunch most at the longest period searched (0.0942 to 0.6123 nm), which is the end of the search and not a peak, so no step height is reported. Check the Z scale and the expected step, or use the roughness mode for a single terrace.",
+   "seconds": 0.52,
+   "scan": "au_7c",
+   "source": "au",
+   "file": "au/Heubach_2026_Initial/Figure_7/heubach_2026_initial_figure7c_raw.006",
+   "reader": "Nanoscope",
+   "pixels": [
+    256,
+    256
+   ],
+   "pixel_nm": 0.78125,
+   "expected_step_nm": 0.2355,
+   "expected": "refused",
+   "held_out": false,
+   "remark": "corroded surface"
+  },
+  {
+   "refused": "Heights bunch most at the longest period searched (0.0942 to 0.6123 nm), which is the end of the search and not a peak, so no step height is reported. Check the Z scale and the expected step, or use the roughness mode for a single terrace.",
+   "seconds": 1.23,
+   "scan": "au_7d",
+   "source": "au",
+   "file": "au/Heubach_2026_Initial/Figure_7/heubach_2026_initial_figure7d_raw.030",
+   "reader": "Nanoscope",
+   "pixels": [
+    512,
+    512
+   ],
+   "pixel_nm": 0.39062,
+   "expected_step_nm": 0.2355,
+   "expected": "refused",
+   "held_out": false,
+   "remark": "corroded surface"
+  },
+  {
+   "step_nm": 0.2518,
+   "uncertainty_pm": 21.1982,
+   "steps_per_level": 1,
+   "bunching": 0.9119,
+   "levels": 2.0,
+   "streak_lines": 0.0,
+   "lines_aligned": false,
+   "caution": true,
+   "half_step_caution": false,
+   "seconds": 0.19,
+   "scan": "hopg",
+   "source": "hopg",
+   "file": "hopg/hopg.gwy",
+   "reader": "native reader",
+   "pixels": [
+    256,
+    256
+   ],
+   "pixel_nm": 3.90625,
+   "expected_step_nm": 0.335,
+   "expected": "either",
+   "held_out": false,
+   "remark": "Z calibration unknown: 0.25 nm where graphite has 0.335 nm",
+   "estimate_nm": [
+    0.25,
+    0.257
+   ],
+   "outside_estimate_pct": 0.0
+  },
+  {
+   "step_nm": 0.4468,
+   "uncertainty_pm": 11.1142,
+   "steps_per_level": 1,
+   "bunching": 0.8702,
+   "levels": 3.0,
+   "streak_lines": 11.0,
+   "lines_aligned": false,
+   "caution": true,
+   "half_step_caution": false,
+   "seconds": 1.05,
+   "scan": "sto_stm_S1a",
+   "source": "stm",
+   "file": "stm/Supplementary/Figure_S1a.sxm",
+   "reader": "Nanonis SXM",
+   "pixels": [
+    512,
+    512
+   ],
+   "pixel_nm": 0.15625,
+   "expected_step_nm": 0.3905,
+   "expected": "value",
+   "held_out": false,
+   "remark": "Z calibration unknown; aligning the scan lines corrupts this scan",
+   "estimate_nm": [
+    0.441,
+    0.446
+   ],
+   "outside_estimate_pct": 0.18
+  },
+  {
+   "step_nm": 0.7586,
+   "uncertainty_pm": 7.3431,
+   "steps_per_level": 1,
+   "bunching": 0.6627,
+   "levels": 18.0,
+   "streak_lines": 0.0,
+   "lines_aligned": true,
+   "caution": true,
+   "half_step_caution": false,
+   "seconds": 3.26,
+   "scan": "sic_A",
+   "source": "sic",
+   "file": "sic/SiC_A_0005_Trace.txt",
+   "reader": "numpy.loadtxt",
+   "pixels": [
+    512,
+    512
+   ],
+   "pixel_nm": 5.85938,
+   "expected_step_nm": 0.75576,
+   "expected": "either",
+   "held_out": false,
+   "remark": "terraces 30 pixels wide; NIST: 0.7555 nm",
+   "estimate_nm": [
+    0.738,
+    0.7555
+   ],
+   "outside_estimate_pct": 0.42
+  },
+  {
+   "step_nm": 1.5289,
+   "uncertainty_pm": 18.692,
+   "steps_per_level": 1,
+   "bunching": 0.6698,
+   "levels": 24.0,
+   "streak_lines": 0.0,
+   "lines_aligned": true,
+   "caution": true,
+   "half_step_caution": false,
+   "seconds": 4.72,
+   "scan": "sic_B",
+   "source": "sic",
+   "file": "sic/SiC_B_0013_Trace.txt",
+   "reader": "numpy.loadtxt",
+   "pixels": [
+    512,
+    512
+   ],
+   "pixel_nm": 14.64844,
+   "expected_step_nm": 1.51151,
+   "expected": "value",
+   "held_out": false,
+   "remark": "NIST: 1.5088 nm",
+   "estimate_nm": [
+    1.5088,
+    1.523
+   ],
+   "outside_estimate_pct": 0.39
+  },
+  {
+   "refused": "Terraces are not resolved: height bunching is 0.29 at a period of 0.2221 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines.",
+   "seconds": 0.78,
+   "scan": "sto_t213_sub",
+   "source": "sto",
+   "file": "sto/AFM/treated_213nm-substrate.ibw",
+   "reader": "Igor binary wave 5",
+   "pixels": [
+    256,
+    256
+   ],
+   "pixel_nm": 19.60784,
+   "expected_step_nm": 0.3905,
+   "expected": "refused",
+   "held_out": false,
+   "remark": "stored line-flattened, terraces 20 to 35 pixels wide"
+  },
+  {
+   "refused": "Heights bunch most at the longest period searched (0.1562 to 1.015 nm), which is the end of the search and not a peak, so no step height is reported. Check the Z scale and the expected step, or use the roughness mode for a single terrace.",
+   "seconds": 0.42,
+   "scan": "sto_t81_sub",
+   "source": "sto",
+   "file": "sto/AFM/treated_81nm-substrate.ibw",
+   "reader": "Igor binary wave 5 (Asylum Research)",
+   "pixels": [
+    256,
+    256
+   ],
+   "pixel_nm": 19.60784,
+   "expected_step_nm": 0.3905,
+   "expected": "refused",
+   "held_out": false,
+   "remark": "stored line-flattened"
+  },
+  {
+   "refused": "Terraces are not resolved: height bunching is 0.43 at a period of 0.793 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this.",
+   "seconds": 1.7,
+   "scan": "sto_u162_sub",
+   "source": "sto",
+   "file": "sto/AFM/untreated_162nm-substrate.ibw",
+   "reader": "Igor binary wave 5 (Asylum Research)",
+   "pixels": [
+    256,
+    256
+   ],
+   "pixel_nm": 19.60784,
+   "expected_step_nm": 0.3905,
+   "expected": "refused",
+   "held_out": false,
+   "remark": "stored line-flattened"
+  },
+  {
+   "refused": "Heights bunch most at the longest period searched (0.1562 to 1.015 nm), which is the end of the search and not a peak, so no step height is reported. Check the Z scale and the expected step, or use the roughness mode for a single terrace.",
+   "seconds": 1.42,
+   "scan": "sto_t213_film",
+   "source": "sto",
+   "file": "sto/AFM/treated_213nm-film.ibw",
+   "reader": "Igor binary wave 5 (Asylum Research)",
+   "pixels": [
+    256,
+    256
+   ],
+   "pixel_nm": 7.84314,
+   "expected_step_nm": 0.3905,
+   "expected": "refused",
+   "held_out": false,
+   "remark": "film with islands"
+  },
+  {
+   "refused": "Terraces are not resolved: height bunching is 0.19 at a period of 0.2146 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Drift along the slow axis can be removed by aligning the scan lines.",
+   "seconds": 1.07,
+   "scan": "sto_t81_film",
+   "source": "sto",
+   "file": "sto/AFM/treated_81nm-film.ibw",
+   "reader": "Igor binary wave 5 (Asylum Research)",
+   "pixels": [
+    256,
+    256
+   ],
+   "pixel_nm": 7.84314,
+   "expected_step_nm": 0.3905,
+   "expected": "refused",
+   "held_out": false,
+   "remark": "film with islands"
+  },
+  {
+   "refused": "Heights bunch most at the longest period searched (0.1562 to 1.015 nm), which is the end of the search and not a peak, so no step height is reported. Check the Z scale and the expected step, or use the roughness mode for a single terrace.",
+   "seconds": 1.01,
+   "scan": "sto_u162_film",
+   "source": "sto",
+   "file": "sto/AFM/untreated_162nm-film.ibw",
+   "reader": "Igor binary wave 5 (Asylum Research)",
+   "pixels": [
+    256,
+    256
+   ],
+   "pixel_nm": 7.84314,
+   "expected_step_nm": 0.3905,
+   "expected": "refused",
+   "held_out": false,
+   "remark": "film with islands"
+  },
+  {
+   "refused": "Terraces are not resolved: height bunching is 0.10 at a period of 0.3671 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this.",
+   "seconds": 5.2,
+   "scan": "bto_0382",
+   "source": "bto",
+   "file": "bto/BaTiO3_0382.sxm",
+   "reader": "Nanonis SXM",
+   "pixels": [
+    640,
+    640
+   ],
+   "pixel_nm": 0.625,
+   "expected_step_nm": 0.4036,
+   "expected": "refused",
+   "held_out": false,
+   "remark": "domain corrugation and steps of several heights"
+  },
+  {
+   "refused": "The step height depends on the scan-line alignment: 0.2268 nm with aligned lines (bunching 0.89) and 0.2218 nm with the lines as recorded (bunching 0.83), so no step height is reported. Look whether step edges run along the scan lines, then choose the alignment yourself.",
+   "seconds": 2.14,
+   "scan": "mnta_001",
+   "source": "mnta",
+   "file": "mnta/Fig1/MnTa110_20230914_CrTip_07fz_4.2K_0T_001.sxm",
+   "reader": "Nanonis SXM",
+   "pixels": [
+    512,
+    512
+   ],
+   "pixel_nm": 0.78125,
+   "expected_step_nm": 0.2336,
+   "expected": "either",
+   "held_out": true,
+   "remark": "measurable by hand (0.219 nm); the tool refuses it"
+  },
+  {
+   "step_nm": 0.1212,
+   "uncertainty_pm": 3.0804,
+   "steps_per_level": 1,
+   "bunching": 0.7283,
+   "levels": 7.0,
+   "streak_lines": 96.0,
+   "lines_aligned": false,
+   "caution": true,
+   "half_step_caution": true,
+   "seconds": 1.17,
+   "scan": "mnta_038",
+   "source": "mnta",
+   "file": "mnta/Fig3/MnTa110_20230115_CrTip_001fz_1.3K_0T_038.sxm",
+   "reader": "Nanonis SXM",
+   "pixels": [
+    512,
+    512
+   ],
+   "pixel_nm": 0.05859,
+   "expected_step_nm": 0.2336,
+   "expected": "half",
+   "held_out": true,
+   "remark": "Mn islands; a refusal was expected, half the Ta(110) step is reported"
+  },
+  {
+   "step_nm": 0.1185,
+   "uncertainty_pm": 4.8295,
+   "steps_per_level": 1,
+   "bunching": 0.8777,
+   "levels": 4.0,
+   "streak_lines": 5.0,
+   "lines_aligned": false,
+   "caution": true,
+   "half_step_caution": true,
+   "seconds": 0.85,
+   "scan": "mnta_075",
+   "source": "mnta",
+   "file": "mnta/Fig3/MnTa110_20230914_CrTip_06fz_4.2K_0T_075.sxm",
+   "reader": "Nanonis SXM",
+   "pixels": [
+    608,
+    512
+   ],
+   "pixel_nm": 0.05859,
+   "expected_step_nm": 0.2336,
+   "expected": "half",
+   "held_out": true,
+   "remark": "a refusal was expected, half the Ta(110) step is reported"
+  },
+  {
+   "step_nm": 0.2928,
+   "uncertainty_pm": 5.7639,
+   "steps_per_level": 1,
+   "bunching": 0.6731,
+   "levels": 5.0,
+   "streak_lines": 2.0,
+   "lines_aligned": false,
+   "caution": true,
+   "half_step_caution": false,
+   "seconds": 1.82,
+   "scan": "tio2_lr_0818",
+   "source": "tio2",
+   "file": "tio2/NAP-STM/LR-TiO2/2023-08-18_001%15.gwy",
+   "reader": "native reader",
+   "pixels": [
+    512,
+    512
+   ],
+   "pixel_nm": 0.09766,
+   "expected_step_nm": 0.3248,
+   "expected": "value",
+   "held_out": true,
+   "remark": "terraces with Pt clusters; estimate 0.300 nm",
+   "estimate_nm": [
+    0.285,
+    0.315
+   ],
+   "outside_estimate_pct": 0.0
+  },
+  {
+   "step_nm": 0.294,
+   "uncertainty_pm": 10.0864,
+   "steps_per_level": 1,
+   "bunching": 0.8175,
+   "levels": 2.0,
+   "streak_lines": 4.0,
+   "lines_aligned": false,
+   "caution": true,
+   "half_step_caution": false,
+   "seconds": 1.44,
+   "scan": "tio2_lr_1005",
+   "source": "tio2",
+   "file": "tio2/NAP-STM/LR-TiO2/2023-10-05_002%18.gwy",
+   "reader": "native reader",
+   "pixels": [
+    512,
+    512
+   ],
+   "pixel_nm": 0.09766,
+   "expected_step_nm": 0.3248,
+   "expected": "value",
+   "held_out": true,
+   "remark": "terraces with Pt clusters; estimate 0.302 nm",
+   "estimate_nm": [
+    0.285,
+    0.32
+   ],
+   "outside_estimate_pct": 0.0
+  },
+  {
+   "refused": "Terraces are not resolved: height bunching is 0.50 at a period of 0.59 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this.",
+   "seconds": 2.16,
+   "scan": "tio2_lr_1009",
+   "source": "tio2",
+   "file": "tio2/NAP-STM/LR-TiO2/2023-10-09_001%08.gwy",
+   "reader": "native reader",
+   "pixels": [
+    512,
+    512
+   ],
+   "pixel_nm": 0.09766,
+   "expected_step_nm": 0.3248,
+   "expected": "either",
+   "held_out": true,
+   "remark": "estimate 0.31 nm with a wide range"
+  },
+  {
+   "refused": "Terraces are not resolved: height bunching is 0.16 at a period of 0.3716 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this.",
+   "seconds": 2.67,
+   "scan": "tio2_lr_0822",
+   "source": "tio2",
+   "file": "tio2/NAP-STM/LR-TiO2/2023-08-22_000%22.gwy",
+   "reader": "native reader",
+   "pixels": [
+    512,
+    512
+   ],
+   "pixel_nm": 0.09766,
+   "expected_step_nm": 0.3248,
+   "expected": "refused",
+   "held_out": true,
+   "remark": "terraces covered with clusters"
+  },
+  {
+   "refused": "Heights bunch most at the longest period searched (0.1299 to 0.8445 nm), which is the end of the search and not a peak, so no step height is reported. Check the Z scale and the expected step, or use the roughness mode for a single terrace.",
+   "seconds": 1.92,
+   "scan": "tio2_hr_0502",
+   "source": "tio2",
+   "file": "tio2/NAP-STM/HR-TiO2/2023-05-02_000%28.gwy",
+   "reader": "native reader",
+   "pixels": [
+    512,
+    512
+   ],
+   "pixel_nm": 0.05859,
+   "expected_step_nm": 0.3248,
+   "expected": "refused",
+   "held_out": true,
+   "remark": "rough surface"
+  },
+  {
+   "refused": "Terraces are not resolved: height bunching is 0.17 at a period of 0.3256 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this.",
+   "seconds": 3.14,
+   "scan": "tio2_hr_0127",
+   "source": "tio2",
+   "file": "tio2/NAP-STM/HR-TiO2/2025-01-27_001%09.gwy",
+   "reader": "native reader",
+   "pixels": [
+    512,
+    512
+   ],
+   "pixel_nm": 0.09766,
+   "expected_step_nm": 0.3248,
+   "expected": "refused",
+   "held_out": true,
+   "remark": "Pt particles, no terraces"
+  },
+  {
+   "refused": "Heights bunch most at the longest period searched (0.1299 to 0.8445 nm), which is the end of the search and not a peak, so no step height is reported. Check the Z scale and the expected step, or use the roughness mode for a single terrace.",
+   "seconds": 3.21,
+   "scan": "tio2_hr_0509",
+   "source": "tio2",
+   "file": "tio2/NAP-STM/HR-TiO2/2023-05-09_000%11.gwy",
+   "reader": "native reader",
+   "pixels": [
+    512,
+    512
+   ],
+   "pixel_nm": 0.09766,
+   "expected_step_nm": 0.3248,
+   "expected": "refused",
+   "held_out": true,
+   "remark": "blurred, no terraces"
+  },
+  {
+   "refused": "Heights bunch most at the longest period searched (0.1646 to 1.07 nm), which is the end of the search and not a peak, so no step height is reported. Check the Z scale and the expected step, or use the roughness mode for a single terrace.",
+   "seconds": 1.15,
+   "scan": "bso_H_10um",
+   "source": "bso",
+   "file": "bso/AFM/Supplementary AFM/Figure_S4/e/sl081624_H_10um_225pm.ibw",
+   "reader": "Igor binary wave 5 (Asylum Research)",
+   "pixels": [
+    512,
+    512
+   ],
+   "pixel_nm": 19.56947,
+   "expected_step_nm": 0.4116,
+   "expected": "refused",
+   "held_out": true,
+   "remark": "granular film, no terraces"
+  },
+  {
+   "refused": "Terraces are not resolved: height bunching is 0.25 at a period of 1.005 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this.",
+   "seconds": 2.9,
+   "scan": "bso_D_0002",
+   "source": "bso",
+   "file": "bso/AFM/Supplementary AFM/Figure_S2b_S4b_S6c/np051424_D_0002.ibw",
+   "reader": "Igor binary wave 5 (Asylum Research)",
+   "pixels": [
+    512,
+    512
+   ],
+   "pixel_nm": 0.97847,
+   "expected_step_nm": 0.4116,
+   "expected": "refused",
+   "held_out": true,
+   "remark": "granular film, no terraces"
+  },
+  {
+   "refused": "Terraces are not resolved: height bunching is 0.03 at a period of 0.8371 nm and 0.6 is needed, so no step height is reported. Step edges that take up most of each terrace, a curved background beyond a bow, or steps parallel to noisy scan lines cause this. Pixel noise is 113 % of the expected step: scan slower, average frames or bin the image.",
+   "seconds": 19.53,
+   "scan": "hmtp_4b",
+   "source": "hmtp",
+   "file": "hmtp/005_Data/Figure4/AFM_HMTP_SLG_Fig4b.spm",
+   "reader": "ISO 28600 SPM data transfer format",
+   "pixels": [
+    256,
+    256
+   ],
+   "pixel_nm": 3.9518,
+   "expected_step_nm": 0.35,
+   "expected": "refused",
+   "held_out": true,
+   "remark": "molecular film islands, no terraces"
+  }
+ ]
+}

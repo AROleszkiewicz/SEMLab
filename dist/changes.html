@@ -16,7 +16,22 @@ const img='Group_2_10_120_1.tif';
 const post=(t,b)=>fetch('/api/tool/'+t,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}).then(async r=>{if(!r.ok)throw new Error('HTTP '+r.status+' '+await r.text());return r.json()});
 const img16='Group_2_16.tif';
 const fx=n=>fetch('/api/files').then(r=>r.json()).then(fs=>fs.find(f=>f.name===n));
+const demo=async n=>{if(!await fx(n))throw new Error('Needs the demo image '+n+' (import it from backend/demo)');return n};
 const changes=[
+ {v:'1.2',title:'SEM Workbench',why:'Compare field fractions, contact dimensions, diameter distributions, EDS signals and paired images.',where:'Press W. Open a TIFF stack separately for volume and time measurements.',
+  check:async()=>{const r=await post('powders',{image:await demo('demo_particles.tif')});if(r.records?.length!==160||!r.provenance?.inputs)throw new Error('Expected a traceable 160-particle result');return '160 particles with individual diameters and source hash'}},
+ {v:'1.1',title:'Processing chains saved as new images',why:'Crop, denoise, flatten, deconvolve, combine and more, with a live preview. The original stays unchanged and the new file records every step.',where:'Process, above the image (key I).',
+  check:async()=>{const fs=await fetch('/api/files').then(r=>r.json());const f=fs.find(x=>x.kind==='image');const r=await fetch('/api/derive',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({image:f.name,preview:true,steps:[{do:'bin',factor:2}]})}).then(r=>r.json());if(Math.abs(r.width-Math.floor(f.width/2))>1)throw new Error('width '+r.width);return f.name+': binned preview '+r.width+' × '+r.height+' px'}},
+ {v:'1.1',title:'Image quality check',why:'Noise, saturation, blur, astigmatism, charging, contrast and sampling, each with a plain verdict.',where:'Tools, Image quality (Q).',
+  check:async()=>{const f=(await fetch('/api/files').then(r=>r.json())).find(x=>x.kind==='image');const r=await post('quality',{image:f.name});if(!r.checks?.length)throw new Error('no checks');return f.name+': '+r.verdict}},
+ {v:'1.1',title:'Calibration check',why:'Compares the pixel size with a grating of known pitch and carries its uncertainty into later lengths.',where:'Tools, Calibrate (V).',
+  check:async()=>{const r=await post('calcheck',{image:await demo('demo_grating.tif'),pitch:200,u_pitch:.5});if(Math.abs(r.value-200)>.5)throw new Error('pitch '+r.value);return 'demo grating: '+r.value.toFixed(2)+' nm (true value 200 nm)'}},
+ {v:'1.1',title:'Fibre diameter',why:'Diameter of fibres and nanowires in any direction.',where:'Tools, Fibres (B).',
+  check:async()=>{const r=await post('fibres',{image:await demo('demo_fibres.tif')});if(Math.abs(r.value-120)>4)throw new Error('diameter '+r.value);return 'demo fibres: '+r.value.toFixed(1)+' nm (true value 120 nm)'}},
+ {v:'1.1',title:'Grain size',why:'Mean intercept, grain count and G number for polycrystalline films and metals.',where:'Tools, Grain size (Z).',
+  check:async()=>{const r=await post('grainsize',{image:await demo('demo_grains.tif')});if(!(r.grains>200&&r.grains<300))throw new Error('grains '+r.grains);return 'demo grains: '+r.grains+' grains, mean intercept '+r.value.toFixed(3)+' '+r.unit}},
+ {v:'1.1',title:'Trained segmentation, stacks and recipes',why:'Paint examples to label every pixel; turn a TIFF stack into one image with drift correction; save steps as a recipe and run them on a folder.',where:'Tools, Segment (S); Reference files; Batch tab.',
+  check:async()=>{const n=await demo('demo_stack.tif');const r=await fetch('/api/frame?name='+n+'&i=7');if(!r.ok)throw new Error('HTTP '+r.status);return 'last frame of the demo stack opens; run qa/suite.js for the full flow'}},
  {v:'1.0',title:'Security and speed review',
   why:'Other websites open in your browser can no longer use SEMLab in the background: the API refuses cross-site writes and, on this computer, any request not addressed to 127.0.0.1/localhost (blocks DNS-rebinding pages); the open CORS setting was removed. The app now also works when opened by network address (it used to need localhost). Uploads up to 64 MB per file (was 10 MB) for large 16-bit frames. On a 4096 × 3072 16-bit image every tool finishes; median filtering and FFT band-pass are about 3–4× faster (2.7 s each).',
   where:'Nothing to do: it applies everywhere.',

@@ -32,7 +32,7 @@ def cat(c):
 def test_catalog_marks_samples_and_imports(client):
     up(client, 'mine.tif')
     fs = cat(client)
-    assert fs['mine.tif']['sample'] is False and fs['Group_2_16.tif']['sample'] is True
+    assert fs['mine.tif']['sample'] is False and fs['demo_grating.tif']['sample'] is True
     assert fs['mine.tif']['folder'] == '' and fs['mine.tif']['tags'] == [] and fs['mine.tif']['size'] > 0
     assert fs['mine.tif']['imported']
 
@@ -40,10 +40,10 @@ def test_catalog_marks_samples_and_imports(client):
 def test_folder_on_import_and_organise(client):
     up(client, 'a.tif', folder='Dose series/Day 1')
     assert cat(client)['a.tif']['folder'] == 'Dose series/Day 1'
-    r = client.post('/api/files/meta', json=dict(names=['a.tif', 'Group_2_16.tif'], folder='Pads', tags=['good', ' pads ', 'good'], note='checked', starred=True))
+    r = client.post('/api/files/meta', json=dict(names=['a.tif', 'demo_grating.tif'], folder='Pads', tags=['good', ' pads ', 'good'], note='checked', starred=True))
     assert r.status_code == 200, r.text
     fs = cat(client)
-    for n in ('a.tif', 'Group_2_16.tif'):
+    for n in ('a.tif', 'demo_grating.tif'):
         assert fs[n]['folder'] == 'Pads' and fs[n]['tags'] == ['good', 'pads'] and fs[n]['note'] == 'checked' and fs[n]['starred']
     client.post('/api/files/meta', json=dict(names=['a.tif'], add_tags=['x'], remove_tags=['good']))
     assert cat(client)['a.tif']['tags'] == ['pads', 'x']
@@ -69,28 +69,28 @@ def test_rename_keeps_content_meta_calibration_and_sidecar(client):
     assert r.json()['renamed'] == {'jeol.tif': 'run 7.tif', 'jeol.txt': 'run 7.txt'}
 
 
-@pytest.mark.parametrize('new', ['../x.tif', 'x.png', '', '.hidden.tif', 'Group_2_16.tif', 'b.tif'])
+@pytest.mark.parametrize('new', ['../x.tif', 'x.png', '', '.hidden.tif', 'demo_grating.tif', 'b.tif'])
 def test_rename_rejects(client, new):
     up(client, 'a.tif'); up(client, 'b.tif', fixture('plain.tif'))
     assert client.post('/api/files/rename', json=dict(name='a.tif', new=new)).status_code == 422
 
 
 def test_samples_cannot_be_renamed(client):
-    assert client.post('/api/files/rename', json=dict(name='Group_2_16.tif', new='x.tif')).status_code == 422
+    assert client.post('/api/files/rename', json=dict(name='demo_grating.tif', new='x.tif')).status_code == 422
 
 
 def test_trash_restore_and_empty(client):
     up(client, 'a.tif'); up(client, 'b.tif', fixture('plain.tif'))
     client.post('/api/files/meta', json=dict(names=['a.tif'], folder='F'))
-    r = client.post('/api/files/delete', json=dict(names=['a.tif', 'Group_2_16.tif']))
+    r = client.post('/api/files/delete', json=dict(names=['a.tif', 'demo_grating.tif']))
     assert r.status_code == 200, r.text
     fs = cat(client)
-    assert 'a.tif' not in fs and 'Group_2_16.tif' not in fs and 'b.tif' in fs
+    assert 'a.tif' not in fs and 'demo_grating.tif' not in fs and 'b.tif' in fs
     t = {x['name']: x for x in client.get('/api/trash').json()}
-    assert set(t) == {'a.tif', 'Group_2_16.tif'} and t['Group_2_16.tif']['sample'] and t['a.tif']['folder'] == 'F'
-    client.post('/api/trash/restore', json=dict(names=['a.tif', 'Group_2_16.tif']))
+    assert set(t) == {'a.tif', 'demo_grating.tif'} and t['demo_grating.tif']['sample'] and t['a.tif']['folder'] == 'F'
+    client.post('/api/trash/restore', json=dict(names=['a.tif', 'demo_grating.tif']))
     fs = cat(client)
-    assert fs['a.tif']['folder'] == 'F' and 'Group_2_16.tif' in fs and client.get('/api/trash').json() == []
+    assert fs['a.tif']['folder'] == 'F' and 'demo_grating.tif' in fs and client.get('/api/trash').json() == []
     client.post('/api/files/delete', json=dict(names=['a.tif', 'b.tif']))
     r = client.post('/api/trash/empty', json=dict(names=['a.tif']))
     assert r.status_code == 200 and [x['name'] for x in client.get('/api/trash').json()] == ['b.tif']

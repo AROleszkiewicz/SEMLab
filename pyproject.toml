@@ -1,3 +1,40 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "semlab-microscopy"
+version = "2.1.0b1"
+description = "Local SEM, TEM and AFM measurement tools"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dynamic = ["dependencies"]
+
+[project.optional-dependencies]
+mosaic = ["zarr>=3.1,<4"]
+models = ["onnxruntime>=1.20"]
+
+[project.scripts]
+semlab = "semlab:launch"
+semlab-batch = "semlab:batch"
+semlab-watch = "semlab:watch"
+semlab-mosaic = "semlab.mosaic:main"
+semlab-segment = "semlab.segment:main"
+semlab-review = "semlab.review:main"
+
+[tool.setuptools]
+include-package-data = false
+packages = ["semlab","semlab.backend","semlab.backend.plugins","semlab.backend.vendors","semlab.dist"]
+package-dir = {"semlab.backend"="backend","semlab.dist"="dist"}
+
+[tool.setuptools.package-data]
+"semlab.backend" = ["fonts/*.ttf","fonts/*.txt","demo/*.tif","demo/*.dxf","demo/truth.json","models/*.json"]
+"semlab.dist" = ["index.html","live.css","style.css","app.js","changes.html"]
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["backend/requirements.txt"]}
+
 [tool.ruff]
 line-length = 200
 extend-exclude = ["node_modules", "dist"]

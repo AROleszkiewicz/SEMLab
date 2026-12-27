@@ -1,0 +1,167 @@
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  mac-preview:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Start local Mac workspace and measure a held-out field
+        run: |
+          ./Nanoveris.command --port 18570 --no-browser &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for i in {1..120}; do
+            kill -0 "$pid"
+            if curl -fs http://127.0.0.1:18570/ | grep -q 'Nanoveris Studio'; then break; fi
+            sleep 4
+          done
+          curl -fsS http://127.0.0.1:18570/api/tool/colloids -H 'Content-Type: application/json' -d '{"image":"TEM_colloids_01.tif"}' | python -c 'import sys,json; assert json.load(sys.stdin)["value"]==118'
+  portable-windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Native file readers on Windows
+        shell: pwsh
+        run: |
+          pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+          if ($LASTEXITCODE) { throw 'pip install failed' }
+          cd backend
+          python -m pytest tests/test_native_tem.py tests/test_native_spm.py tests/test_native_import.py tests/test_frames.py -q
+      - name: Build portable app
+        run: python tools/build_windows.py --version 2.1-beta --out .
+      - name: Launch the extracted package and measure the demo
+        shell: pwsh
+        run: |
+          $dest = Join-Path $env:RUNNER_TEMP 'Nanoveris test'
+          python -m zipfile -e Nanoveris-Studio-2.1-beta-windows.zip "$dest"
+          $root = Join-Path $dest 'Nanoveris-Studio-2.1-beta-windows'
+          if (Test-Path "$root/app/backend/samples") { throw 'Private samples included' }
+          if (Test-Path "$root/app/backend/storage") { throw 'Storage included' }
+          $app = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c Nanoveris.bat --no-browser --port 18723' -WorkingDirectory $root -NoNewWindow -PassThru
+          try {
+            $url = 'http://127.0.0.1:18723'
+            $up = $false
+            for ($i = 0; $i -lt 120; $i++) {
+              if ($app.HasExited) { throw 'Nanoveris Studio stopped before startup' }
+              try {
+                $page = Invoke-WebRequest "$url/" -TimeoutSec 3 -UseBasicParsing
+                if ($page.Content -match 'Nanoveris Studio') { $up = $true; break }
+              } catch { }
+              Start-Sleep -Seconds 1
+            }
+            if (!$up) { throw 'Nanoveris Studio did not answer within two minutes' }
+            $result = Invoke-RestMethod "$url/api/tool/powders" -Method Post -ContentType 'application/json' -Body '{"image":"demo_particles.tif"}'
+            if ($result.value -ne 160) { throw 'Demo measurement failed' }
+            Write-Output "Portable Nanoveris Studio measured $($result.value) particles."
+            $afm = Invoke-RestMethod "$url/api/tool/afm" -Method Post -ContentType 'application/json' -Body '{"image":"z_afm_step.tif","height_confirmed":true,"dx":1,"dy":1,"dz":1,"left":25,"right":75,"task":"step"}'
+            $tem = Invoke-RestMethod "$url/api/tool/lattice" -Method Post -ContentType 'application/json' -Body '{"image":"z_tem_lattice.tif","dx":0.025,"dy":0.025}'
+            if ($afm.value -ne 12 -or $tem.value -ne 0.2) { throw 'AFM or TEM standard mismatch' }
+            # A Velox .emd is read in a helper process started with the bundled Python: check that path in the package.
+            python .github/write_samples.py "$env:RUNNER_TEMP/samples"
+            if ($LASTEXITCODE) { throw 'Could not write the test files' }
+            $emd = curl.exe -sS -F "file=@$env:RUNNER_TEMP/samples/grid.emd" "$url/api/import" | ConvertFrom-Json
+            if ($emd.created.Count -ne 1) { throw "Velox .emd import failed in the portable package: $($emd | ConvertTo-Json -Compress)" }
+            $body = @{ image = $emd.created[0]; detector = 'dark' } | ConvertTo-Json -Compress
+            $grid = Invoke-RestMethod "$url/api/tool/colloids" -Method Post -ContentType 'application/json' -Body $body
+            if ($grid.value -ne 1 -or $grid.pooled.unit -ne 'nm') { throw 'The imported .emd lost its particle or its calibration' }
+            Write-Output "Portable Nanoveris Studio read a Velox .emd: D50 $($grid.pooled.D50) nm."
+            # The campaign tool runs with the bundled Python, as the README of the package describes.
+            Set-Content "$env:RUNNER_TEMP/manifest.csv" "file,synthesis`nTEM_colloids_*.tif,demo"
+            & "$root/python/python.exe" "$root/app/tools/tem_series.py" "$root/app/backend/demo" "$env:RUNNER_TEMP/campaign" --manifest "$env:RUNNER_TEMP/manifest.csv"
+            if ($LASTEXITCODE) { throw 'Campaign tool failed in the portable package' }
+            $row = Import-Csv "$env:RUNNER_TEMP/campaign/syntheses.csv"
+            if ([int]$row.particles -lt 330 -or [int]$row.particles -gt 366) { throw "Campaign tool counted $($row.particles) particles, expected about 348" }
+            Write-Output "Campaign tool measured $($row.particles) particles, D50 $($row.D50) nm."
+            # The AFM batch tool reads a Gwyddion file and measures 0.3905 nm steps with the bundled Python.
+            & "$root/python/python.exe" "$root/app/tools/afm_series.py" "$env:RUNNER_TEMP/samples/afm" "$env:RUNNER_TEMP/afm-series" --mode terraces --unit 0.3905
+            if ($LASTEXITCODE) { throw 'AFM batch tool failed in the portable package' }
+            $scan = Import-Csv "$env:RUNNER_TEMP/afm-series/scans.csv"
+            if ($scan.status -ne 'measured' -or [math]::Abs([double]$scan.step_nm - 0.3905) -gt 0.004) { throw "AFM batch tool: $($scan.status), step $($scan.step_nm) nm, expected 0.3905 nm" }
+            Write-Output "AFM batch tool measured a step of $($scan.step_nm) nm on channel $($scan.channel)."
+          } finally {
+            if (!$app.HasExited) { taskkill /PID $app.Id /T /F }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nanoveris-Studio-Windows-portable
+          path: Nanoveris-Studio-2.1-beta-windows.zip
+          compression-level: 0
+          retention-days: 14
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Assemble desktop installer
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'Nanoveris test/Nanoveris-Studio-2.1-beta-windows'
+          Remove-Item "$root/app/backend/storage","$root/app/backend/cache" -Recurse -Force -ErrorAction SilentlyContinue
+          Move-Item $root runtime
+          npm ci
+          if ($LASTEXITCODE) { throw 'npm ci failed' }
+          npm run installer
+      - name: Install, open a TIFF in the desktop window and measure
+        shell: pwsh
+        run: |
+          $dest = Join-Path $env:LOCALAPPDATA 'Programs/Nanoveris Studio'
+          $setup = Start-Process release/Nanoveris-Studio-Setup.exe -ArgumentList "/S /D=$dest" -PassThru -Wait
+          if ($setup.ExitCode) { throw 'Installer failed' }
+          $file = Join-Path $env:RUNNER_TEMP 'Installer test.tif'
+          Copy-Item backend/demo/demo_particles.tif $file
+          $env:SEMLAB_INSTALL_TEST='1'
+          $proc = Start-Process "$dest/Nanoveris.exe" -ArgumentList ('"'+$file+'"') -PassThru
+          if (!$proc.WaitForExit(120000) -or $proc.ExitCode -or !(Test-Path "$env:APPDATA/Nanoveris Studio/installer-test.txt")) {
+            Get-Content "$env:APPDATA/Nanoveris Studio/startup.log" -ErrorAction SilentlyContinue
+            throw 'Installed desktop smoke test failed'
+          }
+          Get-FileHash release/Nanoveris-Studio-Setup.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nanoveris-Studio-Setup
+          path: release/Nanoveris-Studio-Setup.exe
+          compression-level: 0
+          retention-days: 90
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+      - run: npm ci
+      - run: make check
+      - name: Bundle is up to date
+        run: git diff --exit-code dist/app.js
+      - name: Install optional tools and exercise the wheel outside the checkout
+        run: |
+          python -m pip wheel --no-deps -w "$RUNNER_TEMP/wheel" .
+          python -m pip install "$RUNNER_TEMP"/wheel/*.whl 'zarr>=3.1,<4' onnxruntime onnx
+          cd "$RUNNER_TEMP"
+          semlab --help
+          python "$GITHUB_WORKSPACE/tools/test_model.py"
+          python "$GITHUB_WORKSPACE/tools/test_mosaic.py"
+          python "$GITHUB_WORKSPACE/tools/test_review.py"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nanoveris-Studio-Python
+          path: ${{ runner.temp }}/wheel/*.whl

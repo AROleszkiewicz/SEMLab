@@ -46,6 +46,10 @@ EXTRAS = {
     'area_um2': ('Area', lambda e: 'µm²'), 'area_px': ('Area', lambda e: 'px²'), 'perimeter': ('Perimeter', lambda e: _unit(e, 'perimeter_unit')),
     'perimeter_px': ('Perimeter', lambda e: 'px'), 'pixels': ('Pixels', lambda e: ''), 'length_px': ('Length', lambda e: 'px'),
     'width': ('Averaging band', lambda e: 'px'), 'width_nm': ('Averaging band', lambda e: 'nm'), 'half_size_px': ('ACF window half size', lambda e: 'px'),
+    'G_intercept': ('Grain size number G (intercept)', lambda e: ''), 'G_planimetric': ('Grain size number G (planimetric)', lambda e: ''), 'grains': ('Grains', lambda e: ''),
+    'pixel_new': ('Corrected pixel size', lambda e: 'nm/px'), 'u_rel': ('Relative uncertainty of the pixel size', lambda e: ''), 'scale': ('Pixel size correction factor', lambda e: ''),
+    'known_pitch': ('Known pitch', lambda e: 'nm'), 'u_known': ('Uncertainty of the known pitch', lambda e: 'nm'), 'period_px': ('Measured pitch', lambda e: 'px'),
+    'u_period_px': ('Uncertainty of the measured pitch', lambda e: 'px'), 'direction': ('Direction across the lines', lambda e: '°'), 'periods': ('Periods in the field', lambda e: ''),
     'bin': ('Frequency bin', lambda e: _unit(e, 'bin_unit')), 'threshold': ('Threshold', lambda e: 'grey level'),
 }
 SKIP = {'value', 'u', 'data_height', 'vertices', 'with_design', 'category', 'step'}
@@ -67,6 +71,12 @@ def base_rows(e):
         rows += [[im, s.get('name', ''), _r(s.get('value')), _r(s.get('u')), s.get('unit', ''), ''] for s in st if isinstance(s, dict)]
     elif isinstance(st, dict):
         rows += [[im, f'{nm}: {k}', _r(v), '', 'grey level' if k not in ('n',) else '', ''] for k, v in st.items() if _num(v)]
+    b = e.get('budget')
+    if isinstance(b, dict) and _num(b.get('combined')):
+        for k,val in {'measurement':b.get('measurement'),'calibration':b.get('calibration'),**(b.get('extra') or {})}.items():
+            if _num(val):
+                rows.append([im,f'{nm}: uncertainty ({k})',val,'',b.get('unit',''),'1σ'])
+        rows.append([im, f'{nm}: combined with pixel-size uncertainty', _r(e.get('value')), _r(b['combined']), e.get('unit', ''), f"measurement {_r(b.get('measurement')) or 'not given'}, calibration {_r(b.get('calibration'))}, expanded (k = 2) {_r(b.get('expanded'))}"])
     for k, v in e.items():
         if k in SKIP or k == 'stats':
             continue
@@ -86,6 +96,10 @@ def base_rows(e):
 def detail_rows(e):
     """Per-item tables of one result (features, particles, peaks, design rows, anomalies, fits, ...)."""
     im, nm, out = e.get('image', ''), e.get('name', 'Result'), []
+    for i, row in enumerate(e.get('records') or [],1):
+        if isinstance(row,dict):
+            for key,value in row.items():
+                out.append([im,f'{nm} #{i}: {key}',value if _num(value) else '', '', '', '' if _num(value) else str(value)])
     for f in e.get('features') or []:
         for k, label in (('length', 'Length'), ('width', 'Width'), ('ler', 'Edge roughness 3σ'), ('pitch', 'Pitch to next line')):
             if f.get(k) is not None:
@@ -308,14 +322,14 @@ def plots_for(e):
         t = nm + (f" with {fit['model']} fit (R² {fit['r2']:.4f})" if fit and _num(fit.get('r2')) else '')
         out.append(plot(t, cur, f"Distance ({e.get('x_unit', 'px')})", 'Intensity (grey level)'))
     h = e.get('histogram') if isinstance(e.get('histogram'), dict) else None
-    if h and isinstance(h.get('edges'), list) and isinstance(h.get('counts'), list):
+    if h and isinstance(h.get('edges'), list) and isinstance(h.get('counts'), list) and h['edges'] and h['counts']:
         ed, ct, u = h['edges'], h['counts'], h.get('unit', '')
         if len(ed) == len(ct):     # bin starts only: close the last bin
             ed = ed + [ed[-1] + (ed[-1] - ed[-2] if len(ed) > 1 else 1)]
         title = {'particles': 'Particle size distribution (ECD)', 'threshold': 'Threshold histogram',
                  'orientation': 'Orientation histogram'}.get(k, nm + ' histogram')
-        ylab = 'Particles' if k == 'particles' else 'Weight' if k == 'orientation' else 'Pixels'
-        xlab = {'particles': f'ECD ({u})', 'orientation': 'Line direction (°, CCW from +x)', 'threshold': 'Grey level'}.get(k, u)
+        ylab = 'Particles' if k == 'particles' else 'Grains' if k == 'grainsize' else 'Places' if k == 'fibres' else 'Weight' if k == 'orientation' else 'Pixels'
+        xlab = {'particles': f'ECD ({u})', 'grainsize': f'Equivalent circle diameter ({u})', 'fibres': f'Fibre diameter ({u})', 'orientation': 'Line direction (°, CCW from +x)', 'threshold': 'Grey level'}.get(k, u)
         out.append(plot(title, [], xlab, ylab, bars=(ed, ct)))
     if isinstance(e.get('k'), list) and isinstance(e.get('psd'), list):
         out.append(plot('Power spectral density (radial)', [(e['k'], e['psd'], BLUE, False)], f"Spatial frequency ({e.get('k_unit', '')})",
@@ -352,11 +366,11 @@ def metadata_rows(n, m):
 def pdf(entries, images, picture, meta):
     """PDF report. images: TIFF names in order; picture(name, entries) -> PNG bytes with paths and scale bar; meta(name) -> metadata dict."""
     out = io.BytesIO()
-    doc = SimpleDocTemplate(out, pagesize=A4, title='SEMLab analysis report', author='SEMLab', leftMargin=16 * mm, rightMargin=16 * mm,
+    doc = SimpleDocTemplate(out, pagesize=A4, title='Nanoveris Studio analysis report', author='Nanoveris Studio', leftMargin=16 * mm, rightMargin=16 * mm,
                             topMargin=14 * mm, bottomMargin=14 * mm)
     ents = [e for e in entries if isinstance(e, dict)]
     fw = A4[0] - 32 * mm
-    story = [_p('SEMLab | Analysis report', 'title'),
+    story = [_p('Nanoveris Studio | Analysis report', 'title'),
              _p(f'Generated {datetime.now():%Y-%m-%d %H:%M} · {len(images)} image(s) · {len(ents)} result(s). Values are given with 1σ '
                 'uncertainty where available; originals are never modified. The full table, with every particle and peak, is in the CSV export.', 'small'),
              Spacer(1, 6)]
@@ -406,6 +420,9 @@ def pdf(entries, images, picture, meta):
                     block += [_p(n, 'small') for n in fit.get('notes') or []]
             if e.get('method'):
                 block.append(Paragraph('<b>Method.</b> ' + escape(str(e['method'])), ST['small']))
+            if isinstance(e.get('budget'),dict):
+                b=e['budget']
+                block.append(_p(f"Combined uncertainty {b.get('combined')} {b.get('unit')}; expanded (k=2) {b.get('expanded')} {b.get('unit')}. {b.get('note','')}",'small'))
             story.append(KeepTogether(block))
     if rest:
         if used:

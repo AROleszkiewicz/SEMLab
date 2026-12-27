@@ -8,7 +8,7 @@ import argparse
 import os
 import socket
 import sys
-import threading
+import asyncio
 import webbrowser
 from pathlib import Path
 
@@ -52,7 +52,7 @@ def lan_address():
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description='Start SEMLab.')
+    ap = argparse.ArgumentParser(description='Start Nanoveris Studio.')
     ap.add_argument('--share', action='store_true', help='listen on the network (needs SEMLAB_USERS)')
     ap.add_argument('--host', default=None)
     ap.add_argument('--port', type=int, default=8000)
@@ -65,13 +65,21 @@ def main(argv=None):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import uvicorn
     local = f'http://127.0.0.1:{port}/'
-    print(f'SEMLab is running at {local}')
-    if host == '0.0.0.0':
-        print(f'Colleagues on the same network open http://{lan_address()}:{port}/ and sign in with their SEMLAB_USERS name.')
-    print('Close this window (or press Ctrl+C) to stop SEMLab.')
-    if not a.no_browser:
-        threading.Timer(1.5, lambda: webbrowser.open(local)).start()
-    uvicorn.run('server:app', host=host, port=port, log_level='warning')
+    print('Starting Nanoveris Studio. Your first start may take a moment...', flush=True)
+
+    class Launcher(uvicorn.Server):
+        async def startup(self, sockets=None):
+            await super().startup(sockets=sockets)
+            if not self.started:
+                return
+            print(f'Nanoveris Studio is ready. Open {local}', flush=True)
+            if host == '0.0.0.0':
+                print(f'Colleagues on the same network open http://{lan_address()}:{port}/ and sign in with their SEMLAB_USERS name.')
+            print('Keep this window open. Close it (or press Ctrl+C) to stop Nanoveris Studio.', flush=True)
+            if not a.no_browser:
+                asyncio.get_running_loop().run_in_executor(None, webbrowser.open, local)
+
+    Launcher(uvicorn.Config('server:app', host=host, port=port, log_level='warning')).run()
 
 
 if __name__ == '__main__':

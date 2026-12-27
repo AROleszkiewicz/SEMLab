@@ -15,11 +15,11 @@ def test_no_cors_headers_for_other_sites():
     assert 'access-control-allow-origin' not in r.headers
 
 
-@pytest.mark.parametrize('path,body', [('/api/files/delete', {'names': ['Group_2_16.tif']}), ('/api/project', {'name': 'x'})])
+@pytest.mark.parametrize('path,body', [('/api/files/delete', {'names': ['demo_grating.tif']}), ('/api/project', {'name': 'x'})])
 def test_cross_site_writes_are_refused(path, body):
     r = c.post(path, json=body, headers={'Origin': 'https://evil.example'})
     assert r.status_code == 403
-    assert 'Group_2_16.tif' in {f['name'] for f in c.get('/api/files').json()}
+    assert 'demo_grating.tif' in {f['name'] for f in c.get('/api/files').json()}
 
 
 def test_cross_site_upload_form_is_refused():
@@ -46,5 +46,5 @@ def test_any_host_allowed_with_accounts(monkeypatch):
     assert c.get('/api/project', headers={'Host': '192.168.1.20:8000', **auth}).status_code == 200
 
 
-def test_upload_limit_is_64_mb():
-    assert server.MAX_UPLOAD == 64_000_000
+def test_upload_limit_is_300_mb():
+    assert server.MAX_UPLOAD == 300_000_000

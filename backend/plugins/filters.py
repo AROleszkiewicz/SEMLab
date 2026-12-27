@@ -74,6 +74,7 @@ def _median(a, k):
         return cv2.medianBlur(a.astype(np.float32), k).astype(float)
     from concurrent.futures import ThreadPoolExecutor
     import os
+    import sys
     H, h = a.shape[0], k // 2
     n = max(1, min(os.cpu_count() or 1, 16, H // (4 * k)))
     edges = np.linspace(0, H, n + 1).astype(int)
@@ -82,6 +83,10 @@ def _median(a, k):
         y0, y1 = edges[i], edges[i + 1]
         lo, hi = max(0, y0 - h), min(H, y1 + h)
         out[y0:y1] = median_filter(a[lo:hi], k, mode='nearest')[y0 - lo:y1 - lo]
+    if n == 1 or sys.platform == 'emscripten':               # one band, or a browser tab, which has no threads to lend: the same bands in turn
+        for i in range(n):
+            band(i)
+        return out
     with ThreadPoolExecutor(n) as ex:
         list(ex.map(band, range(n)))
     return out

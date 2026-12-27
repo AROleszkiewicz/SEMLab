@@ -1,4 +1,4 @@
-# SEMLab roadmap
+# Nanoveris Studio (SEMLab) roadmap
 
 SEMLab is an open-source, Gwyddion-style workspace for scanning electron microscopy: imaging, lithography, materials, particles, thin films, cross-sections and EDS overlays.
 
@@ -99,5 +99,70 @@ Picked from the tools SEM users reach for most in ImageJ/Fiji and Gwyddion (see 
 - [ ] Run the Windows package on a real Windows PC (first start is the acceptance test)
 - [ ] Optional HTTPS in lab-server mode (today: reverse proxy)
 - [ ] Docker image for lab servers (no runtime here to test it)
-- [ ] Multi-frame TIFF stacks; DXF block expansion
+- [x] Multi-frame TIFF stacks; DXF block expansion (1.1)
 - [ ] Polygon-fill overlays for merged areas in the PDF report
+
+## M13 Full image analysis suite (1.1)
+- [x] Synthetic demo images with known answers; a clean clone starts and passes its tests
+- [x] Processing chains with preview, saved as new images with provenance
+- [x] Stacks, colour and PNG/JPEG pictures
+- [x] Trained pixel segmentation; class masks
+- [x] Grain size, fibre diameter, image quality, calibration check, uncertainty budget
+- [x] Recipes: save, load, command line
+- [ ] Check grain size and fibres on real micrographs measured by hand
+- [x] Two-tile overlap stitching in 1.2; global mosaics remain open
+- [ ] Touching or crossing fibres followed one by one
+- [ ] Tilt and scan-distortion correction from a 2D grid standard
+
+## M14 Specialist workbench (1.2 review build)
+The [validation matrix](VALIDATION.md) tracks tested features and boundaries. The [modality proposal](MICROSCOPY_MODES.md) covers a separate future TEM/AFM effort.
+
+- [x] Contacts, edge spectra, pooled powder distributions, phase fractions and chemistry screening.
+- [x] Affine/projective registration, exploratory strain and calibrated quadrant integration.
+- [x] Serial-section and time summaries, connected volume, small-volume diffusion, two-tile stitching.
+- [x] Versioned analysis endpoint, source-tree Python API, folder watcher and research ZIP.
+
+## 2.0 beta coverage
+
+Implemented parts of the following gates, not completion of the gates:
+
+- M15: two-axis near-aligned grid, local scale profiles and matched 40/50/60% width sensitivity. No full scan-distortion field.
+- M16–17: freehand polygon labels, native tiled prediction, training JSON export, hand-mask comparison with one-to-one object matching. No evaluation on licensed reference fields or bundled models.
+- M18–20: line overlap fits, page-streamed calibrated energy cubes, Z statistics, gated time tracks, beam fluence and symmetric stereo landmark heights. No calibration against vendor standards.
+- M21–22: desktop installer, opt-in update checks, TIFF association, installed Windows smoke test, NeXus-style export. Signing, distribution and independent deployment review are separate gates.
+- TEM/AFM: [implemented subset and proposed extensions](MICROSCOPY_MODES.md).
+- Separate [Python extras](PYTHON_TOOLS.md): installable wheel, optional ONNX contract, prealigned stage mosaics, OME-Zarr export, local replay and review logging. Real model evaluation, global position refinement, in-app pyramid viewing and secure institutional integrations remain outstanding.
+
+## 2.1 research preview coverage
+
+Done in this build ([details](CHANGELOG.md), [evidence](VALIDATION.md)):
+
+- Public held-out validation of particle detection with a repeatable tool. Detection rebuilt after the 2.0 detectors failed on real micrographs.
+- Review desk with recorded, replayed edits. Hash-chained audit trail. Native import of DM3, DM4, SER, EMD, MRC, `.gwy`, Bruker Nanoscope and Asylum `.ibw`, each compared with an independent reader on public sample files.
+- Frames up to 4096 × 4096 pixels and files up to 300 MB; larger native frames are block-averaged with a record. Export and numerical replay for every group workflow.
+- Group workflows: assembly order, phase match, step terraces and flake layers, domain pattern, device geometry for transport.
+- Campaign runner with manifest, resume and trend plot. Laboratory manual, citation file, draft software paper, project page.
+
+## Required before routine laboratory use
+
+| Gate | Why it cannot be closed from here | Who closes it |
+|---|---|---|
+| Validation on each lab's own instrument | Needs annotated images from that microscope and sample type. Public sets are other materials and microscopes. | The lab, with `tools/validate_lab.py` on its own annotated fields |
+| Pixel-size check per instrument | Needs a certified standard on the real microscope | Instrument responsible |
+| Signed Windows and notarized macOS installers | Needs paid certificates issued to a named publisher | Project owner |
+| Reader comparison with vendor programs; remaining formats (Park, NT-MDT, spectrum images, 4D-STEM) | The shipped readers agree with independent open-source readers on public sample files. Agreement with DigitalMicrograph, Velox, TIA, NanoScope Analysis and the Asylum software on a lab's own files has not been checked | Project, with files from users |
+| Deep-learning detector option | A network such as Cellpose or StarDist through the existing ONNX path needs weights with a licence that allows redistribution and its own held-out test | Project |
+| Independent user test | A colleague installs, completes a reference task and exports without help | First pilot lab |
+| First tagged release with DOI | Publishing is the owner's decision | Project owner |
+
+## Remaining milestones
+| Milestone | Workflow and acceptance gate |
+|---|---|
+| M15 Metrology | Measure two-axis grating standards, persistent instrument profiles, CD threshold sensitivity and scan distortion. Verify known pitch and injected uncertainty terms across settings; benchmark line PSD across noise and pixel scales. |
+| M16 Labels and optional models | Polygon labels, EDS features, tiled inference, mask correction, ONNX prompts and external training exchange. Test untouched fields and devices, dummy models and overlap seams. No model weights in default installs. |
+| M17 Domain validation | Hand-count reference fields for inclusions, dimples, fibres and cracks. Validate pooled sampling, agglomerates, shape similarity, area fractions and standards-specific reporting with licensed procedures. |
+| M18 Spectroscopy | Calibrated spectrum cubes, vendor readers, line deconvolution, standards and phase associations. Check against certified compositions and held-out minerals. Evaluate optional RosettaSciIO, HyperSpy and EBSD readers. |
+| M19 Scale | Global stage mosaics, pyramid viewing, out-of-core volume processing and OME-Zarr. Benchmark 100 fields, 2,000 slices and a 20k mosaic with peak memory, seams and full-resolution measurement checks. |
+| M20 Dynamic and 3D | Stereo, sample-validated detector response, calibrated DIC corrections, tracking, dose, interactive surfaces and elastic correlation. Compare against reference heights, rigid runs and independent landmarks. |
+| M21 Interoperability | Installable package, NeXus/HDF5, authenticated ELN and OMERO exchange, audit logs and signed reports. Require round trips and an independent deployment review. |
+| M22 Assistance and release | Optional evidence-linked assistant, consent for changes, end-to-end accessibility, real Windows smoke tests and release review. Keep scientific claims linked to data, never present screening as certified analysis. |

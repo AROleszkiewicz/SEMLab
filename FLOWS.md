@@ -32,3 +32,10 @@
 ## Added in 0.5: line profiles
 - Steps: open Group_2_16.tif, Line profile (L), averaging width 5, fit model "Line width", click two points across a bar, then another pair. Expect: P1 and P2 drawn on the image in different colours; Profiles tab with both curves, dashed fit lines, rows with "Line width (50 % edges) ≈ 1.04 µm" and R² > 0.99.
 - Change P2's fit model to Gaussian: the row updates. Drag across the plot: a fit range chip appears and "Apply fit to all" uses it. Hover: crosshair tooltip lists each curve. Normalise; tick a reference profile to overlay it. Export CSV downloads samples and fit parameters.
+
+## Added in 1.1 (all on demo images; automated in `qa/suite.js`)
+- Calibrate (V) on demo_grating.tif with pitch 202 ± 0.5 nm: "Calibration is off". Apply, measure again: "Calibration agrees". A new distance opens with an uncertainty budget.
+- Segment (S) on demo_particles.tif: strokes on particles and background, Segment image, about 23–26 % particle area; save the class as a mask.
+- Process (I): Non-local means and Bin pixels, move Bin first, save: a 5 nm/px image. The original is unchanged.
+- demo_stack.tif: slide through 8 frames, Make image with drift correction.
+- Batch: save the recipe, load it, run it with processing on one image: 0 errors.

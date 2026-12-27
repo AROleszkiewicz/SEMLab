@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 from scipy.special import erf
 
-from conftest import SAMPLES
+from conftest import private
 from core import decode
 from plugins import profile as P
 
@@ -91,7 +91,7 @@ def test_flat_profile_fails_cleanly():
 
 
 def test_real_image_steps_match_line_fit():
-    a, v, m = decode((SAMPLES / 'Group_2_16.tif').read_bytes())
+    a, v, m = decode(private('Group_2_16.tif'))
     s, y, sd, L = P.sample(a, np.array([[100.0, 300.0], [900.0, 300.0]]), 5)
     x = s * m['pixel']
     f = P.fit('steps', x, y)

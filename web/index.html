@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Enforced by the browser: the page and its engine may connect only to the address the Python runtime is downloaded from, and may
+     show pictures only from memory. No form, frame, plug-in, font or media element may load from or send to any address. -->
+<meta http-equiv="Content-Security-Policy" content="__POLICY__">
+<title>Nanoveris Studio | Browser edition</title>
+<meta name="description" content="Microscopy image analysis for SEM, TEM and AFM that runs inside your browser tab. The images you open are not uploaded.">
+<link rel="stylesheet" href="style.css?v=__VERSION__">
+<link rel="stylesheet" href="live.css?v=__VERSION__">
+<link rel="stylesheet" href="web.css?v=__VERSION__">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%273%27 fill=%27%231d6fd6%27/%3E%3C/svg%3E">
+</head>
+<body>
+<div id="nv-boot" role="main">
+  <div class="nv-card">
+    <p class="nv-kicker">Browser edition, beta</p>
+    <h1>Nanoveris Studio</h1>
+    <p class="nv-lead">Measurement for SEM, TEM and AFM images, running inside this browser tab.</p>
+    <div id="nv-meter" class="nv-meter" role="progressbar" aria-label="Starting the analysis engine" aria-valuemin="0" aria-valuemax="100" aria-valuenow="2"><span id="nv-bar"></span></div>
+    <p id="nv-note" class="nv-note" role="status" aria-live="polite">Preparing the analysis engine</p>
+    <p id="nv-slow" class="nv-slow" role="status" aria-live="polite" hidden>This step is taking longer than usual. A slow connection is the usual reason: one library can be 14 MB. Keep waiting, or start again: libraries already downloaded are normally not downloaded twice.</p>
+    <button id="nv-retry" class="nv-button" type="button" hidden>Try again</button>
+    <ul class="nv-points">
+      <li><span class="nv-strong">Your images stay on this computer.</span> The engine runs in the tab, so files you open are read by your browser and are not uploaded.</li>
+      <li><span class="nv-strong">The first start takes a while.</span> About 60 MB of numerical libraries are downloaded once, then kept in the browser cache.</li>
+      <li><span class="nv-strong">Nothing is kept between visits.</span> Export your project or results before you close the tab.</li>
+    </ul>
+    <p class="nv-foot"><button class="nv-link" type="button" data-nv-about>About this edition and its limits</button></p>
+  </div>
+</div>
+
+<div id="nv-strip" hidden>
+  <span class="nv-tag">Browser edition, beta</span>
+  <span class="nv-say">Runs in this tab: your images are not uploaded, and nothing is kept after you close it.</span>
+  <button class="nv-link" type="button" data-nv-about>About and limits</button>
+</div>
+
+<dialog id="nv-about" aria-labelledby="nv-about-title">
+  <div class="nv-sheet">
+    <h2 id="nv-about-title">About the browser edition</h2>
+    <p>This page runs the same analysis engine as the desktop version of Nanoveris Studio <span data-nv-version>2.1</span>. Python and its numerical libraries are compiled to WebAssembly and run inside this tab, so there is no server that receives your data.</p>
+    <h3>What to expect</h3>
+    <ul>
+      <li>Files you open are read locally. Closing or reloading the tab clears the workspace, so export a project file (.semlab) or your results first.</li>
+      <li>Analyses run on one processor thread and are slower than in the desktop version. Large images need more memory than a browser tab may give: for files over about 100 MB use the desktop version.</li>
+      <li>TIFF files stored with JPEG compression, and floating-point TIFF files saved with a predictor, cannot be read here. Save them without compression, or use the desktop version.</li>
+      <li>If opening a file never finishes (a damaged EMD file can do this), reload the page. The desktop version stops such a file by itself.</li>
+      <li>Folder runs from the command line, user accounts and sharing over a network belong to the desktop version.</li>
+      <li>The bundled demonstration images are synthetic.</li>
+    </ul>
+    <h3>Before you rely on a number</h3>
+    <p>This is beta software. It has been checked on synthetic images and on published data sets, not on your instrument. Check the pixel size and measure a sample you already know before using a result.</p>
+    <h3>Source code and desktop version</h3>
+    <p>Free and open source (MIT licence). The address is shown in full so it can be copied if a new tab is blocked:</p>
+    <p class="nv-address"><a href="https://github.com/AROleszkiewicz/SEMLab" target="_blank" rel="noopener noreferrer">https://github.com/AROleszkiewicz/SEMLab</a> <button class="nv-button nv-small" type="button" data-nv-copy="https://github.com/AROleszkiewicz/SEMLab">Copy</button></p>
+    <p id="nv-facts" class="nv-facts"></p>
+    <p><button id="nv-about-close" class="nv-button" type="button">Close</button></p>
+  </div>
+</dialog>
+
+<div id="root"></div>
+<script src="engine.js?v=__VERSION__" defer></script>
+<script src="boot.js?v=__VERSION__" defer></script>
+</body>
+</html>

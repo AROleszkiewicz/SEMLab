@@ -3,6 +3,8 @@
 Every analysis tool is one module in `backend/plugins/`. The server loads all modules at start and serves each as
 `POST /api/tool/<module name>`; batch runs, the step recorder and the CSV/PDF reports pick it up automatically.
 
+The same execution path is available at `POST /api/v1/tool/<module name>` and in the source tree via `semlab.open(path).run(name, **params)` from backend/. Only install trusted modules: plugins run in the server process. Use `records` for a list of plain dictionaries with scalar values; the Workbench shows a 50-row preview, downloads the whole table and includes it in CSV. Include units in keys or method text. The server adds a provenance record. Test through both the local facade and the HTTP route as in `backend/tests/test_workbench.py`.
+
 ```python
 """Mean intensity in a square around a point (example)."""
 from core import *            # numpy as np, cv2, fail(), result(), points(), png()

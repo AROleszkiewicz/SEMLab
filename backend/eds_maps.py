@@ -17,7 +17,7 @@ MAP_EXT = ('.png', '.jpg', '.jpeg', '.bmp')
 
 
 def element(name):
-    """Element symbol in a file name such as 'Si Ka1.png', 'Group_2_16_Ti.png', 'EDS_Fe-La.png'; None if absent.
+    """Element symbol in a file name such as 'Si Ka1.png', 'Area_2_16_Ti.png', 'EDS_Fe-La.png'; None if absent.
     Single-letter symbols count only when they stand alone or are followed by an X-ray line (K, L, M)."""
     stem = re.sub(r'\.[A-Za-z0-9]+$', '', name)
     toks = [t for t in re.split(r'[\s_\-.()\[\]]+', stem) if t]

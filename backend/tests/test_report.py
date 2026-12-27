@@ -6,15 +6,15 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
-from conftest import SAMPLES
+from conftest import DEMO
 import report
 import server
 
-IMG = 'Group_2_16.tif'
+IMG = 'demo_grating.tif'
 CALLS = [('distance', dict(points=[[10, 50], [200, 50]])), ('angle', dict(points=[[10, 10], [50, 50], [90, 10]])),
          ('profile', dict(points=[[300, 300], [700, 300]], width=5, fit='line')), ('grains', {}), ('fft', {}),
-         ('features', {}), ('particles', {}), ('roi', dict(points=[[100, 100], [400, 100], [400, 400], [100, 400]])),
-         ('thickness', dict(points=[[500, 100], [500, 600]])), ('threshold', {}), ('psd', {}), ('acf', {}),
+         ('features', {}), ('particles', dict(exclude_edge=False)), ('quality', {}), ('calcheck', dict(pitch=200)), ('fibres', dict(sigma=2)), ('grainsize', dict(boundary='steps')), ('roi', dict(points=[[100, 100], [400, 100], [400, 400], [100, 400]])),
+         ('thickness', dict(points=[[560, 300], [640, 300]])), ('threshold', {}), ('psd', {}), ('acf', {}),
          ('orientation', {}), ('radial', dict(points=[[500, 300], [600, 300]])), ('anomalies', {})]
 
 
@@ -22,7 +22,7 @@ CALLS = [('distance', dict(points=[[10, 50], [200, 50]])), ('angle', dict(points
 def run():
     c = TestClient(server.app)
     c.headers['x-visitor-id'] = 'test-' + uuid.uuid4().hex
-    c.post('/api/import', files={'file': (IMG, (SAMPLES / IMG).read_bytes())})
+    c.post('/api/import', files={'file': (IMG, (DEMO / IMG).read_bytes())})
     ents = []
     for t, p in CALLS:
         r = c.post('/api/tool/' + t, json=dict(image=IMG, **p))

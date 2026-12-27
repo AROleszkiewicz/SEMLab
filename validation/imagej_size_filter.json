@@ -1,0 +1,762 @@
+{
+ "about": "Diagnostic: the ImageJ label images of pipelines A, B and C (given polarity), and of A without Watershed, scored again after size filters. No Nanoveris detector is scored here; compare with validation/imagej.json.",
+ "hindsight": "These filters were chosen after the unfiltered ImageJ results had been seen, and the floors are compared on the scored fields themselves. This is a diagnostic of how much of the difference between the tools is size filtering; it is not the comparison, which is validation/imagej.json.",
+ "generated": "2026-12-26T17:12:05+00:00",
+ "command": "python tools/benchmark_imagej.py --data <data> --imagej <data>/imagej/ij-1.54p.jar --java <data>/imagej/jdk-21.0.13.1+2-jre/bin/java --out validation/imagej_size_filter.json --size-filter",
+ "complete": true,
+ "versions": {
+  "imagej": "1.54p",
+  "imagej_jar": "<data>/imagej/ij-1.54p.jar",
+  "imagej_jar_sha256": "2e1a09961dfb41cee66ddc821b2577a41a072566ce45a49bae69267099741e20",
+  "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS, mixed mode, sharing)",
+  "java_binary": "<data>/imagej/jdk-21.0.13.1+2-jre/bin/java",
+  "imagej_mode": "display",
+  "imagej_mode_note": "'headless' is -Djava.awt.headless=true. 'display' means that this ImageJ release threw an exception in that mode (first attempt below) and ran on Xvfb virtual display :0 instead; no window is opened in either mode.",
+  "headless_attempt": "java -Djava.awt.headless=true -jar ij.jar -batch failed with java.awt.HeadlessException",
+  "published_run": {
+   "note": "Downloads used for the run published in validation/imagej.json. Other versions can be passed with --java and --imagej.",
+   "java": "Eclipse Temurin JRE 21.0.13.1+2 (Linux x64)",
+   "java_url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jre_x64_linux_hotspot_21.0.13.1_2.tar.gz",
+   "java_sha256": "18f44fab9065217f3ba61d0eef8a7b5f3c3713aa7293001b0d4ac10ede3850f0",
+   "imagej": "ImageJ 1.54p (Maven artifact net.imagej:ij:1.54p)",
+   "imagej_url": "https://repo1.maven.org/maven2/net/imagej/ij/1.54p/ij-1.54p.jar",
+   "imagej_sha256": "2e1a09961dfb41cee66ddc821b2577a41a072566ce45a49bae69267099741e20"
+  },
+  "python": "3.14.8",
+  "numpy": "2.5.5",
+  "opencv": "5.1.0",
+  "repository_commit": "4883620f454d7ad54458b181fe0426e61693441d",
+  "detector_sha256": "475c7ac61a2726c3624d6f2b6856a364fc4ae6e48ad5d4f236077905d2c1c211",
+  "scorer_sha256": "50d950fce860ff2373a07007365b119e1040a005a5fbae38cf05062cdcc26727"
+ },
+ "machine": {
+  "platform": "Linux-6.1.155-x86_64-with-glibc2.43",
+  "processor": "Intel(R) Xeon(R) Processor @ 2.90GHz",
+  "cores": 2,
+  "load_average_at_start": [
+   1.8486328125,
+   3.14990234375,
+   3.49560546875
+  ],
+  "load_average_at_end": [
+   2.84912109375,
+   2.44970703125,
+   2.75390625
+  ]
+ },
+ "protocol": {
+  "data": "gold: 24 bright-field TEM fields of gold nanoparticles, PSDI record sgvf0-j3g53 (CC BY 4.0). emps: the published test split of EMPS, 99 literature SEM and TEM panels (MIT).",
+  "scoring": "score() and pool() of tools/validate_public.py, imported, not re-implemented. A truth object is found when its intersection over union with one predicted object exceeds 0.5. Field D50 error is the median over fields of |predicted median diameter / annotated median diameter - 1|; fields where a tool found nothing are left out of that median (fields_without_detections).",
+  "minimum_area_px": "40 px: Analyze Particles size=40-Infinity in pixel units, and the scorer drops objects under 40 px on both sides for every tool. It is also the detector's default min_area_px.",
+  "edges": "Particles touching the image edge are kept by both tools ('Exclude on edges' is off; the benchmark entry points of the detector do not exclude them) and the annotations include them.",
+  "pixels": "Both tools receive identical 8-bit pixels. ImageJ opens the original PNG when its own 8-bit conversion equals the array the detectors receive, otherwise a lossless 8-bit copy of that array.",
+  "rolling_ball": "Radius 350 px (gold) and 275 px (EMPS): the user-guide rule 'at least as large as the radius of the largest object', taken from the largest annotated object of the scored fields and rounded up to 25 px. This uses knowledge of the scored fields, as a user measuring the largest particle would.",
+  "pipeline_c": "Gaussian Blur sigma 2 px before pipeline B: the first remedy an ImageJ user tries when pixel noise roughens the mask and the binary watershed over-splits. Auto Local Threshold (Phansalkar, Bernsen) was not used because it ships with Fiji, not with ImageJ 1.x.",
+  "polarity": "ImageJ receives the polarity per field that the Nanoveris detectors are given in validation/imagej.json (polarity() in validate_public.py).",
+  "filtering": "ImageJ runs once per pipeline; each filter is applied to a copy of its count mask, and every copy goes through the same score() and pool(). Objects reported = objects of at least 40 px left after the filter.",
+  "no_watershed": "imagej-A-no-watershed is pipeline A without Process > Binary > Watershed, to show what the watershed contributes with each filter."
+ },
+ "filters": {
+  "none": "The ImageJ count mask as written (Analyze Particles size=40-Infinity). These rows equal validation/imagej.json.",
+  "nanoveris-cleanup": "The clean-up that colloids.instances() in backend/plugins/colloids.py applies to the label image of the Nanoveris default detector (speck=20, the application default), applied here to the ImageJ count mask: (1) objects that colloids.annotations() calls burned-in scale bars are removed: filled axis-aligned bars (area at least 90 % of the bounding box, at least 3 px wide and four times longer than wide) whose interior grey values span at most 3 % of the image range and lie within 3 % of the darkest or brightest value; (2) objects are removed whose area is under 4 % of the area-weighted median object area of that field, that is, whose diameter is under 20 % of the typical one. colloids.annotations() is imported. Step (2) is five lines inside instances() that cannot be called on their own; they are copied in cleanup() below and checked against instances() on every field (filter_check).",
+  "floor-100": "Objects under 100 px are removed from the ImageJ count mask (as Analyze Particles size=100-Infinity would have reported). The annotations keep the 40 px cutoff of the scorer.",
+  "floor-200": "Objects under 200 px are removed from the ImageJ count mask (as Analyze Particles size=200-Infinity would have reported). The annotations keep the 40 px cutoff of the scorer.",
+  "floor-500": "Objects under 500 px are removed from the ImageJ count mask (as Analyze Particles size=500-Infinity would have reported). The annotations keep the 40 px cutoff of the scorer.",
+  "floor-1000": "Objects under 1000 px are removed from the ImageJ count mask (as Analyze Particles size=1000-Infinity would have reported). The annotations keep the 40 px cutoff of the scorer."
+ },
+ "filter_check": {
+  "what": "cleanup() applied to the unfiltered labels of the Nanoveris threshold detector, instances(image, None, polarity, False, 0), compared with instances(image, None, polarity, False, 20). Identical label images on every field mean the copied lines are the application's rule.",
+  "gold": {
+   "fields": 24,
+   "identical_to_instances": 24
+  },
+  "emps": {
+   "fields": 99,
+   "identical_to_instances": 99
+  }
+ },
+ "macro": {
+  "file": "tools/imagej_particles.ijm",
+  "sha256": "4b394b840488ca572ab75d5431d08f7167b124a65964c0dc205d89640d00efa7",
+  "text": "// Classical ImageJ particle analysis, run headless by tools/benchmark_imagej.py:\n//\n//   java -Djava.awt.headless=true -jar ij.jar -batch tools/imagej_particles.ijm \\\n//     \"list=/tmp/fields.tsv log=/tmp/times.tsv method=Otsu sigma=0 rolling=0 fill=1 watershed=1 min=40\"\n//\n// list   tab-separated lines: input image, polarity (dark, bright or auto), output TIFF\n// log    tab-separated lines written here: input, polarity used, threshold, particles,\n//        milliseconds to open, to process (8-bit ... Analyze Particles) and to save\n// Every field of a data set gets the same parameters. No plugins: plain ImageJ 1.x commands only.\n//\n// Steps per field, in menu order:\n//   Image > Type > 8-bit\n//   Process > Filters > Gaussian Blur...            (only when sigma > 0)\n//   Process > Subtract Background...                (only when rolling > 0; \"light\" when particles are dark)\n//   Image > Adjust > Threshold... (method, \"Dark background\" ticked when particles are bright), Apply\n//   Process > Binary > Fill Holes                   (unless fill=0)\n//   Process > Binary > Watershed                    (unless watershed=0)\n//   Analyze > Analyze Particles... size=min-Infinity, pixel units, Show: Count Masks\n//   File > Save As > Tiff... (the 16-bit count mask: pixel value = particle number, 0 = background)\n// Particles touching the image edge are kept (\"Exclude on edges\" is off) and holes were already filled.\n\nfunction option(text, key, fallback) {\n    parts = split(text, \" \");\n    for (i = 0; i < parts.length; i++)\n        if (startsWith(parts[i], key + \"=\"))\n            return substring(parts[i], lengthOf(key) + 1);\n    return fallback;\n}\n\narg = getArgument();\nlisting = option(arg, \"list\", \"\");\ntimes = option(arg, \"log\", \"\");\nmethod = option(arg, \"method\", \"Otsu\");\nsigma = parseFloat(option(arg, \"sigma\", \"0\"));\nrolling = parseFloat(option(arg, \"rolling\", \"0\"));\nholes = parseInt(option(arg, \"fill\", \"1\"));\nwatershed = parseInt(option(arg, \"watershed\", \"1\"));\nminimum = parseInt(option(arg, \"min\", \"40\"));\nif (listing == \"\" || times == \"\")\n    exit(\"imagej_particles.ijm needs list=<file> and log=<file>\");\n\nsetBatchMode(true);\nsetOption(\"BlackBackground\", true);  // masks are 255 on 0 with a normal lookup table\nFile.saveString(\"\", times);\nlines = split(File.openAsString(listing), \"\\n\");\nfor (n = 0; n < lines.length; n++) {\n    field = split(lines[n], \"\\t\");\n    if (field.length < 3)\n        continue;\n    t0 = getTime();\n    open(field[0]);\n    t1 = getTime();\n    run(\"8-bit\");\n    pol = field[1];\n    if (pol == \"auto\") {\n        // Particles are the minority side of an Otsu cut of the unprocessed image.\n        setAutoThreshold(\"Otsu\");\n        getThreshold(lower, upper);\n        resetThreshold();\n        getHistogram(values, counts, 256);\n        below = 0;\n        for (i = 0; i <= upper; i++)\n            below += counts[i];\n        if (below <= getWidth() * getHeight() / 2) pol = \"dark\"; else pol = \"bright\";\n    }\n    if (sigma > 0)\n        run(\"Gaussian Blur...\", \"sigma=\" + sigma);\n    if (rolling > 0) {\n        if (pol == \"dark\")\n            run(\"Subtract Background...\", \"rolling=\" + rolling + \" light\");\n        else\n            run(\"Subtract Background...\", \"rolling=\" + rolling);\n    }\n    if (pol == \"dark\")\n        setAutoThreshold(method);\n    else\n        setAutoThreshold(method + \" dark\");\n    getThreshold(lower, upper);\n    if (pol == \"dark\") cutoff = upper; else cutoff = lower;\n    run(\"Convert to Mask\");\n    if (holes)\n        run(\"Fill Holes\");\n    if (watershed)\n        run(\"Watershed\");\n    mask = getImageID();\n    run(\"Analyze Particles...\", \"size=\" + minimum + \"-Infinity pixel show=[Count Masks] clear\");\n    if (getImageID() == mask)\n        exit(\"Analyze Particles did not return a count mask for \" + field[0]);\n    getStatistics(area, mean, least, most);\n    t2 = getTime();\n    saveAs(\"Tiff\", field[2]);\n    t3 = getTime();\n    File.append(field[0] + \"\\t\" + pol + \"\\t\" + cutoff + \"\\t\" + most + \"\\t\" + (t1 - t0) + \"\\t\" + (t2 - t1) + \"\\t\" + (t3 - t2), times);\n    close(\"*\");\n}\n"
+ },
+ "pipelines": {
+  "gold": {
+   "imagej-A": {
+    "method": "Otsu",
+    "sigma": 0,
+    "rolling": 0,
+    "fill": 1,
+    "watershed": 1
+   },
+   "imagej-B": {
+    "method": "Otsu",
+    "sigma": 0,
+    "rolling": 350,
+    "fill": 1,
+    "watershed": 1
+   },
+   "imagej-C": {
+    "method": "Otsu",
+    "sigma": 2,
+    "rolling": 350,
+    "fill": 1,
+    "watershed": 1
+   },
+   "imagej-A-no-watershed": {
+    "method": "Otsu",
+    "sigma": 0,
+    "rolling": 0,
+    "fill": 1,
+    "watershed": 0
+   }
+  },
+  "emps": {
+   "imagej-A": {
+    "method": "Otsu",
+    "sigma": 0,
+    "rolling": 0,
+    "fill": 1,
+    "watershed": 1
+   },
+   "imagej-B": {
+    "method": "Otsu",
+    "sigma": 0,
+    "rolling": 275,
+    "fill": 1,
+    "watershed": 1
+   },
+   "imagej-C": {
+    "method": "Otsu",
+    "sigma": 2,
+    "rolling": 275,
+    "fill": 1,
+    "watershed": 1
+   },
+   "imagej-A-no-watershed": {
+    "method": "Otsu",
+    "sigma": 0,
+    "rolling": 0,
+    "fill": 1,
+    "watershed": 0
+   }
+  }
+ },
+ "inputs": {
+  "gold": {
+   "fields": 24,
+   "dark_particles": 24,
+   "bright_particles": 0,
+   "read_by_imagej_from_the_original_file": 24,
+   "given_to_imagej_as_8_bit_copy": 0,
+   "largest_annotated_equivalent_radius_px": 348.98808515664336
+  },
+  "emps": {
+   "fields": 99,
+   "dark_particles": 63,
+   "bright_particles": 36,
+   "read_by_imagej_from_the_original_file": 99,
+   "given_to_imagej_as_8_bit_copy": 0,
+   "largest_annotated_equivalent_radius_px": 258.69122938629744
+  }
+ },
+ "results": {
+  "gold": {
+   "imagej-A": {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 1,
+     "min": 40
+    },
+    "command": "<data>/imagej/jdk-21.0.13.1+2-jre/bin/java -jar <data>/imagej/ij-1.54p.jar -batch tools/imagej_particles.ijm \"list=<tmp>/fields.tsv log=<tmp>/times.tsv method=Otsu sigma=0 rolling=0 fill=1 watershed=1 min=40\"",
+    "jvm_wall_seconds": 46.11841535568237,
+    "filters": {
+     "none": {
+      "truth": 1109,
+      "predicted": 2418,
+      "matched": 833,
+      "f1": 0.4723561100085058,
+      "precision": 0.3444995864350703,
+      "recall": 0.7511271415689811,
+      "field_d50_abs_err_pct": 37.80771592072862,
+      "fields_without_detections": 0
+     },
+     "nanoveris-cleanup": {
+      "truth": 1109,
+      "predicted": 1900,
+      "matched": 833,
+      "f1": 0.5536723163841808,
+      "precision": 0.43842105263157893,
+      "recall": 0.7511271415689811,
+      "field_d50_abs_err_pct": 5.54783559577211,
+      "fields_without_detections": 0
+     },
+     "floor-100": {
+      "truth": 1109,
+      "predicted": 2079,
+      "matched": 833,
+      "f1": 0.5225846925972396,
+      "precision": 0.4006734006734007,
+      "recall": 0.7511271415689811,
+      "field_d50_abs_err_pct": 24.129223137844736,
+      "fields_without_detections": 0
+     },
+     "floor-200": {
+      "truth": 1109,
+      "predicted": 1988,
+      "matched": 833,
+      "f1": 0.537939941879238,
+      "precision": 0.41901408450704225,
+      "recall": 0.7511271415689811,
+      "field_d50_abs_err_pct": 17.927675754711146,
+      "fields_without_detections": 0
+     },
+     "floor-500": {
+      "truth": 1109,
+      "predicted": 1939,
+      "matched": 833,
+      "f1": 0.5465879265091863,
+      "precision": 0.4296028880866426,
+      "recall": 0.7511271415689811,
+      "field_d50_abs_err_pct": 10.687143551375316,
+      "fields_without_detections": 0
+     },
+     "floor-1000": {
+      "truth": 1109,
+      "predicted": 1899,
+      "matched": 832,
+      "f1": 0.5531914893617021,
+      "precision": 0.43812532912058977,
+      "recall": 0.7502254283137962,
+      "field_d50_abs_err_pct": 9.076244535374828,
+      "fields_without_detections": 0
+     }
+    }
+   },
+   "imagej-B": {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 350,
+     "fill": 1,
+     "watershed": 1,
+     "min": 40
+    },
+    "command": "<data>/imagej/jdk-21.0.13.1+2-jre/bin/java -jar <data>/imagej/ij-1.54p.jar -batch tools/imagej_particles.ijm \"list=<tmp>/fields.tsv log=<tmp>/times.tsv method=Otsu sigma=0 rolling=350 fill=1 watershed=1 min=40\"",
+    "jvm_wall_seconds": 58.37519884109497,
+    "filters": {
+     "none": {
+      "truth": 1109,
+      "predicted": 2699,
+      "matched": 805,
+      "f1": 0.4227941176470588,
+      "precision": 0.2982586143015932,
+      "recall": 0.7258791704238052,
+      "field_d50_abs_err_pct": 40.189075473611105,
+      "fields_without_detections": 0
+     },
+     "nanoveris-cleanup": {
+      "truth": 1109,
+      "predicted": 1827,
+      "matched": 804,
+      "f1": 0.547683923705722,
+      "precision": 0.4400656814449918,
+      "recall": 0.7249774571686204,
+      "field_d50_abs_err_pct": 13.817667347372865,
+      "fields_without_detections": 0
+     },
+     "floor-100": {
+      "truth": 1109,
+      "predicted": 2181,
+      "matched": 805,
+      "f1": 0.48936170212765956,
+      "precision": 0.36909674461256303,
+      "recall": 0.7258791704238052,
+      "field_d50_abs_err_pct": 30.03101535248956,
+      "fields_without_detections": 0
+     },
+     "floor-200": {
+      "truth": 1109,
+      "predicted": 2043,
+      "matched": 805,
+      "f1": 0.5107868020304569,
+      "precision": 0.39402838962310327,
+      "recall": 0.7258791704238052,
+      "field_d50_abs_err_pct": 27.49277676307361,
+      "fields_without_detections": 0
+     },
+     "floor-500": {
+      "truth": 1109,
+      "predicted": 1938,
+      "matched": 805,
+      "f1": 0.5283885789300952,
+      "precision": 0.4153766769865841,
+      "recall": 0.7258791704238052,
+      "field_d50_abs_err_pct": 19.331020488362277,
+      "fields_without_detections": 0
+     },
+     "floor-1000": {
+      "truth": 1109,
+      "predicted": 1879,
+      "matched": 804,
+      "f1": 0.5381526104417671,
+      "precision": 0.4278871740287387,
+      "recall": 0.7249774571686204,
+      "field_d50_abs_err_pct": 18.980673582523373,
+      "fields_without_detections": 0
+     }
+    }
+   },
+   "imagej-C": {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 2,
+     "rolling": 350,
+     "fill": 1,
+     "watershed": 1,
+     "min": 40
+    },
+    "command": "<data>/imagej/jdk-21.0.13.1+2-jre/bin/java -jar <data>/imagej/ij-1.54p.jar -batch tools/imagej_particles.ijm \"list=<tmp>/fields.tsv log=<tmp>/times.tsv method=Otsu sigma=2 rolling=350 fill=1 watershed=1 min=40\"",
+    "jvm_wall_seconds": 61.4616494178772,
+    "filters": {
+     "none": {
+      "truth": 1109,
+      "predicted": 2252,
+      "matched": 819,
+      "f1": 0.487354953882773,
+      "precision": 0.36367673179396093,
+      "recall": 0.7385031559963932,
+      "field_d50_abs_err_pct": 35.49714055397486,
+      "fields_without_detections": 0
+     },
+     "nanoveris-cleanup": {
+      "truth": 1109,
+      "predicted": 1832,
+      "matched": 819,
+      "f1": 0.5569534172050323,
+      "precision": 0.4470524017467249,
+      "recall": 0.7385031559963932,
+      "field_d50_abs_err_pct": 14.939781044518968,
+      "fields_without_detections": 0
+     },
+     "floor-100": {
+      "truth": 1109,
+      "predicted": 2049,
+      "matched": 819,
+      "f1": 0.5186827105763141,
+      "precision": 0.39970717423133234,
+      "recall": 0.7385031559963932,
+      "field_d50_abs_err_pct": 27.381125184345034,
+      "fields_without_detections": 0
+     },
+     "floor-200": {
+      "truth": 1109,
+      "predicted": 1965,
+      "matched": 819,
+      "f1": 0.5328562134027326,
+      "precision": 0.416793893129771,
+      "recall": 0.7385031559963932,
+      "field_d50_abs_err_pct": 22.452033595355793,
+      "fields_without_detections": 0
+     },
+     "floor-500": {
+      "truth": 1109,
+      "predicted": 1891,
+      "matched": 819,
+      "f1": 0.546,
+      "precision": 0.4331041776837652,
+      "recall": 0.7385031559963932,
+      "field_d50_abs_err_pct": 19.734172202089432,
+      "fields_without_detections": 0
+     },
+     "floor-1000": {
+      "truth": 1109,
+      "predicted": 1841,
+      "matched": 818,
+      "f1": 0.5545762711864407,
+      "precision": 0.4443237370994025,
+      "recall": 0.7376014427412083,
+      "field_d50_abs_err_pct": 19.698518859713865,
+      "fields_without_detections": 0
+     }
+    }
+   },
+   "imagej-A-no-watershed": {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 0,
+     "min": 40
+    },
+    "command": "<data>/imagej/jdk-21.0.13.1+2-jre/bin/java -jar <data>/imagej/ij-1.54p.jar -batch tools/imagej_particles.ijm \"list=<tmp>/fields.tsv log=<tmp>/times.tsv method=Otsu sigma=0 rolling=0 fill=1 watershed=0 min=40\"",
+    "jvm_wall_seconds": 8.067867040634155,
+    "filters": {
+     "none": {
+      "truth": 1109,
+      "predicted": 788,
+      "matched": 411,
+      "f1": 0.43331576172904585,
+      "precision": 0.5215736040609137,
+      "recall": 0.37060414788097384,
+      "field_d50_abs_err_pct": 24.2113065413146,
+      "fields_without_detections": 0
+     },
+     "nanoveris-cleanup": {
+      "truth": 1109,
+      "predicted": 548,
+      "matched": 400,
+      "f1": 0.4828002414001207,
+      "precision": 0.7299270072992701,
+      "recall": 0.3606853020739405,
+      "field_d50_abs_err_pct": 4.712760109604897,
+      "fields_without_detections": 0
+     },
+     "floor-100": {
+      "truth": 1109,
+      "predicted": 668,
+      "matched": 411,
+      "f1": 0.4625773776027012,
+      "precision": 0.6152694610778443,
+      "recall": 0.37060414788097384,
+      "field_d50_abs_err_pct": 7.410006807506897,
+      "fields_without_detections": 0
+     },
+     "floor-200": {
+      "truth": 1109,
+      "predicted": 643,
+      "matched": 411,
+      "f1": 0.4691780821917808,
+      "precision": 0.6391912908242613,
+      "recall": 0.37060414788097384,
+      "field_d50_abs_err_pct": 9.479756322804207,
+      "fields_without_detections": 0
+     },
+     "floor-500": {
+      "truth": 1109,
+      "predicted": 611,
+      "matched": 411,
+      "f1": 0.47790697674418603,
+      "precision": 0.6726677577741408,
+      "recall": 0.37060414788097384,
+      "field_d50_abs_err_pct": 7.670101439345095,
+      "fields_without_detections": 0
+     },
+     "floor-1000": {
+      "truth": 1109,
+      "predicted": 595,
+      "matched": 410,
+      "f1": 0.4812206572769953,
+      "precision": 0.6890756302521008,
+      "recall": 0.369702434625789,
+      "field_d50_abs_err_pct": 4.072813400555598,
+      "fields_without_detections": 0
+     }
+    }
+   }
+  },
+  "emps": {
+   "imagej-A": {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 1,
+     "min": 40
+    },
+    "command": "<data>/imagej/jdk-21.0.13.1+2-jre/bin/java -jar <data>/imagej/ij-1.54p.jar -batch tools/imagej_particles.ijm \"list=<tmp>/fields.tsv log=<tmp>/times.tsv method=Otsu sigma=0 rolling=0 fill=1 watershed=1 min=40\"",
+    "jvm_wall_seconds": 13.244541645050049,
+    "filters": {
+     "none": {
+      "truth": 2534,
+      "predicted": 5845,
+      "matched": 1551,
+      "f1": 0.3702112423916935,
+      "precision": 0.26535500427715997,
+      "recall": 0.6120757695343331,
+      "field_d50_abs_err_pct": 67.95820555961586,
+      "fields_without_detections": 0
+     },
+     "nanoveris-cleanup": {
+      "truth": 2534,
+      "predicted": 3579,
+      "matched": 1448,
+      "f1": 0.4737444789792246,
+      "precision": 0.4045822855546242,
+      "recall": 0.5714285714285714,
+      "field_d50_abs_err_pct": 30.59027665671261,
+      "fields_without_detections": 0
+     },
+     "floor-100": {
+      "truth": 2534,
+      "predicted": 3560,
+      "matched": 1413,
+      "f1": 0.46373482113554315,
+      "precision": 0.39691011235955054,
+      "recall": 0.5576164167324388,
+      "field_d50_abs_err_pct": 44.06189293081299,
+      "fields_without_detections": 0
+     },
+     "floor-200": {
+      "truth": 2534,
+      "predicted": 2657,
+      "matched": 1305,
+      "f1": 0.5027932960893855,
+      "precision": 0.49115543846443355,
+      "recall": 0.5149960536700868,
+      "field_d50_abs_err_pct": 31.34620127226002,
+      "fields_without_detections": 0
+     },
+     "floor-500": {
+      "truth": 2534,
+      "predicted": 1880,
+      "matched": 1157,
+      "f1": 0.524241051200725,
+      "precision": 0.6154255319148936,
+      "recall": 0.4565903709550118,
+      "field_d50_abs_err_pct": 16.715557384255536,
+      "fields_without_detections": 1
+     },
+     "floor-1000": {
+      "truth": 2534,
+      "predicted": 1351,
+      "matched": 923,
+      "f1": 0.4751608751608752,
+      "precision": 0.6831976313841599,
+      "recall": 0.3642462509865825,
+      "field_d50_abs_err_pct": 13.916300394695568,
+      "fields_without_detections": 4
+     }
+    }
+   },
+   "imagej-B": {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 275,
+     "fill": 1,
+     "watershed": 1,
+     "min": 40
+    },
+    "command": "<data>/imagej/jdk-21.0.13.1+2-jre/bin/java -jar <data>/imagej/ij-1.54p.jar -batch tools/imagej_particles.ijm \"list=<tmp>/fields.tsv log=<tmp>/times.tsv method=Otsu sigma=0 rolling=275 fill=1 watershed=1 min=40\"",
+    "jvm_wall_seconds": 14.34720492362976,
+    "filters": {
+     "none": {
+      "truth": 2534,
+      "predicted": 5390,
+      "matched": 1574,
+      "f1": 0.39727410398788493,
+      "precision": 0.2920222634508349,
+      "recall": 0.6211523283346487,
+      "field_d50_abs_err_pct": 69.18150735663532,
+      "fields_without_detections": 0
+     },
+     "nanoveris-cleanup": {
+      "truth": 2534,
+      "predicted": 3494,
+      "matched": 1471,
+      "f1": 0.4880557398805574,
+      "precision": 0.42100744132799084,
+      "recall": 0.5805051302288872,
+      "field_d50_abs_err_pct": 21.041935905192098,
+      "fields_without_detections": 0
+     },
+     "floor-100": {
+      "truth": 2534,
+      "predicted": 3382,
+      "matched": 1404,
+      "f1": 0.4746450304259635,
+      "precision": 0.4151389710230633,
+      "recall": 0.5540647198105761,
+      "field_d50_abs_err_pct": 40.57093862575524,
+      "fields_without_detections": 0
+     },
+     "floor-200": {
+      "truth": 2534,
+      "predicted": 2577,
+      "matched": 1294,
+      "f1": 0.5063588338876932,
+      "precision": 0.5021342646488165,
+      "recall": 0.510655090765588,
+      "field_d50_abs_err_pct": 24.284558820019907,
+      "fields_without_detections": 0
+     },
+     "floor-500": {
+      "truth": 2534,
+      "predicted": 1832,
+      "matched": 1145,
+      "f1": 0.5245075584058635,
+      "precision": 0.625,
+      "recall": 0.45185477505919497,
+      "field_d50_abs_err_pct": 16.387460190781322,
+      "fields_without_detections": 1
+     },
+     "floor-1000": {
+      "truth": 2534,
+      "predicted": 1344,
+      "matched": 916,
+      "f1": 0.4724084579680248,
+      "precision": 0.6815476190476191,
+      "recall": 0.36148382004735596,
+      "field_d50_abs_err_pct": 14.742308408218484,
+      "fields_without_detections": 4
+     }
+    }
+   },
+   "imagej-C": {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 2,
+     "rolling": 275,
+     "fill": 1,
+     "watershed": 1,
+     "min": 40
+    },
+    "command": "<data>/imagej/jdk-21.0.13.1+2-jre/bin/java -jar <data>/imagej/ij-1.54p.jar -batch tools/imagej_particles.ijm \"list=<tmp>/fields.tsv log=<tmp>/times.tsv method=Otsu sigma=2 rolling=275 fill=1 watershed=1 min=40\"",
+    "jvm_wall_seconds": 17.194212913513184,
+    "filters": {
+     "none": {
+      "truth": 2534,
+      "predicted": 4328,
+      "matched": 1573,
+      "f1": 0.45846691926552025,
+      "precision": 0.36344731977818856,
+      "recall": 0.6207576953433307,
+      "field_d50_abs_err_pct": 44.0244704188136,
+      "fields_without_detections": 0
+     },
+     "nanoveris-cleanup": {
+      "truth": 2534,
+      "predicted": 3224,
+      "matched": 1472,
+      "f1": 0.5112886418895449,
+      "precision": 0.456575682382134,
+      "recall": 0.5808997632202052,
+      "field_d50_abs_err_pct": 18.631760231544558,
+      "fields_without_detections": 0
+     },
+     "floor-100": {
+      "truth": 2534,
+      "predicted": 3400,
+      "matched": 1418,
+      "f1": 0.47792382878328277,
+      "precision": 0.41705882352941176,
+      "recall": 0.5595895816890292,
+      "field_d50_abs_err_pct": 31.207543646221005,
+      "fields_without_detections": 0
+     },
+     "floor-200": {
+      "truth": 2534,
+      "predicted": 2584,
+      "matched": 1307,
+      "f1": 0.5107463853067604,
+      "precision": 0.5058049535603715,
+      "recall": 0.515785319652723,
+      "field_d50_abs_err_pct": 22.31756862953779,
+      "fields_without_detections": 0
+     },
+     "floor-500": {
+      "truth": 2534,
+      "predicted": 1875,
+      "matched": 1147,
+      "f1": 0.5202993876162395,
+      "precision": 0.6117333333333334,
+      "recall": 0.4526440410418311,
+      "field_d50_abs_err_pct": 16.531758020333754,
+      "fields_without_detections": 0
+     },
+     "floor-1000": {
+      "truth": 2534,
+      "predicted": 1380,
+      "matched": 915,
+      "f1": 0.46755237608584566,
+      "precision": 0.6630434782608695,
+      "recall": 0.3610891870560379,
+      "field_d50_abs_err_pct": 15.468688534819307,
+      "fields_without_detections": 2
+     }
+    }
+   },
+   "imagej-A-no-watershed": {
+    "parameters": {
+     "method": "Otsu",
+     "sigma": 0,
+     "rolling": 0,
+     "fill": 1,
+     "watershed": 0,
+     "min": 40
+    },
+    "command": "<data>/imagej/jdk-21.0.13.1+2-jre/bin/java -jar <data>/imagej/ij-1.54p.jar -batch tools/imagej_particles.ijm \"list=<tmp>/fields.tsv log=<tmp>/times.tsv method=Otsu sigma=0 rolling=0 fill=1 watershed=0 min=40\"",
+    "jvm_wall_seconds": 7.418553113937378,
+    "filters": {
+     "none": {
+      "truth": 2534,
+      "predicted": 3125,
+      "matched": 1118,
+      "f1": 0.395122813217883,
+      "precision": 0.35776,
+      "recall": 0.44119968429360695,
+      "field_d50_abs_err_pct": 57.9032379618309,
+      "fields_without_detections": 0
+     },
+     "nanoveris-cleanup": {
+      "truth": 2534,
+      "predicted": 1781,
+      "matched": 1013,
+      "f1": 0.46952491309385863,
+      "precision": 0.5687815833801235,
+      "recall": 0.39976322020520916,
+      "field_d50_abs_err_pct": 22.62370269701539,
+      "fields_without_detections": 0
+     },
+     "floor-100": {
+      "truth": 2534,
+      "predicted": 2053,
+      "matched": 990,
+      "f1": 0.4316546762589928,
+      "precision": 0.48222113979542136,
+      "recall": 0.39068666140489344,
+      "field_d50_abs_err_pct": 38.56604136040658,
+      "fields_without_detections": 0
+     },
+     "floor-200": {
+      "truth": 2534,
+      "predicted": 1599,
+      "matched": 894,
+      "f1": 0.432615533510767,
+      "precision": 0.5590994371482176,
+      "recall": 0.35280189423835834,
+      "field_d50_abs_err_pct": 31.67447520201321,
+      "fields_without_detections": 0
+     },
+     "floor-500": {
+      "truth": 2534,
+      "predicted": 1173,
+      "matched": 763,
+      "f1": 0.41165362827083896,
+      "precision": 0.6504688832054561,
+      "recall": 0.3011049723756906,
+      "field_d50_abs_err_pct": 19.28056214590015,
+      "fields_without_detections": 1
+     },
+     "floor-1000": {
+      "truth": 2534,
+      "predicted": 887,
+      "matched": 605,
+      "f1": 0.3536977491961415,
+      "precision": 0.6820744081172492,
+      "recall": 0.23875295974743488,
+      "field_d50_abs_err_pct": 16.95147411459683,
+      "fields_without_detections": 2
+     }
+    }
+   }
+  }
+ },
+ "total_seconds": 1102.3489179611206
+}

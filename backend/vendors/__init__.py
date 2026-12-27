@@ -8,10 +8,10 @@ Returned keys: vendor, pixel (nm, square pixels only, else None), pixel_x, pixel
 magnification, working_distance, detector, date, stage ([x, y] in mm or None), hfw (horizontal field width, nm or None),
 raw (flat {key: value} strings for the inspector), note (why the image is uncalibrated, if it is).
 """
-from . import zeiss, thermo, tescan, hitachi, jeol, generic
+from . import semlab, zeiss, thermo, tescan, hitachi, jeol, generic
 from .common import sidecar_kind
 
-READERS = [zeiss, thermo, tescan, hitachi, jeol, generic]
+READERS = [semlab, zeiss, thermo, tescan, hitachi, jeol, generic]
 SIDECAR_EXT = ('.txt', '.hdr')
 
 

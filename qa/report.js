@@ -1,6 +1,6 @@
 // M8 flow: export CSV (with curve points) and PDF from the Export dialog.
 const { chromium } = require('playwright');
-const CHROME = process.env.CHROME || '/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell';
+const CHROME = process.env.CHROME || undefined;
 const URL = process.env.URL || 'http://127.0.0.1:8010/', SHOTS = process.env.SHOTS || '/tmp/scr';
 (async () => { const b = await chromium.launch({ executablePath: CHROME });
  const p = await b.newPage({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true }); const errs = []; p.on('pageerror', e => errs.push(String(e)));
